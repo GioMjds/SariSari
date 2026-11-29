@@ -1,5 +1,13 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { listPermits } from '@/database/storePermits';
+import { formatLong } from '@/lib/calendar';
+import i18n from '@/lib/i18n';
+import {
+  buildPermitReminders,
+  PERMIT_CHANNEL,
+  PERMIT_REMINDER_TYPE,
+} from '@/lib/permitReminders';
 
 const TAG = '[Notifications]';
 
@@ -53,6 +61,50 @@ export async function setupNotificationChannels(): Promise<void> {
       importance: Notifications.AndroidImportance.DEFAULT,
       lightColor: '#E53E3E',
     });
+
+    await Notifications.setNotificationChannelAsync(PERMIT_CHANNEL, {
+      name: 'Permit Expiry Reminders',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+}
+
+/**
+ * Cancels every scheduled permit reminder and schedules them again from the saved permits.
+ * Text follows the language at the time of the sync, so a language change shows on the next one.
+ */
+export async function syncPermitReminders(): Promise<void> {
+  try {
+    if (!(await getNotificationPermissionStatus())) return;
+
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(
+      scheduled
+        .filter((n) => n.content.data?.['type'] === PERMIT_REMINDER_TYPE)
+        .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+    );
+
+    for (const r of buildPermitReminders(await listPermits())) {
+      await Notifications.scheduleNotificationAsync({
+        identifier: r.identifier,
+        content: {
+          title: i18n.t('permits:reminderTitle'),
+          body: i18n.t('permits:reminderBody', {
+            name: r.name,
+            date: formatLong(r.expiresOn) ?? r.expiresOn,
+          }),
+          sound: 'default',
+          data: { targetPath: '/settings/permits', type: PERMIT_REMINDER_TYPE },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: r.date,
+          ...(Platform.OS === 'android' ? { channelId: PERMIT_CHANNEL } : {}),
+        },
+      });
+    }
+  } catch (error) {
+    console.error(`${TAG} Error syncing permit reminders:`, error);
   }
 }
 

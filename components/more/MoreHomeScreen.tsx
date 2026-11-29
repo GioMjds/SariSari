@@ -187,6 +187,16 @@ export function MoreHomeScreen() {
               accessibilityHint={t('common:moreHomeBackupHint')}
             />
             <MoreDestinationRow
+              icon="id-card-o"
+              title={t('common:moreHomePermitsLabel')}
+              supportingText={t('common:moreHomePermitsSub')}
+              onPress={() => navigate(MORE_ROUTES.permits)}
+              accessibilityLabel={`${t('common:moreHomePermitsLabel')}. ${t(
+                'common:moreHomePermitsSub',
+              )}`}
+              accessibilityHint={t('common:moreHomePermitsHint')}
+            />
+            <MoreDestinationRow
               icon="cog"
               title={t('common:moreHomeSettingsLabel')}
               supportingText={t('common:moreHomeSettingsSub')}

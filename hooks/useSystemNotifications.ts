@@ -6,6 +6,7 @@ import type { Href } from 'expo-router';
 import {
   requestNotificationPermissions,
   setupNotificationChannels,
+  syncPermitReminders,
   triggerAlertSummaryNotification,
   triggerLowStockNotification,
   triggerOverdueDebtNotification,
@@ -48,6 +49,7 @@ export function useSystemNotifications(alerts: DynamicHomeAlert[]) {
     async function initNotifications() {
       await requestNotificationPermissions();
       await setupNotificationChannels();
+      await syncPermitReminders();
     }
     initNotifications().catch((err) => {
       console.error(`${TAG} Failed initializing notification system:`, err);
