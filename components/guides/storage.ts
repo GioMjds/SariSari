@@ -23,7 +23,8 @@ export async function markGuideSeen(id: GuideId): Promise<void> {
   try {
     await AsyncStorage.setItem(guideStorageKey(id, GUIDES[id].version), 'done');
   } catch {
-    // Non-critical: worst case the guide shows once more.
+    console.error('Failed to mark guide seen', id);
+    // Ignore
   }
 }
 
@@ -32,6 +33,7 @@ export async function resetGuide(id: GuideId): Promise<void> {
   try {
     await AsyncStorage.removeItem(guideStorageKey(id, GUIDES[id].version));
   } catch {
-    // ignore
+    console.error('Failed to reset guide', id);
+    // Ignore
   }
 }
