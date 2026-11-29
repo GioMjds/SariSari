@@ -3,6 +3,8 @@ import { ScrollView } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/utils';
+import { useRef } from 'react';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
 import {
   useActiveStocktakeSession,
@@ -25,6 +27,8 @@ const countRoute = (id: string) => `/(edit-forms)/stocktake/${id}` as Href;
 function StocktakeScreen() {
   const router = useRouter();
   const { t } = useTranslation('stocktake');
+  const scrollRef = useRef<ScrollView>(null);
+  useScreenGuide('inventory.stocktake', { scrollRef });
   const fabClearance = useFabClearance();
 
   const { data: activeSession, isLoading } = useActiveStocktakeSession();
@@ -60,6 +64,7 @@ function StocktakeScreen() {
 
   return (
     <ScrollView
+      ref={scrollRef}
       className="flex-1 bg-paper-200 p-4"
       contentContainerStyle={{ paddingBottom: fabClearance }}
     >
@@ -78,9 +83,11 @@ function StocktakeScreen() {
           isStarting={startMut.isPending}
         />
       )}
-      <StocktakeHistoryList
-        sessions={recentSessions.filter((s) => s.status !== 'in_progress')}
-      />
+      <GuideTarget id="inventory.stocktake.history">
+        <StocktakeHistoryList
+          sessions={recentSessions.filter((s) => s.status !== 'in_progress')}
+        />
+      </GuideTarget>
     </ScrollView>
   );
 }

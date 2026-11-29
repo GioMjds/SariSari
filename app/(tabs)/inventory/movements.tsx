@@ -12,9 +12,9 @@ import {
   LedgerNoMatches,
   LedgerRowsSkeleton,
   LedgerToolbar,
-  MovementsGuide,
   type LedgerTypeFilter,
 } from '@/components/inventory/ledger';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
 import { MovementEmptyState } from '@/components/inventory/movements';
 import { InventoryErrorState } from '@/components/inventory';
@@ -22,13 +22,12 @@ import { useStockSheetSignal } from '@/stores';
 import type { InventoryEventType } from '@/types';
 
 const EMPTY_COUNTS: Partial<Record<InventoryEventType, number>> = {};
-// The guide lives in the list header so it scrolls away and leaves room for rows.
-const LIST_HEADER = <MovementsGuide />;
 // Caps line length on tablets, matching the product form width.
 const CONTENT_CLASS = 'flex-1 w-full max-w-[640px] self-center';
 
 function MovementsScreen() {
   const { t } = useTranslation('inventory');
+  useScreenGuide('inventory.movements');
   const router = useRouter();
   const fabClearance = useFabClearance();
   const { q } = useLocalSearchParams<{ q?: string }>();
@@ -128,14 +127,15 @@ function MovementsScreen() {
   return (
     <View className="flex-1 bg-paper-200">
       <View className={CONTENT_CLASS}>
-        <LedgerToolbar
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          selectedType={selectedType}
-          setSelectedType={setSelectedType}
-          counts={counts}
-          showGuide={false}
-        />
+        <GuideTarget id="inventory.movements.filters">
+          <LedgerToolbar
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            selectedType={selectedType}
+            setSelectedType={setSelectedType}
+            counts={counts}
+          />
+        </GuideTarget>
         <LedgerList
           transactions={transactions}
           currentStock={0}
@@ -144,7 +144,6 @@ function MovementsScreen() {
           // The query already filters by search and type on the database side.
           searchQuery=""
           selectedType="all"
-          ListHeaderComponent={LIST_HEADER}
           ListEmptyComponent={listEmpty}
           isRefetching={
             txQuery.isRefetching &&

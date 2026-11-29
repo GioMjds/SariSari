@@ -2,6 +2,7 @@ import { View, TouchableOpacity } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { SariMascot } from '@/components/mascot';
 import { MoneyText } from '@/components/ui';
 import type { StocktakeSession } from '@/types/stocktake.types';
@@ -88,19 +89,21 @@ export function StocktakeStartCard({
         ) : null}
       </View>
 
-      <TouchableOpacity
-        onPress={onStart}
-        disabled={isStarting}
-        accessibilityState={{ busy: isStarting, disabled: isStarting }}
-        accessibilityRole="button"
-        accessibilityLabel={t('startCta')}
-        className={`w-full min-h-[48px] bg-persimmon-500 rounded-xl items-center justify-center flex-row gap-x-2 active:bg-persimmon-600 ${isStarting ? 'opacity-60' : ''}`}
-      >
-        <FontAwesome name="play" size={14} color="#FAFAF7" />
-        <StyledText variant="extrabold" className="text-paper-50 text-base">
-          {t('startCta')}
-        </StyledText>
-      </TouchableOpacity>
+      <GuideTarget id="inventory.stocktake.start">
+        <TouchableOpacity
+          onPress={onStart}
+          disabled={isStarting}
+          accessibilityState={{ busy: isStarting, disabled: isStarting }}
+          accessibilityRole="button"
+          accessibilityLabel={t('startCta')}
+          className={`w-full min-h-[48px] bg-persimmon-500 rounded-xl items-center justify-center flex-row gap-x-2 active:bg-persimmon-600 ${isStarting ? 'opacity-60' : ''}`}
+        >
+          <FontAwesome name="play" size={14} color="#FAFAF7" />
+          <StyledText variant="extrabold" className="text-paper-50 text-base">
+            {t('startCta')}
+          </StyledText>
+        </TouchableOpacity>
+      </GuideTarget>
     </View>
   );
 }

@@ -1,0 +1,187 @@
+{
+  "helpLabel": "Show screen guide",
+  "skip": "Skip",
+  "skipLabel": "Skip guide",
+  "next": "Next",
+  "nextLabel": "Next step",
+  "gotIt": "Let's go",
+  "finishLabel": "Finish guide",
+  "later": "Later",
+  "laterLabel": "Close the guide and try it later",
+  "tapHint": "Tap the glowing button",
+  "stepOf": "Step {{current}} of {{total}}",
+  "home": {
+    "today": {
+      "title": "Today at a glance",
+      "body": "Sales, utang and collected payments for today. Tap it for the full report."
+    },
+    "flow": {
+      "title": "Where these numbers come from",
+      "body": "Every sale in Sales and every payment in Customers adds up here."
+    },
+    "yourTurn": {
+      "title": "Your turn",
+      "body": "Tap the glowing button to get going. What you do shows up here."
+    }
+  },
+  "pos": {
+    "search": {
+      "title": "Find an item fast",
+      "body": "Type a name or tap the scanner to ring up a sale."
+    },
+    "fastLane": {
+      "title": "Fast lane",
+      "body": "Star products below to pin them here for 1-tap sales."
+    },
+    "flow": {
+      "title": "One sale updates everything",
+      "body": "It makes a receipt, lowers stock, adds utang to the suki if you pick Utang, and counts on Home."
+    },
+    "yourTurn": {
+      "title": "Your turn",
+      "body": "Tap a product to add it, then Checkout and choose Cash or Utang. No products yet? Add them in Inventory."
+    }
+  },
+  "receipts": {
+    "search": {
+      "title": "Find a receipt",
+      "body": "Search a customer, item or receipt number. Chips filter by cash or utang."
+    },
+    "row": {
+      "title": "Open a receipt",
+      "body": "Tap a sale to see its items, or to fix a mistake."
+    },
+    "flow": {
+      "title": "Receipts feed the rest",
+      "body": "Utang receipts sit on the suki's balance in Customers. Cash adds to today on Home."
+    },
+    "yourTurn": {
+      "title": "Your turn",
+      "body": "Tap Sell to ring up a sale. Its receipt lands here right away."
+    }
+  },
+  "inventory": {
+    "products": {
+      "search": {
+        "title": "Search and filter",
+        "body": "Find a product, or filter by category and stock level."
+      },
+      "card": {
+        "title": "Your products",
+        "body": "Tap a product for edit, stock and history. Hold to pick many."
+      },
+      "flow": {
+        "title": "Stock moves on its own",
+        "body": "Each sale lowers stock and is logged in Movements. Low items show in Restock."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "Tap + to add your first product, or scan its barcode."
+      }
+    },
+    "categories": {
+      "card": {
+        "title": "Your shelves",
+        "body": "Tap a category to see its products. Use the dots to rename or delete it."
+      },
+      "flow": {
+        "title": "Shelves keep products tidy",
+        "body": "Pick a category when you add a product so it lands on the right shelf."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "Tap the button to add a shelf like Drinks, Snacks or Canned goods."
+      }
+    },
+    "suppliers": {
+      "search": {
+        "title": "Find a supplier",
+        "body": "Search by name to see who you buy from."
+      },
+      "card": {
+        "title": "Open a supplier",
+        "body": "Tap one to see what you owe, empties to return, or edit details."
+      },
+      "flow": {
+        "title": "Suppliers fill your shelves",
+        "body": "Deliveries you receive from them restock items in Restock."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "Tap +, then Add supplier to save who you buy from."
+      }
+    },
+    "movements": {
+      "filters": {
+        "title": "Every stock change",
+        "body": "Tap a chip like Damaged to filter the list."
+      },
+      "flow": {
+        "title": "It fills up by itself",
+        "body": "Sales, deliveries from Restock and counts from Stocktake are all logged here."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "Make a sale or receive a delivery, then come back to see it here."
+      }
+    },
+    "stocktake": {
+      "history": {
+        "title": "Past counts",
+        "body": "Finished counts are saved here so you can review them."
+      },
+      "flow": {
+        "title": "Counts fix your stock",
+        "body": "Any difference you count is saved as a correction in Movements."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "Tap the button and walk your shelves. You can stop and resume later."
+      }
+    },
+    "restock": {
+      "filters": {
+        "title": "Switch the list",
+        "body": "Buy now, slow movers and more. Change qty or tap Later on a card."
+      },
+      "flow": {
+        "title": "Deliveries close the loop",
+        "body": "Received stock is logged in Movements. Unpaid deliveries show under your Suppliers."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "When stock arrives, tap Receive delivery to add it."
+      }
+    }
+  },
+  "customers": {
+    "all": {
+      "card": {
+        "title": "Your suki",
+        "body": "Biggest utang first. Tap a suki to see their ledger and payments."
+      },
+      "flow": {
+        "title": "Utang starts at Sales",
+        "body": "Pick Utang at checkout and it lands on the suki here. Chase it in To collect."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "Tap the button to add your first suki."
+      }
+    },
+    "collection": {
+      "row": {
+        "title": "Who to collect from",
+        "body": "Overdue suki come first. Tap one to open their ledger."
+      },
+      "flow": {
+        "title": "Payments count on Home",
+        "body": "Every payment you record shows on Home as collected today."
+      },
+      "yourTurn": {
+        "title": "Your turn",
+        "body": "When a suki pays, tap Record payment to log it."
+      }
+    }
+  }
+}

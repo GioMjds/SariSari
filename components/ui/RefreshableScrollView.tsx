@@ -1,10 +1,10 @@
 import {
   ComponentProps,
   ReactNode,
+  Ref,
   useCallback,
   useEffect,
   useMemo,
-  useRef,
 } from 'react';
 import { Platform, ScrollViewProps, StyleProp, ViewStyle } from 'react-native';
 import {
@@ -37,6 +37,8 @@ interface RefreshableScrollViewProps extends Omit<ScrollViewProps, 'onScroll'> {
   children: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
   className?: string;
+  /** React 19 ref prop: the underlying scroll view, for scrollTo and measuring. */
+  ref?: Ref<RNGHScrollView>;
 }
 
 export function RefreshableScrollView({
@@ -46,9 +48,9 @@ export function RefreshableScrollView({
   children,
   className = '',
   contentContainerStyle,
+  ref,
   ...scrollViewProps
 }: RefreshableScrollViewProps) {
-  const scrollRef = useRef<RNGHScrollView>(null);
   const isAtTop = useSharedValue(true);
   const pullY = useSharedValue(0);
 
@@ -123,7 +125,7 @@ export function RefreshableScrollView({
         />
         <AnimatedRNGHScrollView
           {...(scrollViewProps as AnimatedScrollViewProps)}
-          ref={scrollRef}
+          ref={ref}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           contentContainerStyle={contentContainerStyle}

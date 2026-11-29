@@ -11,12 +11,13 @@ import {
   HomeDestination,
   HomeOverviewSkeleton,
 } from '@/components/home';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { useTabBarBottomOffset } from '@/components/layout';
 import { RefreshableScrollView } from '@/components/ui';
 import { useHomeDashboardData } from '@/hooks/useHomeDashboardData';
 import { Prof, useChangeLog, withProf } from '@/utils/perf';
 import { Href, useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 const routes = {
@@ -38,6 +39,8 @@ const WIDE_MIN_WIDTH = 768;
 const CONTENT_MAX_WIDTH = 1200;
 
 function HomeScreen() {
+  const scrollRef = useRef(null);
+  useScreenGuide('home', { scrollRef });
   const router = useRouter();
   const tabBarBottomOffset = useTabBarBottomOffset();
   const wide = useWindowDimensions().width >= WIDE_MIN_WIDTH;
@@ -91,6 +94,7 @@ function HomeScreen() {
 
   return (
     <RefreshableScrollView
+      ref={scrollRef}
       className="flex-1 bg-paper-200"
       contentContainerStyle={contentContainerStyle}
       isRefreshing={refreshing}
@@ -112,19 +116,21 @@ function HomeScreen() {
         <View className={wide ? 'flex-row' : ''}>
           <View className={wide ? 'flex-1' : ''}>
             <Prof id="Home:DashboardTodayCard">
-              <DashboardTodayCard
-                today={today}
-                salesTotal={stats.todaySalesTotal}
-                transactionCount={stats.transactionCount}
-                itemsSold={stats.itemsSold}
-                changeVsYesterday={changeVsYesterday}
-                week={week}
-                weekStatus={weekStatus}
-                profitToday={stats.profitToday}
-                utangToday={stats.utangToday}
-                collectedToday={stats.collectedToday}
-                onPress={goReports}
-              />
+              <GuideTarget id="home.today" radius={16}>
+                <DashboardTodayCard
+                  today={today}
+                  salesTotal={stats.todaySalesTotal}
+                  transactionCount={stats.transactionCount}
+                  itemsSold={stats.itemsSold}
+                  changeVsYesterday={changeVsYesterday}
+                  week={week}
+                  weekStatus={weekStatus}
+                  profitToday={stats.profitToday}
+                  utangToday={stats.utangToday}
+                  collectedToday={stats.collectedToday}
+                  onPress={goReports}
+                />
+              </GuideTarget>
             </Prof>
 
             <Prof id="Home:DashboardQuickActions">

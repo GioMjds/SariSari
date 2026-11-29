@@ -1,0 +1,187 @@
+{
+  "helpLabel": "Ipakita ang gabay sa screen",
+  "skip": "Laktawan",
+  "skipLabel": "Laktawan ang gabay",
+  "next": "Susunod",
+  "nextLabel": "Susunod na hakbang",
+  "gotIt": "Tara na",
+  "finishLabel": "Tapusin ang gabay",
+  "later": "Mamaya",
+  "laterLabel": "Isara ang gabay at subukan mamaya",
+  "tapHint": "Pindutin ang umiilaw na button",
+  "stepOf": "Hakbang {{current}} sa {{total}}",
+  "home": {
+    "today": {
+      "title": "Ngayong araw",
+      "body": "Benta, utang at nakolektang bayad ngayon. Pindutin para sa buong ulat."
+    },
+    "flow": {
+      "title": "Saan galing ang mga numero",
+      "body": "Bawat benta sa Sales at bawat bayad sa Customers ay nadadagdag dito."
+    },
+    "yourTurn": {
+      "title": "Ikaw na",
+      "body": "Pindutin ang umiilaw na button para magsimula. Lalabas dito ang gagawin mo."
+    }
+  },
+  "pos": {
+    "search": {
+      "title": "Hanapin agad ang item",
+      "body": "I-type ang pangalan o pindutin ang scanner para makabenta."
+    },
+    "fastLane": {
+      "title": "Fast lane",
+      "body": "I-star ang produkto sa ibaba para ma-pin dito at 1-tap lang ang benta."
+    },
+    "flow": {
+      "title": "Isang benta, lahat updated",
+      "body": "May resibo, bawas ang stock, dagdag sa utang ng suki kung Utang ang pinili, at bilang sa Home."
+    },
+    "yourTurn": {
+      "title": "Ikaw na",
+      "body": "Pindutin ang produkto, tapos Checkout at piliin ang Cash o Utang. Wala pang produkto? Idagdag sa Inventory."
+    }
+  },
+  "receipts": {
+    "search": {
+      "title": "Hanapin ang resibo",
+      "body": "Maghanap ng suki, item o numero ng resibo. May chip para sa cash o utang."
+    },
+    "row": {
+      "title": "Buksan ang resibo",
+      "body": "Pindutin ang benta para makita ang laman nito, o itama ang mali."
+    },
+    "flow": {
+      "title": "Konektado ang resibo",
+      "body": "Ang utang na resibo ay nasa balanse ng suki sa Customers. Ang cash ay dagdag sa Home ngayon."
+    },
+    "yourTurn": {
+      "title": "Ikaw na",
+      "body": "Pindutin ang Sell para makabenta. Lalabas agad dito ang resibo."
+    }
+  },
+  "inventory": {
+    "products": {
+      "search": {
+        "title": "Hanapin at i-filter",
+        "body": "Hanapin ang produkto, o i-filter ayon sa kategorya at stock."
+      },
+      "card": {
+        "title": "Mga produkto mo",
+        "body": "Pindutin para i-edit, ayusin ang stock o tingnan ang history. Pindutin nang matagal para pumili ng marami."
+      },
+      "flow": {
+        "title": "Kusang gumagalaw ang stock",
+        "body": "Bawat benta ay bawas sa stock at naka-log sa Movements. Ang paubos ay nasa Restock."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Pindutin ang + para idagdag ang unang produkto, o i-scan ang barcode."
+      }
+    },
+    "categories": {
+      "card": {
+        "title": "Mga estante mo",
+        "body": "Pindutin ang kategorya para makita ang laman. Gamitin ang tuldok para palitan ang pangalan o burahin."
+      },
+      "flow": {
+        "title": "Maayos na estante",
+        "body": "Pumili ng kategorya pag nagdagdag ng produkto para mapunta sa tamang estante."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Pindutin ang button para magdagdag ng estante gaya ng Inumin, Meryenda o De-lata."
+      }
+    },
+    "suppliers": {
+      "search": {
+        "title": "Hanapin ang supplier",
+        "body": "Hanapin gamit ang pangalan kung kanino ka bumibili."
+      },
+      "card": {
+        "title": "Buksan ang supplier",
+        "body": "Pindutin para makita ang utang mo, mga empties na isasauli, o i-edit."
+      },
+      "flow": {
+        "title": "Supplier ang pumupuno",
+        "body": "Ang mga delivery mula sa kanila ay tinatanggap sa Restock."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Pindutin ang +, tapos Add supplier para i-save kung kanino ka bumibili."
+      }
+    },
+    "movements": {
+      "filters": {
+        "title": "Bawat galaw ng stock",
+        "body": "Pindutin ang chip gaya ng Sira para i-filter."
+      },
+      "flow": {
+        "title": "Kusa itong napupuno",
+        "body": "Ang benta, delivery mula sa Restock at bilang mula sa Stocktake ay naka-log dito."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Magbenta o tumanggap ng delivery, tapos bumalik dito para makita."
+      }
+    },
+    "stocktake": {
+      "history": {
+        "title": "Mga nakaraang bilang",
+        "body": "Nakasave rito ang mga tapos na bilang para mabalikan."
+      },
+      "flow": {
+        "title": "Itinatama ng bilang ang stock",
+        "body": "Ang diperensya sa bilang ay nase-save bilang pagtama sa Movements."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Pindutin ang button at bilangin ang estante. Pwede mong ituloy mamaya."
+      }
+    },
+    "restock": {
+      "filters": {
+        "title": "Palitan ang listahan",
+        "body": "Bilhin na, mabagal ibenta at iba pa. Baguhin ang dami o pindutin ang Mamaya na sa card."
+      },
+      "flow": {
+        "title": "Delivery ang huling hakbang",
+        "body": "Ang natanggap na stock ay naka-log sa Movements. Ang hindi pa bayad ay nasa Suppliers."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Pagdating ng stock, pindutin ang Tanggapin ang delivery para idagdag."
+      }
+    }
+  },
+  "customers": {
+    "all": {
+      "card": {
+        "title": "Mga suki mo",
+        "body": "Pinakamalaking utang ang una. Pindutin ang suki para makita ang listahan at bayad."
+      },
+      "flow": {
+        "title": "Sa Sales nagsisimula ang utang",
+        "body": "Piliin ang Utang sa checkout at mapupunta ito sa suki dito. Singilin sila sa Sisingilin."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Pindutin ang button para idagdag ang unang suki."
+      }
+    },
+    "collection": {
+      "row": {
+        "title": "Sino ang sisingilin",
+        "body": "Nauuna ang lampas na sa takdang araw. Pindutin para buksan ang listahan nila."
+      },
+      "flow": {
+        "title": "Bilang sa Home ang bayad",
+        "body": "Bawat bayad na itatala mo ay lalabas sa Home bilang nakolekta ngayon."
+      },
+      "yourTurn": {
+        "title": "Ikaw na",
+        "body": "Pag nagbayad ang suki, pindutin ang Magtala ng bayad."
+      }
+    }
+  }
+}

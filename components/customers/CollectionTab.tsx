@@ -113,7 +113,7 @@ export function CollectionTab() {
   const markingCustomerId = isMarking ? markingId : undefined;
 
   const renderItem = useCallback(
-    ({ item }: { item: RowItem }) =>
+    ({ item, index }: { item: RowItem; index: number }) =>
       item.type === 'header' ? (
         <View
           accessible
@@ -142,11 +142,13 @@ export function CollectionTab() {
           </View>
         </View>
       ) : (
+        // Index 1 is the first row: index 0 is always its bucket header.
         <CollectionRow
           row={item.row}
           isMarking={markingCustomerId === item.row.customerId}
           onOpenFollowUp={handleOpenFollowUp}
           onMarkContacted={handleMarkContacted}
+          guideTarget={index === 1}
         />
       ),
     [t, markingCustomerId, handleOpenFollowUp, handleMarkContacted],

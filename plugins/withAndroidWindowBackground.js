@@ -1,5 +1,14 @@
 const { withAndroidStyles } = require('@expo/config-plugins');
 
+// The app draws edge-to-edge; opaque or contrast-scrimmed system bars would hide full-screen overlays (guide dim).
+const THEME_ITEMS = {
+  'android:windowBackground': '#F7F6F2',
+  'android:statusBarColor': '@android:color/transparent',
+  'android:navigationBarColor': '@android:color/transparent',
+  'android:enforceStatusBarContrast': 'false',
+  'android:enforceNavigationBarContrast': 'false',
+};
+
 module.exports = function withAndroidWindowBackground(config) {
   return withAndroidStyles(config, (mod) => {
     const styles = mod.modResults.resources.style;
@@ -12,16 +21,17 @@ module.exports = function withAndroidWindowBackground(config) {
     if (appTheme) {
       if (!appTheme.item) appTheme.item = [];
 
-      // Remove existing windowBackground if present
-      appTheme.item = appTheme.item.filter(
-        (i) => i.$.name !== 'android:windowBackground',
-      );
+      // Replace any existing values for the keys this plugin owns.
+      appTheme.item = appTheme.item.filter((i) => !(i.$.name in THEME_ITEMS));
 
-      // Set it to your paper color (Option 1 off-white)
-      appTheme.item.push({
-        $: { name: 'android:windowBackground' },
-        _: '#F7F6F2',
-      });
+      for (const [name, value] of Object.entries(THEME_ITEMS)) {
+        const item = { $: { name }, _: value };
+        // The contrast flags only exist from API 29.
+        if (name.startsWith('android:enforce')) {
+          item.$['tools:targetApi'] = '29';
+        }
+        appTheme.item.push(item);
+      }
     }
 
     return mod;

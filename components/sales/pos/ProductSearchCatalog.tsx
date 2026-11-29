@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
-import {
-  FlatList,
-  Pressable,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { NewSaleItem, Product } from '@/types';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { useToggleFavorite } from '@/hooks/useProducts';
 import { ProductRow } from './ProductRow';
 import { FastLaneSection } from './FastLaneSection';
@@ -20,6 +16,7 @@ import {
 } from '@/stores';
 import {
   GRID_COLUMN_STYLE,
+  GRID_SLOT_CLASS,
   ViewModeToggle,
 } from '@/components/ui/ViewModeToggle';
 import { ListFooterStatus } from '@/components/ui/ListFooterStatus';
@@ -105,9 +102,9 @@ export function ProductSearchCatalog({
   );
 
   const renderProductRow = useCallback(
-    ({ item }: { item: Product }) => {
+    ({ item, index }: { item: Product; index: number }) => {
       const cartLine = getCartLine(item.id);
-      return (
+      const row = (
         <ProductRow
           product={item}
           {...(cartLine ? { cartLine } : {})}
@@ -117,6 +114,21 @@ export function ProductSearchCatalog({
           variant={viewMode}
           {...(onToggleUnit ? { onToggleUnit } : {})}
         />
+      );
+      if (index === 0) {
+        return (
+          <GuideTarget
+            id="pos.add"
+            {...(viewMode === 'grid' ? { className: GRID_SLOT_CLASS } : {})}
+          >
+            {row}
+          </GuideTarget>
+        );
+      }
+      return viewMode === 'grid' ? (
+        <View className={GRID_SLOT_CLASS}>{row}</View>
+      ) : (
+        row
       );
     },
     [
@@ -152,19 +164,23 @@ export function ProductSearchCatalog({
   return (
     <View className="flex-1">
       {/* Search Bar — keystroke re-renders are debounced & scoped to this subtree. */}
-      <SearchBar
-        controlledText={searchText}
-        onTextChange={onSearchTextChange}
-        onPressScan={onPressScan}
-        parkedCartsCount={parkedCartsCount}
-        cartItemCount={cartItemCount}
-        onPressParkedList={onPressParkedList}
-        onPressParkCurrent={onPressParkCurrent}
-      />
+      <GuideTarget id="pos.search">
+        <SearchBar
+          controlledText={searchText}
+          onTextChange={onSearchTextChange}
+          onPressScan={onPressScan}
+          parkedCartsCount={parkedCartsCount}
+          cartItemCount={cartItemCount}
+          onPressParkedList={onPressParkedList}
+          onPressParkCurrent={onPressParkCurrent}
+        />
+      </GuideTarget>
 
       {/* Fast Lane Section (with +1, +2, +5 quick-qty chips) */}
       <Prof id="POS:FastLane">
-        <FastLaneSection onAddToCart={handleFastLaneAddToCart} />
+        <GuideTarget id="pos.fastLane">
+          <FastLaneSection onAddToCart={handleFastLaneAddToCart} />
+        </GuideTarget>
       </Prof>
 
       {pendingAddProductBarcode ? (

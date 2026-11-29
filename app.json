@@ -23,7 +23,8 @@
         "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.giomjds.sarisari"
+      "package": "com.giomjds.sarisari",
+      "edgeToEdgeEnabled": true
     },
     "web": {
       "output": "static",

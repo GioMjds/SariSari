@@ -5,6 +5,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { MotiView } from 'moti';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { RefreshableFlatList, SearchBar } from '@/components/ui';
 import { SariMascot } from '@/components/mascot';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
@@ -102,7 +103,13 @@ function SuppliersTabComponent() {
           delay: reducedMotion ? 0 : Math.min(index, 8) * 30,
         }}
       >
-        <SupplierCard row={item} onPress={openActions} />
+        {index === 0 ? (
+          <GuideTarget id="inventory.suppliers.card">
+            <SupplierCard row={item} onPress={openActions} />
+          </GuideTarget>
+        ) : (
+          <SupplierCard row={item} onPress={openActions} />
+        )}
       </MotiView>
     ),
     [reducedMotion, openActions],
@@ -148,7 +155,7 @@ function SuppliersTabComponent() {
               {balancesKnown ? null : (
                 <BalancesError onRetry={() => void refetchAll()} />
               )}
-              <View className="px-4 mt-2 mb-3">
+              <GuideTarget id="inventory.suppliers.search" className="px-4 mt-2 mb-3">
                 <SearchBar
                   compact
                   value={search}
@@ -157,7 +164,7 @@ function SuppliersTabComponent() {
                   accessibilityLabel={t('searchSuppliersPlaceholder')}
                   clearAccessibilityLabel={t('supplierClearSearch')}
                 />
-              </View>
+              </GuideTarget>
             </View>
           ) : null
         }

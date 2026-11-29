@@ -116,6 +116,18 @@
       "biometric_enable": "I-on ang biometric na pag-apruba"
     }
   },
+  "notifications": {
+    "section": "Mga Notification",
+    "intro": "Makatanggap ng alerto para sa mababang stock, overdue na utang, at pag-expire ng permit.",
+    "status": "System notifications",
+    "on": "Naka-on",
+    "off": "Naka-off",
+    "enable": "I-on ang notifications",
+    "open_settings": "Buksan ang settings ng telepono",
+    "manage": "I-manage sa settings ng telepono",
+    "blocked_help": "Naka-block ang notifications. I-on ito sa settings ng telepono.",
+    "enabled_toast": "Naka-on na ang notifications."
+  },
   "near_expiry": {
     "section": "Expiry",
     "title": "Babala sa malapit nang mag-expire (araw)",

@@ -4,6 +4,7 @@ import { Href, useRouter } from 'expo-router';
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import { MotiView } from 'moti';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { RefreshableFlatList } from '@/components/ui';
 import { SariMascot } from '@/components/mascot';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
@@ -35,7 +36,11 @@ function CategoriesTabComponent() {
     updateCategoryMutation,
     deleteCategoryMutation,
   } = useCategories();
-  const { data: categories = [], isLoading, refetch } = getCategoriesWithCountQuery;
+  const {
+    data: categories = [],
+    isLoading,
+    refetch,
+  } = getCategoriesWithCountQuery;
 
   const { maxCount, totalProducts } = useMemo(
     () => ({
@@ -95,7 +100,10 @@ function CategoriesTabComponent() {
   const renderItem = useCallback(
     ({ item, index }: { item: CategoryWithCount; index: number }) => (
       <MotiView
-        from={{ opacity: reducedMotion ? 1 : 0, translateY: reducedMotion ? 0 : 10 }}
+        from={{
+          opacity: reducedMotion ? 1 : 0,
+          translateY: reducedMotion ? 0 : 10,
+        }}
         animate={{ opacity: 1, translateY: 0 }}
         transition={{
           type: 'timing',
@@ -103,12 +111,23 @@ function CategoriesTabComponent() {
           delay: reducedMotion ? 0 : Math.min(index, 8) * 30,
         }}
       >
-        <CategoryCard
-          category={item}
-          maxCount={maxCount}
-          onPress={openCategory}
-          onMore={openActions}
-        />
+        {index === 0 ? (
+          <GuideTarget id="inventory.categories.card">
+            <CategoryCard
+              category={item}
+              maxCount={maxCount}
+              onPress={openCategory}
+              onMore={openActions}
+            />
+          </GuideTarget>
+        ) : (
+          <CategoryCard
+            category={item}
+            maxCount={maxCount}
+            onPress={openCategory}
+            onMore={openActions}
+          />
+        )}
       </MotiView>
     ),
     [reducedMotion, maxCount, openCategory, openActions],
@@ -188,7 +207,10 @@ const ShelfSummary = memo(function ShelfSummary({
       .slice(MIX_SEGMENTS)
       .reduce((sum, c) => sum + c.product_count, 0);
     return rest > 0
-      ? [...top, { key: 'other', name: 'Other', count: rest, bar: 'bg-ink-300' }]
+      ? [
+          ...top,
+          { key: 'other', name: 'Other', count: rest, bar: 'bg-ink-300' },
+        ]
       : top;
   }, [categories]);
 
@@ -220,20 +242,23 @@ const ShelfSummary = memo(function ShelfSummary({
             className="text-caption text-ink-500"
             style={{ fontVariant: ['tabular-nums'] }}
           >
-            {totalProducts} {totalProducts === 1 ? 'product' : 'products'} sorted
+            {totalProducts} {totalProducts === 1 ? 'product' : 'products'}{' '}
+            sorted
           </StyledText>
         </View>
-        <Pressable
-          onPress={onAdd}
-          accessibilityRole="button"
-          accessibilityLabel="Add category"
-          className="h-11 px-4 rounded-pill bg-persimmon-500 flex-row items-center gap-x-1.5 active:bg-persimmon-700 press-scale"
-        >
-          <Ionicons name="add" size={18} color="#FBF7EE" />
-          <StyledText variant="extrabold" className="text-paper-50 text-sm">
-            New
-          </StyledText>
-        </Pressable>
+        <GuideTarget id="inventory.categories.add" radius={999}>
+          <Pressable
+            onPress={onAdd}
+            accessibilityRole="button"
+            accessibilityLabel="Add category"
+            className="h-11 px-4 rounded-pill bg-persimmon-500 flex-row items-center gap-x-1.5 active:bg-persimmon-700 press-scale"
+          >
+            <Ionicons name="add" size={18} color="#FBF7EE" />
+            <StyledText variant="extrabold" className="text-paper-50 text-sm">
+              New
+            </StyledText>
+          </Pressable>
+        </GuideTarget>
       </View>
 
       {totalProducts > 0 ? (
@@ -249,7 +274,10 @@ const ShelfSummary = memo(function ShelfSummary({
           </View>
           <View className="flex-row flex-wrap gap-x-4 gap-y-1.5 mt-2.5">
             {mix.map((m) => (
-              <View key={m.key} className="flex-row items-center gap-x-1.5 max-w-[46%]">
+              <View
+                key={m.key}
+                className="flex-row items-center gap-x-1.5 max-w-[46%]"
+              >
                 <View className={`w-2 h-2 rounded-pill ${m.bar}`} />
                 <StyledText
                   variant="medium"
@@ -292,17 +320,19 @@ function CategoriesEmpty({ onAdd }: { onAdd: () => void }) {
         Group drinks, snacks and canned goods into shelves so every item is
         quicker to find.
       </StyledText>
-      <Pressable
-        onPress={onAdd}
-        accessibilityRole="button"
-        accessibilityLabel="Add your first category"
-        className="mt-5 min-h-[48px] px-6 rounded-pill bg-persimmon-500 flex-row items-center gap-x-2 shadow-persimmon-glow active:bg-persimmon-700 press-scale"
-      >
-        <FontAwesome name="plus" size={13} color="#FBF7EE" />
-        <StyledText variant="extrabold" className="text-paper-50 text-[15px]">
-          Add category
-        </StyledText>
-      </Pressable>
+      <GuideTarget id="inventory.categories.add" className="mt-5" radius={999}>
+        <Pressable
+          onPress={onAdd}
+          accessibilityRole="button"
+          accessibilityLabel="Add your first category"
+          className="min-h-[48px] px-6 rounded-pill bg-persimmon-500 flex-row items-center gap-x-2 shadow-persimmon-glow active:bg-persimmon-700 press-scale"
+        >
+          <FontAwesome name="plus" size={13} color="#FBF7EE" />
+          <StyledText variant="extrabold" className="text-paper-50 text-[15px]">
+            Add category
+          </StyledText>
+        </Pressable>
+      </GuideTarget>
     </View>
   );
 }

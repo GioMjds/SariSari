@@ -4,6 +4,13 @@ A running log of work in progress, fixes in flight, and decisions worth referrin
 
 ---
 
+## 2026-11-29: Notifications setting
+
+- `components/settings/NotificationsCard.tsx` + new "Notifications" section in `app/settings/settings.tsx`: shows On/Off, button turns notifications on, or opens phone settings when the system will not ask again. Re-checks on app resume.
+- `lib/notifications.ts`: added `getNotificationPermission` and `enableNotifications` (channels first, then ask, then sync permit reminders; Android 13+ needs a channel before it shows the prompt).
+- `hooks/useSystemNotifications.ts`: removed the automatic permission prompt on first launch. Assumption: new users should opt in from Settings. Revert by calling `requestNotificationPermissions()` back in `initNotifications`.
+- Locale keys: `settings:notifications.*` (en, tl).
+
 ## 2026-11-29: Receipts infinite scroll
 
 - `app/(tabs)/sales/receipts.tsx`: replaced the `Pagination` pill with client-side windowing. `useAllSales` already loads every sale, so a `visibleCount` grows by `ITEMS_PER_PAGE` on user scroll (`useUserScrollEndReached`) and resets on filter or search change. Footer is `ListFooterStatus` ("End of receipts"). Day-header totals still span the whole filtered set via `buildReceiptRows`.
@@ -1215,3 +1222,30 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - New keys in `locales/{en,tl}/receiving.json`: `reportSuppliersShort`, `reportFull`, `reportSeeItems`, `reportHideItems`.
 - Tests: `components/receiving/__tests__/shortageReport.test.ts`, 5 passing. tsc clean, eslint clean for touched files.
 - Not verified on a device or emulator: no screenshots or video yet. Supplier payables and empties are still not linked from the Deliveries screen (scope left for the user to decide).
+
+## 2026-11-29 - Screen guide redesign (Sari coach spotlight)
+
+- Rebuilt `components/guides/` to match the app: `StyledText`, paper and persimmon tokens, Sari mascot, reanimated fade and ring pulse, `useReducedMotion`, safe-area-aware card placement with a caret toward the target, progress dots, 48pt buttons.
+- Guide text moved to the new `guides` i18n namespace (`locales/{en,tl}/guides.json`), keyed by target id. Registry holds only ids.
+- `useScreenGuide` is now focus-based (sub-tabs stay mounted). The focused screen registers itself; the new header `GuideHelpButton` replays it. `GuideProvider` is mounted in `app/_layout.tsx`.
+- Guides added: Sell (3 steps), Receipts (3), Inventory Products, Categories, Suppliers, Movements, Stocktake, Restock.
+- Removed `components/inventory/TabGuide.tsx`, `MovementsGuide`, and the `guideTitle`, `guideShow`, `movementsGuide*`, `restockGuide*` keys. `guideGotIt` stays (used by `LogTransactionForm`).
+- Tests: `tests/lib/guides-layout.test.ts`, `tests/lib/guides-storage.test.ts` (copy parity en/tl, storage, placement). tsc clean, full jest suite passes.
+- ADR: `obsidian-vault/03-Technical/ADR-009-screen-guide-coach-spotlight.md`.
+- Not verified on a device: spotlight coordinates on Android (status bar offset), pulse and fade, Tagalog line lengths. No screenshots or video yet. Home, Customers and More have no guides yet.
+- A guide is marked seen only if at least one step was drawn, so an empty store (no targets yet) retries on the next focus. Android back only closes a visible guide. The inventory product ledger (`inventory-ledger/[productId]`) lost its old help card with `TabGuide` and has no replacement yet.
+
+## 2026-11-29 - Screen guide v2 (black dim, connected steps, "your turn" ending)
+
+- Dim is now an SVG mask: black at 0.72 with rounded holes per target. Touches are blocked by plain Views; the final step leaves its hole open so the real button works.
+- Targets moved from summary cards to tappable components: bottom tabs (`tab.*` in `StyledTab`), sub-tab labels (`subtab.*` in `SubTabControl`, `onLayout` moved to the wrapper), inventory FAB, first rows and primary buttons.
+- Steps are `{ key, targets }`; several targets make a connection step (for example a sale lights Receipts, Inventory, Customers and Home). Off-screen rects are dropped.
+- `stepsOf(id)` always appends a "your turn" step on `firstAction` (copy at `<guideId>.yourTurn`). It never skips; with no target it shows a centered card. Tapping the lit button marks the guide seen, then runs its action.
+- New guides: Home (ends on New sale, or Add product on the empty dashboard), Customers All (ends on Add suki), Collection (ends on Record payment). 11 guides total.
+- Removed targets: `pos.products`, `receipts.summary`, `inventory.products.header`, `inventory.categories.summary`, `inventory.restock.summary`, `inventory.stocktake.card`.
+- `GuideTarget` works outside the provider (no-op), so shared chrome renders in isolated tests.
+- ADR-009 updated. Not verified on a device: SVG mask on Android, tap-through timing, Tagalog lengths.
+- Review fixes: blockers set `collapsable={false}` and claim the responder so taps cannot fall through under Fabric; multi-hole steps place the card in the tallest gap (`placeInGap`) instead of over a hole; each id holds a set of targets and the on-screen one wins; root drops `accessibilityViewIsModal` on the tap-through step so screen readers reach the lit button; Tagalog copy now quotes the real tl labels (Sisingilin, Magtala ng bayad).
+- Device-screenshot fixes: holes were drawn about one status-bar height too high because targets were measured in window coordinates but drawn in the overlay's own frame. The provider now measures a full-screen reference view and subtracts its origin from every target, and the overlay sizes itself from that frame. Card placement now hugs a grouped set of holes and falls back to the largest gap only when the card would cover one.
+- Scroll-into-view: `useScreenGuide(id, { scrollRef })` registers the screen's ScrollView or FlatList. A target outside the viewport band (above the tab bar) is scrolled into view, then re-measured; holes and card hide during the scroll. Wired on Home, Stocktake, Restock and Receipts. `RefreshableScrollView` now forwards `ref`.
+- System bars: the Android theme (`plugins/withAndroidWindowBackground.js`, and the local generated `android/app/src/main/res/values/styles.xml`) now uses transparent status and navigation bars with contrast enforcement off, so the dim covers them. While a guide shows, status and navigation bar icons switch to light and are restored on close. A native rebuild is needed for the theme change.

@@ -20,7 +20,7 @@ const PRESS_PAPER_DEEP = pressedBg('#E6E3D8'); // paper-300
 const PRESS_SAGE = pressedBg('#2C4413'); // sage-700
 
 const TILE_CLASS =
-  'w-[48.5%] mb-3 rounded-2xl bg-paper-50 border border-paper-300 overflow-hidden';
+  'grow rounded-2xl bg-paper-50 border border-paper-300 overflow-hidden';
 const LIST_CLASS =
   'mx-4 mb-2 p-2.5 rounded-2xl bg-paper-50 border border-paper-300';
 const SEGMENT_BASE =

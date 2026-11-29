@@ -9,6 +9,9 @@ export const GRID_COLUMN_STYLE = {
   justifyContent: 'space-between',
 } as const;
 
+// Grid slot owns the column width; tiles use grow (not flex-1, whose zero basis collapses them).
+export const GRID_SLOT_CLASS = 'w-[48.5%] mb-3';
+
 const OPTIONS = [
   { mode: 'grid', icon: 'th-large', label: 'Grid view' },
   { mode: 'list', icon: 'th-list', label: 'List view' },

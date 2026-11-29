@@ -21,6 +21,7 @@ import { DatabaseErrorScreen } from '@/components/system/DatabaseErrorScreen';
 import { CloudNewerBanner } from '@/components/settings/backup';
 import { OwnerPinGuardProvider } from '@/components/auth/OwnerPinGuardProvider';
 import { AppLockGate } from '@/components/auth/AppLockGate';
+import { GuideProvider } from '@/components/guides';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useAppLockOnResume } from '@/hooks/useAppLockOnResume';
 import { useBackupScheduler } from '@/hooks/useBackupScheduler';
@@ -75,22 +76,24 @@ export default function RootLayout() {
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
             <SafeAreaProvider>
-              <OwnerPinGuardProvider isReady={dbReady}>
-                <AppLockGate isReady={dbReady}>
-                  <View style={FILL_PAGE}>
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        contentStyle: { backgroundColor: PAGE_BG },
-                      }}
-                    />
-                    <PortalHost />
-                    {uiReady ? <BackupBanner /> : null}
-                  </View>
-                  <Toast />
-                  <GlobalModal />
-                </AppLockGate>
-              </OwnerPinGuardProvider>
+              <GuideProvider>
+                <OwnerPinGuardProvider isReady={dbReady}>
+                  <AppLockGate isReady={dbReady}>
+                    <View style={FILL_PAGE}>
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          contentStyle: { backgroundColor: PAGE_BG },
+                        }}
+                      />
+                      <PortalHost />
+                      {uiReady ? <BackupBanner /> : null}
+                    </View>
+                    <Toast />
+                    <GlobalModal />
+                  </AppLockGate>
+                </OwnerPinGuardProvider>
+              </GuideProvider>
             </SafeAreaProvider>
           </QueryClientProvider>
         </KeyboardProvider>
