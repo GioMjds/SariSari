@@ -4,6 +4,11 @@ A running log of work in progress, fixes in flight, and decisions worth referrin
 
 ---
 
+## 2026-11-29: Receipts infinite scroll
+
+- `app/(tabs)/sales/receipts.tsx`: replaced the `Pagination` pill with client-side windowing. `useAllSales` already loads every sale, so a `visibleCount` grows by `ITEMS_PER_PAGE` on user scroll (`useUserScrollEndReached`) and resets on filter or search change. Footer is `ListFooterStatus` ("End of receipts"). Day-header totals still span the whole filtered set via `buildReceiptRows`.
+- `components/ui/Pagination.tsx` is now unused; left in place pending a decision to delete.
+
 ## 2026-11-29: Permits screen redesign
 
 - `app/settings/permits.tsx`: summary card (renewal headline, counts for need renewal, up to date, no date), sections Needs renewal / Up to date / No expiry date via new `groupPermits` (`database/storePermits.ts`, tested), richer cards (photo or "No photo" tile, number, status pill, absolute expiry date, reminder line, "add an expiry date" nudge), skeleton loading, Sari empty and error states, persimmon-600 Add button, preset block with "most stores hold only some" hint, content capped at 640 wide.

@@ -10,9 +10,11 @@ import {
   ReceiptsErrorState,
 } from '@/components/sales';
 import { useTabBarBottomOffset } from '@/components/layout';
-import { Pagination, RefreshableFlatList } from '@/components/ui';
+import { RefreshableFlatList } from '@/components/ui';
+import { ListFooterStatus } from '@/components/ui/ListFooterStatus';
 import { SalesFilterState, ITEMS_PER_PAGE } from '@/constants';
 import { useAllSales, useTodayStats } from '@/hooks';
+import { useUserScrollEndReached } from '@/hooks/useUserScrollEndReached';
 import {
   buildReceiptRows,
   formatReceiptRef,
@@ -45,7 +47,7 @@ function Receipts() {
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [filterModalVisible, setFilterModalVisible] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [visibleCount, setVisibleCount] = useState<number>(ITEMS_PER_PAGE);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filters, setFilters] = useState<SalesFilterState>({
     paymentType: 'all',
@@ -64,7 +66,7 @@ function Receipts() {
   const deferredQuery = useDeferredValue(searchQuery);
 
   useEffect(() => {
-    setCurrentPage(1);
+    setVisibleCount(ITEMS_PER_PAGE);
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [filters, searchQuery]);
 
@@ -147,18 +149,16 @@ function Receipts() {
     [filteredSales],
   );
 
-  const rows = useMemo(() => {
-    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    const pageSales = filteredSales.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-    return buildReceiptRows(pageSales, filteredSales);
-  }, [filteredSales, currentPage]);
+  const rows = useMemo(
+    () => buildReceiptRows(filteredSales.slice(0, visibleCount), filteredSales),
+    [filteredSales, visibleCount],
+  );
 
-  const totalPages = Math.ceil(filteredSales.length / ITEMS_PER_PAGE);
-
-  const handlePageChange = useCallback((page: number) => {
-    setCurrentPage(page);
-    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, []);
+  const hasMore = visibleCount < filteredSales.length;
+  const loadMore = useCallback(() => {
+    if (hasMore) setVisibleCount((c) => c + ITEMS_PER_PAGE);
+  }, [hasMore]);
+  const endReached = useUserScrollEndReached(loadMore);
 
   const handleResetFilters = useCallback(() => {
     setSearchQuery('');
@@ -271,8 +271,7 @@ function Receipts() {
           renderItem={renderRow}
           keyExtractor={keyExtractor}
           contentContainerStyle={{
-            // Clears the floating pager pill (about 44 tall) when it shows.
-            paddingBottom: tabBarBottomOffset + (totalPages > 1 ? 72 : 24),
+            paddingBottom: tabBarBottomOffset + 24,
             width: '100%',
             maxWidth: 640,
             alignSelf: 'center',
@@ -282,22 +281,21 @@ function Receipts() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={listEmpty}
+          ListFooterComponent={
+            <ListFooterStatus
+              itemCount={filteredSales.length}
+              hasNextPage={hasMore}
+              endLabel="End of receipts"
+            />
+          }
+          onScrollBeginDrag={endReached.onScrollBeginDrag}
+          onEndReached={endReached.onEndReached}
+          onEndReachedThreshold={0.2}
           initialNumToRender={5}
           maxToRenderPerBatch={5}
           windowSize={5}
           removeClippedSubviews={true}
         />
-
-        {filteredSales.length > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-            totalItems={filteredSales.length}
-            itemsPerPage={ITEMS_PER_PAGE}
-            bottomOffset={tabBarBottomOffset}
-          />
-        )}
       </View>
 
       <SalesFilterModal
