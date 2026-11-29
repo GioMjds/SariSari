@@ -214,7 +214,7 @@ export function PullToRefreshHeader({
   return (
     <Animated.View style={animatedStyle} className={`px-4 ${className}`}>
       <View className="items-center justify-center py-3">
-        <LoadingBar size="md" colorScheme="brand" paused={!isRefreshing} />
+        <LoadingBar size="lg" colorScheme="brand" paused={!isRefreshing} />
       </View>
     </Animated.View>
   );
