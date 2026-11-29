@@ -116,6 +116,18 @@
       "biometric_enable": "Turn on biometric approval"
     }
   },
+  "notifications": {
+    "section": "Notifications",
+    "intro": "Get alerts for low stock, overdue utang, and permit expiry.",
+    "status": "System notifications",
+    "on": "On",
+    "off": "Off",
+    "enable": "Turn on notifications",
+    "open_settings": "Open phone settings",
+    "manage": "Manage in phone settings",
+    "blocked_help": "Notifications are blocked. Turn them on in your phone settings.",
+    "enabled_toast": "Notifications are on."
+  },
   "near_expiry": {
     "section": "Expiry",
     "title": "Near-expiry warning (days)",

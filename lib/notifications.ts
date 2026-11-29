@@ -47,6 +47,27 @@ export async function getNotificationPermissionStatus(): Promise<boolean> {
   }
 }
 
+export async function getNotificationPermission(): Promise<{
+  granted: boolean;
+  canAskAgain: boolean;
+}> {
+  try {
+    const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+    return { granted: status === 'granted', canAskAgain: canAskAgain !== false };
+  } catch (error) {
+    console.error(`${TAG} Error reading notification permission:`, error);
+    return { granted: false, canAskAgain: false };
+  }
+}
+
+/** Asks the system for permission, then schedules reminders; channels first because Android 13+ needs one to show the prompt. */
+export async function enableNotifications(): Promise<boolean> {
+  await setupNotificationChannels();
+  const granted = await requestNotificationPermissions();
+  if (granted) await syncPermitReminders();
+  return granted;
+}
+
 export async function setupNotificationChannels(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('low-stock-channel', {

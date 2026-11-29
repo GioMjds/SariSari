@@ -9,6 +9,7 @@ import { goBackToMore, MoreDetailHeader } from '@/components/more';
 import { useProfile } from '@/hooks/useProfile';
 import { LanguagePickerDialog } from '@/components/settings/LanguagePickerDialog';
 import { SupportedLanguage } from '@/lib/i18n';
+import { NotificationsCard } from '@/components/settings/NotificationsCard';
 import { OwnerPinSettingsCard } from '@/components/settings/OwnerPinSettingsCard';
 import { VoidWindowCard } from '@/components/settings/VoidWindowCard';
 import { NearExpiryDaysCard } from '@/components/settings/NearExpiryDaysCard';
@@ -101,6 +102,13 @@ function Settings() {
             interactive
             onPress={() => setLanguagePickerOpen(true)}
           />
+        </SettingsSection>
+
+        <SettingsSection
+          title={t('settings:notifications.section')}
+          subtitle={t('settings:notifications.intro')}
+        >
+          <NotificationsCard />
         </SettingsSection>
 
         <SettingsSection title={t('common:settingsSecuritySection')}>

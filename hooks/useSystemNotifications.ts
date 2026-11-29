@@ -4,7 +4,6 @@ import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Href } from 'expo-router';
 import {
-  requestNotificationPermissions,
   setupNotificationChannels,
   syncPermitReminders,
   triggerAlertSummaryNotification,
@@ -47,7 +46,7 @@ export function useSystemNotifications(alerts: DynamicHomeAlert[]) {
 
   useEffect(() => {
     async function initNotifications() {
-      await requestNotificationPermissions();
+      // Permission is asked from Settings, not on first launch.
       await setupNotificationChannels();
       await syncPermitReminders();
     }
