@@ -10,6 +10,8 @@
   "presetBarangay": "Barangay Business Clearance",
   "presetMayor": "Mayor's / Business Permit",
   "presetBir": "BIR Registration",
+  "presetSanitary": "Sanitary Permit",
+  "presetFire": "Fire Safety Certificate (itanong sa LGU)",
   "guideTitle": "Paano ito gamitin",
   "guideStep1": "Idagdag ang bawat permit: pangalan, numero, at petsa ng pag-expire.",
   "guideStep2": "Kunan ng litrato ang papel gamit ang camera, tapos piliin ito rito. May kopya ka kahit mawala ang papel.",

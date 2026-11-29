@@ -27,7 +27,7 @@ import type { StorePermit } from '@/types/storePermits.types';
 import { withProf } from '@/utils/perf';
 
 const REMIND_CHOICES = [7, 14, 30, 60] as const;
-const PRESET_KEYS = ['dti', 'barangay', 'mayor', 'bir'] as const;
+const PRESET_KEYS = ['dti', 'barangay', 'mayor', 'bir', 'sanitary', 'fire'] as const;
 const INPUT_CLASS =
   'bg-paper-100 border border-ink-200 rounded-xl px-3 py-2.5 text-ink-900 text-sm font-stack-sans';
 const CHIP_CLASS =

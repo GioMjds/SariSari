@@ -30,6 +30,8 @@ const PRESETS = [
   { key: 'barangay', label: 'presetBarangay' },
   { key: 'mayor', label: 'presetMayor' },
   { key: 'bir', label: 'presetBir' },
+  { key: 'sanitary', label: 'presetSanitary' },
+  { key: 'fire', label: 'presetFire' },
 ] as const;
 
 const STATUS_VARIANT = {
