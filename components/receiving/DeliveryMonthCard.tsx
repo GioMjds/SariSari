@@ -12,7 +12,6 @@ interface DeliveryMonthCardProps {
   onOpenShortages: () => void;
 }
 
-/** This month's receiving at a glance, with Sari's read and the door to the shortage report. */
 export function DeliveryMonthCard({
   summary,
   onOpenShortages,
@@ -57,7 +56,8 @@ export function DeliveryMonthCard({
           state={
             hasShort ? 'low-stock' : summary.count > 0 ? 'inventory' : 'empty'
           }
-          size={72}
+          size={100}
+          animated={false}
         />
       </View>
 

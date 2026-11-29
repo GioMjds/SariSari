@@ -4,6 +4,27 @@ A running log of work in progress, fixes in flight, and decisions worth referrin
 
 ---
 
+## 2026-11-29: Permits screen redesign
+
+- `app/settings/permits.tsx`: summary card (renewal headline, counts for need renewal, up to date, no date), sections Needs renewal / Up to date / No expiry date via new `groupPermits` (`database/storePermits.ts`, tested), richer cards (photo or "No photo" tile, number, status pill, absolute expiry date, reminder line, "add an expiry date" nudge), skeleton loading, Sari empty and error states, persimmon-600 Add button, preset block with "most stores hold only some" hint, content capped at 640 wide.
+- Status pill for valid permits now reads "Up to date"; the absolute date moved to its own line.
+- 22 new keys in `locales/{en,tl}/permits.json`; `presetsLabel` reworded. Tagalog needs review.
+- Not verified on a device; no screenshot or video.
+
+---
+
+## 2026-11-29: Permit tracker and monthly sales export built (challenge #16, ADR-007)
+
+- Built and committed: migration v31 `store_permits` and `database/storePermits.ts` (`df572a3`); Permits screen, form with gallery photo, first-run guide, 4 presets, More row, and 9:00 expiry reminders via `syncPermitReminders` (`7e846dc`); Sales export screen and PDF with `getMonthlySales` (`24451dd`).
+- Sales export: cash only, `cancelled_at IS NULL`, utang excluded, by local month; last 3, 6 (default), 12 months or custom month range (max 36); the current month is tagged "so far". The PDF also lists permits (name, number, expiry), no photos.
+- Tests: `store-permits`, `permit-reminders`, `sales-export`, `sales-export-pdf`, `monthly-sales`. Full run was 177 passing; tsc clean for touched files.
+- Product owner reports it works and owners find it useful after adding permits. Not formal pilot data. Desk research on permits, lender requirements, and reminders is in ADR-007 under Validation notes.
+- Added later: Sanitary Permit and Fire Safety Certificate (check with LGU) presets (6 presets total), strings in `locales/{en,tl}/permits.json`.
+- Not done: January digest, in-app camera capture, telling the owner after a restore whether photos came back, Drive photo backup.
+- Reminder limits: a reminder time already in the past is never sent; Android may fire late. Tagalog strings are mine and need a native-speaker check.
+
+---
+
 ## 2026-11-29: Challenge #16 slice and receipt photo backup (ADR-007, ADR-008)
 
 - Interview confirmed the first slice of challenge #16: a permit tracker (name, number, expiry, reminder, one photo; owner-defined types with four presets) and a monthly sales export (3, 6, 12 months or custom). No official receipt issuing. Decisions are in `obsidian-vault/03-Technical/ADR-007-permit-tracker-and-sales-export.md`. Row 16 in `docs/store-owner-challenges.md` now holds the slice. Nothing in it is validated with pilot owners.
@@ -14,7 +35,7 @@ A running log of work in progress, fixes in flight, and decisions worth referrin
 - Suspected existing bug: `performCloudUpload` sends the DB as a base64 string, and `downloadFile` writes the body back as UTF-8 text. A restored file would be base64 text, which `validate()` rejects on the SQLite header. Not yet reproduced on a device.
 - Not done: the owner is not told after a restore whether photos came back, because the app reloads at the end of `restoreFromLocal`.
 - Not done: no change to `docs/store-owner-challenges.md` row 2 or `PRODUCT.md` yet.
-- Not done: migration v31 and the permits screen are not started.
+- Migration v31 and the permits screen were built later the same day, see the entry above.
 
 ---
 
@@ -1179,3 +1200,13 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Optimize: no shared-value writes during render; `inputRange` is memoized instead of rebuilt per frame.
 - Distill: removed unused `layoutVersion`, `activeIndexShared` and the internal progress path. `SubTabControl` now requires `progress`; all three callers pass it through `SubTabScreenShell`.
 - Not verified on a device.
+
+## 2026-11-29 - Deliveries and Supplier shortages redesign
+
+- Deliveries (`app/(edit-forms)/delivery-receipts/index.tsx`): tabs and search are pinned above the list so switching never needs a scroll back up. The month card hides during a search so results come first. Header, tabs and error states moved to shared `ScreenHeader`, `SegmentedTabs` and `ListStates` in `components/receiving/`.
+- Supplier shortages (`app/reports/supplier-shortages.tsx`): period picker now uses the same tab strip (48pt targets, persimmon-700 contrast fix). Summary card shows total shortage value, suppliers short, short lines and rate. Suppliers sort by shortage value; suppliers with no shortage collapse into a "Delivered in full" section. Each short supplier has a rate meter and an explicit "See short items" row; each item opens its delivery.
+- Added the missing error states (first-load error and refresh-failed banner), skeletons instead of spinners, ICON tokens instead of raw hex, localized back label, tablet width cap.
+- `DeliveryReceiptRow`: dropped the resting shadow on received rows (Flat-At-Rest rule). `DeliveryMonthCard` left as the user last edited it.
+- New keys in `locales/{en,tl}/receiving.json`: `reportSuppliersShort`, `reportFull`, `reportSeeItems`, `reportHideItems`.
+- Tests: `components/receiving/__tests__/shortageReport.test.ts`, 5 passing. tsc clean, eslint clean for touched files.
+- Not verified on a device or emulator: no screenshots or video yet. Supplier payables and empties are still not linked from the Deliveries screen (scope left for the user to decide).
