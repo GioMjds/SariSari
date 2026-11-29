@@ -1,4 +1,5 @@
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { useTabBarBottomOffset } from '@/components/layout';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { FontAwesome } from '@expo/vector-icons';
@@ -176,7 +177,9 @@ export function InventorySpeedDialFab({
         style={{ bottom }}
         pointerEvents={open ? 'none' : 'box-none'}
       >
-        <FabPill progress={progress} expanded={false} onPress={show} />
+        <GuideTarget id="inventory.fab" radius={999}>
+          <FabPill progress={progress} expanded={false} onPress={show} />
+        </GuideTarget>
       </View>
 
       <Modal

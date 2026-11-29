@@ -312,7 +312,7 @@ function ProductsScreen() {
         />
       </GuideTarget>
 
-      <GuideTarget id="inventory.products.header" className="flex-row items-center">
+      <View className="flex-row items-center">
         <View className="flex-1">
           <StyledText
             variant="semibold"
@@ -324,7 +324,7 @@ function ProductsScreen() {
         <View className="pl-1 pr-4">
           <ViewModeToggle mode={viewMode} onChange={handleViewModeChange} />
         </View>
-      </GuideTarget>
+      </View>
 
       {alert === 'near_expiry' ? <NearExpirySummary /> : null}
 

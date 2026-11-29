@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 
 export interface DashboardQuickActionsProps {
   onNewSale: () => void;
@@ -29,32 +30,34 @@ export const DashboardQuickActions = memo(function DashboardQuickActions({
 
   return (
     <View className="px-4 mb-6">
-      <Pressable
-        onPress={onNewSale}
-        accessibilityRole="button"
-        accessibilityLabel={newSale}
-        className="bg-persimmon-600 rounded-2xl px-4 flex-row items-center active:bg-persimmon-700"
-        style={{ minHeight: 64 }}
-      >
-        <View className="w-10 h-10 rounded-xl bg-persimmon-700 items-center justify-center mr-3">
-          <FontAwesome name="plus" size={18} color="#FAFAF7" />
-        </View>
-        <View className="flex-1">
-          <StyledText variant="extrabold" className="text-base text-paper-50">
-            {newSale}
-          </StyledText>
-          <StyledText
-            variant="regular"
-            className="text-caption text-paper-50 mt-0.5"
-            numberOfLines={2}
-          >
-            {t('dashboard.quickActions.newSaleSub', {
-              defaultValue: 'Ring up cash or utang',
-            })}
-          </StyledText>
-        </View>
-        <FontAwesome name="chevron-right" size={13} color="#FFE0D1" />
-      </Pressable>
+      <GuideTarget id="home.newSale" radius={16}>
+        <Pressable
+          onPress={onNewSale}
+          accessibilityRole="button"
+          accessibilityLabel={newSale}
+          className="bg-persimmon-600 rounded-2xl px-4 flex-row items-center active:bg-persimmon-700"
+          style={{ minHeight: 64 }}
+        >
+          <View className="w-10 h-10 rounded-xl bg-persimmon-700 items-center justify-center mr-3">
+            <FontAwesome name="plus" size={18} color="#FAFAF7" />
+          </View>
+          <View className="flex-1">
+            <StyledText variant="extrabold" className="text-base text-paper-50">
+              {newSale}
+            </StyledText>
+            <StyledText
+              variant="regular"
+              className="text-caption text-paper-50 mt-0.5"
+              numberOfLines={2}
+            >
+              {t('dashboard.quickActions.newSaleSub', {
+                defaultValue: 'Ring up cash or utang',
+              })}
+            </StyledText>
+          </View>
+          <FontAwesome name="chevron-right" size={13} color="#FFE0D1" />
+        </Pressable>
+      </GuideTarget>
 
       <View className="flex-row gap-2 mt-3">
         <Shortcut

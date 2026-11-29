@@ -6,8 +6,10 @@ import type { SariState } from '@/components/mascot';
 export type ViewInstance = ComponentRef<typeof View>;
 
 export type GuideStep = {
-  /** Must match the `id` prop of a mounted <GuideTarget>. Also the i18n key prefix: `guides:<targetId>.title|body`. */
-  targetId: string;
+  /** i18n key prefix: `guides:<key>.title|body`. */
+  key: string;
+  /** <GuideTarget> ids to spotlight together. More than one makes a "connection" step. */
+  targets: readonly string[];
 };
 
 export type GuideDefinition = {
@@ -16,7 +18,12 @@ export type GuideDefinition = {
   /** Sari pose shown beside the step text. Defaults to 'onboarding'. */
   mascot?: SariState;
   steps: readonly GuideStep[];
+  /** Target lit on the final "your turn" step. Tapping it runs its action and ends the guide. */
+  firstAction?: string;
 };
+
+/** A step as the provider runs it; the final one is always the generated "your turn" step. */
+export type ResolvedStep = GuideStep & { end: boolean };
 
 export type TargetRect = {
   x: number;
@@ -25,5 +32,10 @@ export type TargetRect = {
   height: number;
 };
 
+/** A spotlight cutout: the padded target rect plus its corner radius. */
+export type Hole = TargetRect & { radius: number };
+
 /** Version-neutral ref shape (works with React 18 and 19 typings). */
 export type TargetRef = { current: ViewInstance | null };
+
+export type TargetEntry = { ref: TargetRef; radius: number; padding: number };

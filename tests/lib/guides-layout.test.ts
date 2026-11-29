@@ -2,13 +2,19 @@ import {
   computeCaretLeft,
   computeCutout,
   computeTooltipPlacement,
+  isOnScreen,
+  placeInGap,
+  toHole,
+  unionRect,
 } from '@/components/guides/layout';
 
 const SCREEN = { width: 400, height: 800 };
 
 describe('computeCutout', () => {
   it('pads the target', () => {
-    expect(computeCutout({ x: 50, y: 100, width: 100, height: 40 }, 6, SCREEN)).toEqual({
+    expect(
+      computeCutout({ x: 50, y: 100, width: 100, height: 40 }, 6, SCREEN),
+    ).toEqual({
       x: 44,
       y: 94,
       width: 112,
@@ -40,7 +46,10 @@ describe('computeTooltipPlacement', () => {
 
   it('keeps the tooltip inside the safe area', () => {
     const cutout = { x: 0, y: 10, width: 100, height: 40 };
-    const r = computeTooltipPlacement(cutout, 200, 150, 12, { top: 40, bottom: 30 });
+    const r = computeTooltipPlacement(cutout, 200, 150, 12, {
+      top: 40,
+      bottom: 30,
+    });
     // Too small to fit: the top clamp (margin + top inset) wins.
     expect(r.top).toBe(52);
   });
@@ -54,7 +63,65 @@ describe('computeCaretLeft', () => {
   });
 
   it('stays inside the card edges', () => {
-    expect(computeCaretLeft({ x: 0, y: 0, width: 10, height: 10 }, 16, 368, 14)).toBe(16);
-    expect(computeCaretLeft({ x: 390, y: 0, width: 10, height: 10 }, 16, 368, 14)).toBe(338);
+    expect(
+      computeCaretLeft({ x: 0, y: 0, width: 10, height: 10 }, 16, 368, 14),
+    ).toBe(16);
+    expect(
+      computeCaretLeft({ x: 390, y: 0, width: 10, height: 10 }, 16, 368, 14),
+    ).toBe(338);
+  });
+});
+
+describe('isOnScreen', () => {
+  it('accepts a rect whose center is visible', () => {
+    expect(isOnScreen({ x: 360, y: 10, width: 60, height: 20 }, SCREEN)).toBe(
+      true,
+    );
+  });
+
+  it('rejects off-screen pages, scrolled-away tabs and empty rects', () => {
+    expect(isOnScreen({ x: 420, y: 10, width: 60, height: 20 }, SCREEN)).toBe(
+      false,
+    );
+    expect(isOnScreen({ x: -80, y: 10, width: 60, height: 20 }, SCREEN)).toBe(
+      false,
+    );
+    expect(isOnScreen({ x: 10, y: 10, width: 0, height: 20 }, SCREEN)).toBe(
+      false,
+    );
+  });
+});
+
+describe('unionRect', () => {
+  it('bounds every rect', () => {
+    expect(
+      unionRect([
+        { x: 10, y: 700, width: 50, height: 60 },
+        { x: 300, y: 120, width: 40, height: 30 },
+      ]),
+    ).toEqual({ x: 10, y: 120, width: 330, height: 640 });
+  });
+});
+
+describe('toHole', () => {
+  it('pads the rect and caps the radius at half the short side', () => {
+    const h = toHole({ x: 50, y: 100, width: 100, height: 40 }, 6, 999, SCREEN);
+    expect(h).toEqual({ x: 44, y: 94, width: 112, height: 52, radius: 26 });
+  });
+
+  it('shrinks with negative padding for adjacent tabs', () => {
+    const h = toHole({ x: 0, y: 700, width: 80, height: 68 }, -4, 12, SCREEN);
+    expect(h).toEqual({ x: 4, y: 704, width: 72, height: 60, radius: 12 });
+  });
+});
+
+describe('placeInGap', () => {
+  it('centers the card between a top hole and a bottom hole without covering either', () => {
+    const top = { x: 20, y: 100, width: 80, height: 40 };
+    const bottom = { x: 0, y: 720, width: 400, height: 60 };
+    const cardHeight = 150;
+    const cardTop = placeInGap([top, bottom], 800, cardHeight);
+    expect(cardTop).toBeGreaterThanOrEqual(top.y + top.height);
+    expect(cardTop + cardHeight).toBeLessThanOrEqual(bottom.y);
   });
 });

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { SariMascot } from '@/components/mascot';
 import { useTranslation } from 'react-i18next';
 
@@ -38,22 +39,25 @@ export const DashboardEmptyState = memo(function DashboardEmptyState({
       </StyledText>
 
       <View className="w-full">
-        <TouchableOpacity
-          onPress={onAddProduct}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={t('common:emptyAddProduct')}
-          accessibilityHint="Navigates to product creation form"
-          className="bg-persimmon-600 rounded-xl py-3.5 flex-row items-center justify-center press-scale"
-        >
-          <FontAwesome name="plus" size={14} color="#FBF7EE" />
-          <StyledText
-            variant="extrabold"
-            className="text-paper-50 text-sm ml-2"
+        {/* Shares the New sale guide id: with no stock yet, adding a product is the first action. */}
+        <GuideTarget id="home.newSale">
+          <TouchableOpacity
+            onPress={onAddProduct}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={t('common:emptyAddProduct')}
+            accessibilityHint="Navigates to product creation form"
+            className="bg-persimmon-600 rounded-xl py-3.5 flex-row items-center justify-center press-scale"
           >
-            {t('common:emptyAddProduct')}
-          </StyledText>
-        </TouchableOpacity>
+            <FontAwesome name="plus" size={14} color="#FBF7EE" />
+            <StyledText
+              variant="extrabold"
+              className="text-paper-50 text-sm ml-2"
+            >
+              {t('common:emptyAddProduct')}
+            </StyledText>
+          </TouchableOpacity>
+        </GuideTarget>
 
         {onStartFirstSale && (
           <TouchableOpacity

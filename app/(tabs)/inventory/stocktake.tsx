@@ -65,23 +65,21 @@ function StocktakeScreen() {
       className="flex-1 bg-paper-200 p-4"
       contentContainerStyle={{ paddingBottom: fabClearance }}
     >
-      <GuideTarget id="inventory.stocktake.card">
-        {activeSession ? (
-          <StocktakeResumeCard
-            counted={counts.length}
-            total={getAllProductsQuery?.data?.length ?? 0}
-            startedAt={activeSession.startedAt}
-            onResume={() => router.push(countRoute(activeSession.id))}
-            onDiscard={() => handleDiscard(activeSession.id)}
-          />
-        ) : (
-          <StocktakeStartCard
-            lastSession={lastSession}
-            onStart={handleStart}
-            isStarting={startMut.isPending}
-          />
-        )}
-      </GuideTarget>
+      {activeSession ? (
+        <StocktakeResumeCard
+          counted={counts.length}
+          total={getAllProductsQuery?.data?.length ?? 0}
+          startedAt={activeSession.startedAt}
+          onResume={() => router.push(countRoute(activeSession.id))}
+          onDiscard={() => handleDiscard(activeSession.id)}
+        />
+      ) : (
+        <StocktakeStartCard
+          lastSession={lastSession}
+          onStart={handleStart}
+          isStarting={startMut.isPending}
+        />
+      )}
       <GuideTarget id="inventory.stocktake.history">
         <StocktakeHistoryList
           sessions={recentSessions.filter((s) => s.status !== 'in_progress')}

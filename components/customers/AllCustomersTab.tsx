@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 import { SearchBar } from '@/components/ui';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { Customer } from '@/types/credits.types';
 import { type CustomerListFilter } from './CustomerFilterChips';
 import { CustomerCard } from './CustomerCard';
@@ -86,13 +87,20 @@ export const AllCustomersTab: FC<AllCustomersTabProps> = ({
   };
 
   const renderItem = useCallback(
-    ({ item }: { item: Customer }) => (
-      <CustomerCard
-        customer={item}
-        onPress={onSelectCustomer}
-        overdueDays={overdueById?.get(item.id) ?? 0}
-      />
-    ),
+    ({ item, index }: { item: Customer; index: number }) => {
+      const card = (
+        <CustomerCard
+          customer={item}
+          onPress={onSelectCustomer}
+          overdueDays={overdueById?.get(item.id) ?? 0}
+        />
+      );
+      return index === 0 ? (
+        <GuideTarget id="customers.card">{card}</GuideTarget>
+      ) : (
+        card
+      );
+    },
     [onSelectCustomer, overdueById],
   );
 
@@ -117,26 +125,28 @@ export const AllCustomersTab: FC<AllCustomersTabProps> = ({
             clearAccessibilityLabel={t('searchClear')}
           />
         </View>
-        <Pressable
-          onPress={onAddCustomer}
-          accessibilityRole="button"
-          accessibilityLabel={t('addSukiA11y')}
-          className="h-12 px-4 rounded-full bg-persimmon-600 flex-row items-center justify-center active:bg-persimmon-700"
-        >
-          <FontAwesome
-            name="user-plus"
-            size={14}
-            color="#FFFFFF"
-            style={{ marginRight: 6 }}
-          />
-          <StyledText
-            variant="extrabold"
-            maxFontSizeMultiplier={1.3}
-            className="text-white text-sm"
+        <GuideTarget id="customers.add" radius={999}>
+          <Pressable
+            onPress={onAddCustomer}
+            accessibilityRole="button"
+            accessibilityLabel={t('addSukiA11y')}
+            className="h-12 px-4 rounded-full bg-persimmon-600 flex-row items-center justify-center active:bg-persimmon-700"
           >
-            {t('addSukiButton')}
-          </StyledText>
-        </Pressable>
+            <FontAwesome
+              name="user-plus"
+              size={14}
+              color="#FFFFFF"
+              style={{ marginRight: 6 }}
+            />
+            <StyledText
+              variant="extrabold"
+              maxFontSizeMultiplier={1.3}
+              className="text-white text-sm"
+            >
+              {t('addSukiButton')}
+            </StyledText>
+          </Pressable>
+        </GuideTarget>
       </View>
 
       <View className="px-4 mb-1 flex-row flex-wrap items-center justify-between gap-x-2">

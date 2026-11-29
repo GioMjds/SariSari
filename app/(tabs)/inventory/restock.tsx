@@ -219,18 +219,16 @@ function RestockScreen() {
 
   const header = (
     <View className="gap-y-3 pb-3">
-      <GuideTarget id="inventory.restock.summary">
-        <RestockSummaryCard
-          buyCount={lists.reorder.length}
-          estimatedTotal={estimatedTotal}
-          onReceiveDelivery={() =>
-            router.push('/(edit-forms)/delivery-receipts' as Href)
-          }
-          onOpenPayables={() =>
-            router.push('/(edit-forms)/supplier-payables' as Href)
-          }
-        />
-      </GuideTarget>
+      <RestockSummaryCard
+        buyCount={lists.reorder.length}
+        estimatedTotal={estimatedTotal}
+        onReceiveDelivery={() =>
+          router.push('/(edit-forms)/delivery-receipts' as Href)
+        }
+        onOpenPayables={() =>
+          router.push('/(edit-forms)/supplier-payables' as Href)
+        }
+      />
       <GuideTarget id="inventory.restock.filters" className="-mx-4">
         <ScrollView
           horizontal

@@ -238,11 +238,7 @@ function Receipts() {
           />
         </GuideTarget>
 
-        {summary.count > 0 && (
-          <GuideTarget id="receipts.summary">
-            <ReceiptsSummary {...summary} />
-          </GuideTarget>
-        )}
+        {summary.count > 0 && <ReceiptsSummary {...summary} />}
       </View>
     );
   }, [

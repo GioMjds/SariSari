@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FontAwesome } from '@expo/vector-icons';
-import {
-  FlatList,
-  Pressable,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { NewSaleItem, Product } from '@/types';
 import { StyledText } from '@/components/elements';
 import { GuideTarget } from '@/components/guides';
@@ -106,9 +101,9 @@ export function ProductSearchCatalog({
   );
 
   const renderProductRow = useCallback(
-    ({ item }: { item: Product }) => {
+    ({ item, index }: { item: Product; index: number }) => {
       const cartLine = getCartLine(item.id);
-      return (
+      const row = (
         <ProductRow
           product={item}
           {...(cartLine ? { cartLine } : {})}
@@ -118,6 +113,16 @@ export function ProductSearchCatalog({
           variant={viewMode}
           {...(onToggleUnit ? { onToggleUnit } : {})}
         />
+      );
+      return index === 0 ? (
+        <GuideTarget
+          id="pos.add"
+          {...(viewMode === 'grid' ? { className: 'flex-1' } : {})}
+        >
+          {row}
+        </GuideTarget>
+      ) : (
+        row
       );
     },
     [
@@ -216,15 +221,12 @@ export function ProductSearchCatalog({
         </View>
       ) : null}
 
-      <GuideTarget
-        id="pos.products"
-        className="flex-row items-center justify-between px-4 mb-2"
-      >
+      <View className="flex-row items-center justify-between px-4 mb-2">
         <StyledText variant="extrabold" className="text-ink-900 text-sm">
           Products
         </StyledText>
         <ViewModeToggle mode={viewMode} onChange={handleViewModeChange} />
-      </GuideTarget>
+      </View>
 
       {/* Products List */}
       {isLoading ? (

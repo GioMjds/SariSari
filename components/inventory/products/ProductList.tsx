@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from 'react';
 import { FlatList, ListRenderItemInfo, Platform } from 'react-native';
+import { GuideTarget } from '@/components/guides';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
 import { ListFooterStatus } from '@/components/ui/ListFooterStatus';
 import { useUserScrollEndReached } from '@/hooks/useUserScrollEndReached';
@@ -37,15 +38,25 @@ export const ProductsList = memo(function ProductsList({
 }: ProductsListProps) {
   const isGrid = viewMode === 'grid';
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<Product>) => {
+    ({ item, index }: ListRenderItemInfo<Product>) => {
       const Item = isGrid ? ProductTile : ProductRow;
-      return (
+      const row = (
         <Item
           product={item}
           onPress={onPress}
           onLongPress={onLongPress}
           onActionPress={onActionPress}
         />
+      );
+      return index === 0 ? (
+        <GuideTarget
+          id="inventory.products.card"
+          {...(isGrid ? { className: 'flex-1' } : {})}
+        >
+          {row}
+        </GuideTarget>
+      ) : (
+        row
       );
     },
     [isGrid, onPress, onLongPress, onActionPress],

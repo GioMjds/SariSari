@@ -24,6 +24,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { useProductStockSummary } from '@/hooks/useProducts';
 import { useCreditKPIs } from '@/hooks/useCredits';
+import { GuideTarget } from '@/components/guides';
 
 export const TAB_BAR_TOTAL_OFFSET = 68;
 export const TAB_BAR_RAIL_HEIGHT = 68;
@@ -84,100 +85,102 @@ const TAB_ICONS = {
   '/more': More,
 } satisfies Record<string, ComponentType<TabIconProps>>;
 
-const TabButton = memo(({ tab, isFocused, badge = 0, onPress }: TabButtonProps) => {
-  const scale = useSharedValue(1);
-  const shouldReduceMotion = useReducedMotion();
+const TabButton = memo(
+  ({ tab, isFocused, badge = 0, onPress }: TabButtonProps) => {
+    const scale = useSharedValue(1);
+    const shouldReduceMotion = useReducedMotion();
 
-  const handlePressIn = useCallback(() => {
-    if (!shouldReduceMotion) {
-      scale.value = withSpring(0.92, { damping: 16, stiffness: 350 });
-    }
-  }, [scale, shouldReduceMotion]);
+    const handlePressIn = useCallback(() => {
+      if (!shouldReduceMotion) {
+        scale.value = withSpring(0.92, { damping: 16, stiffness: 350 });
+      }
+    }, [scale, shouldReduceMotion]);
 
-  const handlePressOut = useCallback(() => {
-    if (!shouldReduceMotion) {
-      scale.value = withSpring(1, { damping: 16, stiffness: 350 });
-    }
-  }, [scale, shouldReduceMotion]);
+    const handlePressOut = useCallback(() => {
+      if (!shouldReduceMotion) {
+        scale.value = withSpring(1, { damping: 16, stiffness: 350 });
+      }
+    }, [scale, shouldReduceMotion]);
 
-  const pressStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+    const pressStyle = useAnimatedStyle(() => ({
+      transform: [{ scale: scale.value }],
+    }));
 
-  const color = isFocused ? ACTIVE_COLOR : INACTIVE_COLOR;
+    const color = isFocused ? ACTIVE_COLOR : INACTIVE_COLOR;
 
-  const hrefString = getHrefString(tab.href);
-  const Icon = TAB_ICONS[hrefString as keyof typeof TAB_ICONS] ?? More;
+    const hrefString = getHrefString(tab.href);
+    const Icon = TAB_ICONS[hrefString as keyof typeof TAB_ICONS] ?? More;
 
-  const badgeLabel = badge > 99 ? '99+' : String(badge);
+    const badgeLabel = badge > 99 ? '99+' : String(badge);
 
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={badge > 0 ? `${tab.name}, ${badgeLabel}` : tab.name}
-      accessibilityState={{ selected: isFocused }}
-      onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false }}
-      className="flex-1 items-center justify-center"
-      style={{ height: TAB_BAR_RAIL_HEIGHT, minWidth: 48 }}
-    >
-      <View style={{ alignItems: 'center' }}>
-        <Animated.View
-          className="items-center justify-center rounded-full"
-          style={[
-            {
-              width: 64,
-              height: 36,
-              backgroundColor: isFocused ? ACTIVE_PILL_COLOR : 'transparent',
-            },
-            pressStyle,
-          ]}
-        >
-          <Icon size={28} color={color} />
-          {badge > 0 && (
-            <View
-              style={{
-                position: 'absolute',
-                top: -2,
-                right: 4,
-                minWidth: 18,
-                height: 18,
-                paddingHorizontal: 4,
-                borderRadius: 9,
-                backgroundColor: BADGE_COLOR,
-                borderWidth: 2,
-                borderColor: BAR_COLOR,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <StyledText
-                variant="extrabold"
-                style={{ fontSize: 10, lineHeight: 12, color: '#FFFFFF' }}
+    return (
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel={badge > 0 ? `${tab.name}, ${badgeLabel}` : tab.name}
+        accessibilityState={{ selected: isFocused }}
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: false }}
+        className="flex-1 items-center justify-center"
+        style={{ height: TAB_BAR_RAIL_HEIGHT, minWidth: 48 }}
+      >
+        <View style={{ alignItems: 'center' }}>
+          <Animated.View
+            className="items-center justify-center rounded-full"
+            style={[
+              {
+                width: 64,
+                height: 36,
+                backgroundColor: isFocused ? ACTIVE_PILL_COLOR : 'transparent',
+              },
+              pressStyle,
+            ]}
+          >
+            <Icon size={28} color={color} />
+            {badge > 0 && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: -2,
+                  right: 4,
+                  minWidth: 18,
+                  height: 18,
+                  paddingHorizontal: 4,
+                  borderRadius: 9,
+                  backgroundColor: BADGE_COLOR,
+                  borderWidth: 2,
+                  borderColor: BAR_COLOR,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                {badgeLabel}
-              </StyledText>
-            </View>
-          )}
-        </Animated.View>
-        <StyledText
-          variant={isFocused ? 'extrabold' : 'medium'}
-          style={{
-            fontSize: 13,
-            lineHeight: 16,
-            marginTop: 2,
-            color: isFocused ? ACTIVE_LABEL_COLOR : INACTIVE_LABEL_COLOR,
-          }}
-          numberOfLines={1}
-        >
-          {tab.name}
-        </StyledText>
-      </View>
-    </Pressable>
-  );
-});
+                <StyledText
+                  variant="extrabold"
+                  style={{ fontSize: 10, lineHeight: 12, color: '#FFFFFF' }}
+                >
+                  {badgeLabel}
+                </StyledText>
+              </View>
+            )}
+          </Animated.View>
+          <StyledText
+            variant={isFocused ? 'extrabold' : 'medium'}
+            style={{
+              fontSize: 13,
+              lineHeight: 16,
+              marginTop: 2,
+              color: isFocused ? ACTIVE_LABEL_COLOR : INACTIVE_LABEL_COLOR,
+            }}
+            numberOfLines={1}
+          >
+            {tab.name}
+          </StyledText>
+        </View>
+      </Pressable>
+    );
+  },
+);
 
 TabButton.displayName = 'TabButton';
 
@@ -312,14 +315,21 @@ export const StyledTab = memo(() => {
           const hrefString = getHrefString(tab.href);
           const isFocused = isRouteFocused(hrefString);
 
+          // Negative padding keeps adjacent tab spotlights from overlapping.
           return (
-            <TabButton
+            <GuideTarget
               key={hrefString}
-              tab={tab}
-              isFocused={isFocused}
-              badge={badges[hrefString] ?? 0}
-              onPress={() => handlePress(tab.href)}
-            />
+              id={`tab.${hrefString.replace(/^\//, '')}`}
+              className="flex-1"
+              padding={-4}
+            >
+              <TabButton
+                tab={tab}
+                isFocused={isFocused}
+                badge={badges[hrefString] ?? 0}
+                onPress={() => handlePress(tab.href)}
+              />
+            </GuideTarget>
           );
         })}
       </View>

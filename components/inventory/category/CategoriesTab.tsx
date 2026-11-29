@@ -36,7 +36,11 @@ function CategoriesTabComponent() {
     updateCategoryMutation,
     deleteCategoryMutation,
   } = useCategories();
-  const { data: categories = [], isLoading, refetch } = getCategoriesWithCountQuery;
+  const {
+    data: categories = [],
+    isLoading,
+    refetch,
+  } = getCategoriesWithCountQuery;
 
   const { maxCount, totalProducts } = useMemo(
     () => ({
@@ -96,7 +100,10 @@ function CategoriesTabComponent() {
   const renderItem = useCallback(
     ({ item, index }: { item: CategoryWithCount; index: number }) => (
       <MotiView
-        from={{ opacity: reducedMotion ? 1 : 0, translateY: reducedMotion ? 0 : 10 }}
+        from={{
+          opacity: reducedMotion ? 1 : 0,
+          translateY: reducedMotion ? 0 : 10,
+        }}
         animate={{ opacity: 1, translateY: 0 }}
         transition={{
           type: 'timing',
@@ -104,12 +111,23 @@ function CategoriesTabComponent() {
           delay: reducedMotion ? 0 : Math.min(index, 8) * 30,
         }}
       >
-        <CategoryCard
-          category={item}
-          maxCount={maxCount}
-          onPress={openCategory}
-          onMore={openActions}
-        />
+        {index === 0 ? (
+          <GuideTarget id="inventory.categories.card">
+            <CategoryCard
+              category={item}
+              maxCount={maxCount}
+              onPress={openCategory}
+              onMore={openActions}
+            />
+          </GuideTarget>
+        ) : (
+          <CategoryCard
+            category={item}
+            maxCount={maxCount}
+            onPress={openCategory}
+            onMore={openActions}
+          />
+        )}
       </MotiView>
     ),
     [reducedMotion, maxCount, openCategory, openActions],
@@ -129,13 +147,11 @@ function CategoriesTabComponent() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           categories.length > 0 ? (
-            <GuideTarget id="inventory.categories.summary">
-              <ShelfSummary
-                categories={categories}
-                totalProducts={totalProducts}
-                onAdd={openAdd}
-              />
-            </GuideTarget>
+            <ShelfSummary
+              categories={categories}
+              totalProducts={totalProducts}
+              onAdd={openAdd}
+            />
           ) : null
         }
         ListEmptyComponent={<CategoriesEmpty onAdd={openAdd} />}
@@ -191,7 +207,10 @@ const ShelfSummary = memo(function ShelfSummary({
       .slice(MIX_SEGMENTS)
       .reduce((sum, c) => sum + c.product_count, 0);
     return rest > 0
-      ? [...top, { key: 'other', name: 'Other', count: rest, bar: 'bg-ink-300' }]
+      ? [
+          ...top,
+          { key: 'other', name: 'Other', count: rest, bar: 'bg-ink-300' },
+        ]
       : top;
   }, [categories]);
 
@@ -223,10 +242,11 @@ const ShelfSummary = memo(function ShelfSummary({
             className="text-caption text-ink-500"
             style={{ fontVariant: ['tabular-nums'] }}
           >
-            {totalProducts} {totalProducts === 1 ? 'product' : 'products'} sorted
+            {totalProducts} {totalProducts === 1 ? 'product' : 'products'}{' '}
+            sorted
           </StyledText>
         </View>
-        <GuideTarget id="inventory.categories.add">
+        <GuideTarget id="inventory.categories.add" radius={999}>
           <Pressable
             onPress={onAdd}
             accessibilityRole="button"
@@ -254,7 +274,10 @@ const ShelfSummary = memo(function ShelfSummary({
           </View>
           <View className="flex-row flex-wrap gap-x-4 gap-y-1.5 mt-2.5">
             {mix.map((m) => (
-              <View key={m.key} className="flex-row items-center gap-x-1.5 max-w-[46%]">
+              <View
+                key={m.key}
+                className="flex-row items-center gap-x-1.5 max-w-[46%]"
+              >
                 <View className={`w-2 h-2 rounded-pill ${m.bar}`} />
                 <StyledText
                   variant="medium"
@@ -297,7 +320,7 @@ function CategoriesEmpty({ onAdd }: { onAdd: () => void }) {
         Group drinks, snacks and canned goods into shelves so every item is
         quicker to find.
       </StyledText>
-      <GuideTarget id="inventory.categories.add" className="mt-5">
+      <GuideTarget id="inventory.categories.add" className="mt-5" radius={999}>
         <Pressable
           onPress={onAdd}
           accessibilityRole="button"

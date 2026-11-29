@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { logger } from '@/lib/logger';
 import { centerOffset } from '@/lib/subTabLayout';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -80,7 +81,10 @@ export function SubTabControl<T extends string>({
 
   const tabKeys = tabs.map((t) => t.key).join(',');
   const prevTabKeysRef = useRef(tabKeys);
-  const inputRange = useMemo(() => Array.from({ length: tabCount }, (_, i) => i), [tabCount]);
+  const inputRange = useMemo(
+    () => Array.from({ length: tabCount }, (_, i) => i),
+    [tabCount],
+  );
 
   useEffect(() => {
     if (prevTabKeysRef.current !== tabKeys) {
@@ -168,63 +172,71 @@ export function SubTabControl<T extends string>({
           const badgeVisible =
             typeof tab.badgeCount === 'number' && tab.badgeCount > 0;
           const badgeTone: SubTabBadgeTone = tab.badgeTone ?? 'action';
+          // onLayout lives on the wrapper: the underline reads x relative to the scroll content.
           return (
-            <Pressable
+            <GuideTarget
               key={tab.key}
-              onPress={() => handleSelect(tab.key)}
+              id={`subtab.${tab.key}`}
               onLayout={handleLayout(index)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              accessibilityLabel={buildTabAccessibilityLabel(
-                tab.label,
-                tab.badgeCount,
-                tab.badgeAccessibilityLabel,
-              )}
-              hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
-              className="flex-row items-center py-2.5"
               style={{ flexShrink: 0 }}
-              testID={`subtab-${tab.key}`}
             >
-              {/* A hidden bold twin reserves the widest width, so selecting a tab never shifts neighbours or the underline. */}
-              <View>
-                <StyledText
-                  variant="extrabold"
-                  className="text-base opacity-0"
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                >
-                  {tab.label}
-                </StyledText>
-                <StyledText
-                  variant={isActive ? 'extrabold' : 'semibold'}
-                  className={`text-base absolute inset-x-0 text-center ${
-                    isActive ? 'text-ink-900' : 'text-ink-500'
-                  }`}
-                >
-                  {tab.label}
-                </StyledText>
-              </View>
-              {badgeVisible ? (
-                <View
-                  className={`ml-2 h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 ${
-                    badgeTone === 'action'
-                      ? 'bg-persimmon-600'
-                      : 'bg-paper-200 border border-paper-300'
-                  }`}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no"
-                >
+              <Pressable
+                onPress={() => handleSelect(tab.key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={buildTabAccessibilityLabel(
+                  tab.label,
+                  tab.badgeCount,
+                  tab.badgeAccessibilityLabel,
+                )}
+                hitSlop={{ top: 12, bottom: 12, left: 4, right: 4 }}
+                className="flex-row items-center py-2.5"
+                style={{ flexShrink: 0 }}
+                testID={`subtab-${tab.key}`}
+              >
+                {/* A hidden bold twin reserves the widest width, so selecting a tab never shifts neighbours or the underline. */}
+                <View>
                   <StyledText
                     variant="extrabold"
-                    className={`text-caption ${
-                      badgeTone === 'action' ? 'text-paper-50' : 'text-ink-700'
+                    className="text-base opacity-0"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    {tab.label}
+                  </StyledText>
+                  <StyledText
+                    variant={isActive ? 'extrabold' : 'semibold'}
+                    className={`text-base absolute inset-x-0 text-center ${
+                      isActive ? 'text-ink-900' : 'text-ink-500'
                     }`}
                   >
-                    {formatBadgeCount(tab.badgeCount as number)}
+                    {tab.label}
                   </StyledText>
                 </View>
-              ) : null}
-            </Pressable>
+                {badgeVisible ? (
+                  <View
+                    className={`ml-2 h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 ${
+                      badgeTone === 'action'
+                        ? 'bg-persimmon-600'
+                        : 'bg-paper-200 border border-paper-300'
+                    }`}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                  >
+                    <StyledText
+                      variant="extrabold"
+                      className={`text-caption ${
+                        badgeTone === 'action'
+                          ? 'text-paper-50'
+                          : 'text-ink-700'
+                      }`}
+                    >
+                      {formatBadgeCount(tab.badgeCount as number)}
+                    </StyledText>
+                  </View>
+                ) : null}
+              </Pressable>
+            </GuideTarget>
           );
         })}
       </Animated.ScrollView>

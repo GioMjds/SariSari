@@ -2,6 +2,7 @@ import { TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { SariMascot } from '@/components/mascot';
 import { MoneyText } from '@/components/ui';
 
@@ -57,25 +58,27 @@ export function RestockSummaryCard({
         </View>
       </View>
 
-      <TouchableOpacity
-        activeOpacity={0.8}
-        onPress={onReceiveDelivery}
-        accessibilityRole="button"
-        accessibilityLabel={tReceiving('newDelivery')}
-        accessibilityHint={t('restockDeliveryHint')}
-        className="min-h-[48px] px-4 bg-paper-100 border border-ink-200 rounded-xl flex-row items-center gap-x-3 active:bg-paper-200"
-      >
-        <FontAwesome name="truck" size={16} color="#28231D" />
-        <View className="flex-1 py-2">
-          <StyledText variant="extrabold" className="text-sm text-ink-900">
-            {tReceiving('newDelivery')}
-          </StyledText>
-          <StyledText variant="regular" className="text-xs text-ink-600">
-            {t('restockDeliveryHint')}
-          </StyledText>
-        </View>
-        <FontAwesome name="chevron-right" size={12} color="#564E45" />
-      </TouchableOpacity>
+      <GuideTarget id="inventory.restock.receive">
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={onReceiveDelivery}
+          accessibilityRole="button"
+          accessibilityLabel={tReceiving('newDelivery')}
+          accessibilityHint={t('restockDeliveryHint')}
+          className="min-h-[48px] px-4 bg-paper-100 border border-ink-200 rounded-xl flex-row items-center gap-x-3 active:bg-paper-200"
+        >
+          <FontAwesome name="truck" size={16} color="#28231D" />
+          <View className="flex-1 py-2">
+            <StyledText variant="extrabold" className="text-sm text-ink-900">
+              {tReceiving('newDelivery')}
+            </StyledText>
+            <StyledText variant="regular" className="text-xs text-ink-600">
+              {t('restockDeliveryHint')}
+            </StyledText>
+          </View>
+          <FontAwesome name="chevron-right" size={12} color="#564E45" />
+        </TouchableOpacity>
+      </GuideTarget>
 
       <TouchableOpacity
         activeOpacity={0.8}

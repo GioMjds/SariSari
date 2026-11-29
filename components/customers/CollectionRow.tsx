@@ -1,9 +1,10 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { FontAwesome } from '@expo/vector-icons';
 import { Href, useRouter } from 'expo-router';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { CustomerAvatar } from '@/components/customers/CustomerAvatar';
 import { formatPesos } from '@/lib';
 import type { CollectionQueueRow } from '@/types/credits.types';
@@ -14,6 +15,8 @@ interface CollectionRowProps {
   isMarking: boolean;
   onOpenFollowUp: (row: CollectionQueueRow) => void;
   onMarkContacted: (row: CollectionQueueRow) => void;
+  /** Spotlight this row in the Collection guide (only the first row). */
+  guideTarget?: boolean;
 }
 
 type FollowUpState = 'set' | 'overdue' | 'contacted' | 'none';
@@ -73,6 +76,7 @@ function CollectionRowComponent({
   isMarking,
   onOpenFollowUp,
   onMarkContacted,
+  guideTarget = false,
 }: CollectionRowProps) {
   const router = useRouter();
   const { t, i18n } = useTranslation('utang');
@@ -146,82 +150,87 @@ function CollectionRowComponent({
   return (
     <View className={isOverdue ? CARD_OVERDUE : CARD_NORMAL}>
       {/* Who owes and how much. Tap opens the suki's ledger. */}
-      <Pressable
-        onPress={handleOpenDetails}
-        accessibilityRole="button"
-        accessibilityLabel={summaryA11yLabel}
-        accessibilityHint={t('collectionRowOpenDetailsHint')}
-        className="flex-row items-center px-4 pt-4 pb-3 rounded-t-2xl active:bg-paper-100"
-      >
-        <CustomerAvatar
-          name={row.name}
-          photoUri={row.photoUri ?? null}
-          size={48}
-        />
-        <View className="flex-1 min-w-0 ml-3">
-          <StyledText
-            variant="extrabold"
-            numberOfLines={2}
-            className="text-base text-ink-900"
-          >
-            {row.name}
-          </StyledText>
-          {isOverdue || row.isNearLimit ? (
-            <View className="flex-row flex-wrap gap-1.5 mt-1.5">
-              {isOverdue ? (
-                <View className="flex-row items-center px-2 py-1 rounded-full bg-semantic-danger-50">
-                  <FontAwesome
-                    name="exclamation-circle"
-                    size={12}
-                    color="#C13030"
-                    style={{ marginRight: 4 }}
-                  />
-                  <StyledText
-                    variant="semibold"
-                    className="text-xs text-semantic-danger"
-                  >
-                    {t('collectionOverdueChip', { days: row.overdueDays })}
-                  </StyledText>
-                </View>
-              ) : null}
-              {row.isNearLimit ? (
-                <View className="flex-row items-center px-2 py-1 rounded-full bg-semantic-warning-50">
-                  <FontAwesome
-                    name="warning"
-                    size={11}
-                    color="#C77B0E"
-                    style={{ marginRight: 4 }}
-                  />
-                  <StyledText variant="semibold" className="text-xs text-ink-700">
-                    {t('collectionNearLimitChip')}
-                  </StyledText>
-                </View>
-              ) : null}
-            </View>
-          ) : row.phone ? (
+      <MaybeTarget id="customers.collection.row" on={guideTarget} radius={16}>
+        <Pressable
+          onPress={handleOpenDetails}
+          accessibilityRole="button"
+          accessibilityLabel={summaryA11yLabel}
+          accessibilityHint={t('collectionRowOpenDetailsHint')}
+          className="flex-row items-center px-4 pt-4 pb-3 rounded-t-2xl active:bg-paper-100"
+        >
+          <CustomerAvatar
+            name={row.name}
+            photoUri={row.photoUri ?? null}
+            size={48}
+          />
+          <View className="flex-1 min-w-0 ml-3">
             <StyledText
-              variant="regular"
-              numberOfLines={1}
-              className="text-sm text-ink-500 mt-0.5"
+              variant="extrabold"
+              numberOfLines={2}
+              className="text-base text-ink-900"
             >
-              {row.phone}
+              {row.name}
             </StyledText>
-          ) : null}
-        </View>
-        <View className="items-end ml-3">
-          <StyledText
-            variant="extrabold"
-            className={`text-lg ${
-              isOverdue ? 'text-semantic-danger' : 'text-ink-900'
-            }`}
-          >
-            {balance}
-          </StyledText>
-          <StyledText variant="medium" className="text-xs text-ink-500">
-            {t('cardUtangLabel')}
-          </StyledText>
-        </View>
-      </Pressable>
+            {isOverdue || row.isNearLimit ? (
+              <View className="flex-row flex-wrap gap-1.5 mt-1.5">
+                {isOverdue ? (
+                  <View className="flex-row items-center px-2 py-1 rounded-full bg-semantic-danger-50">
+                    <FontAwesome
+                      name="exclamation-circle"
+                      size={12}
+                      color="#C13030"
+                      style={{ marginRight: 4 }}
+                    />
+                    <StyledText
+                      variant="semibold"
+                      className="text-xs text-semantic-danger"
+                    >
+                      {t('collectionOverdueChip', { days: row.overdueDays })}
+                    </StyledText>
+                  </View>
+                ) : null}
+                {row.isNearLimit ? (
+                  <View className="flex-row items-center px-2 py-1 rounded-full bg-semantic-warning-50">
+                    <FontAwesome
+                      name="warning"
+                      size={11}
+                      color="#C77B0E"
+                      style={{ marginRight: 4 }}
+                    />
+                    <StyledText
+                      variant="semibold"
+                      className="text-xs text-ink-700"
+                    >
+                      {t('collectionNearLimitChip')}
+                    </StyledText>
+                  </View>
+                ) : null}
+              </View>
+            ) : row.phone ? (
+              <StyledText
+                variant="regular"
+                numberOfLines={1}
+                className="text-sm text-ink-500 mt-0.5"
+              >
+                {row.phone}
+              </StyledText>
+            ) : null}
+          </View>
+          <View className="items-end ml-3">
+            <StyledText
+              variant="extrabold"
+              className={`text-lg ${
+                isOverdue ? 'text-semantic-danger' : 'text-ink-900'
+              }`}
+            >
+              {balance}
+            </StyledText>
+            <StyledText variant="medium" className="text-xs text-ink-500">
+              {t('cardUtangLabel')}
+            </StyledText>
+          </View>
+        </Pressable>
+      </MaybeTarget>
 
       <View className="px-4 pb-4">
         {/* Follow-up reminder */}
@@ -281,30 +290,64 @@ function CollectionRowComponent({
               {t('collectionRowMarkContacted')}
             </StyledText>
           </Pressable>
-          <Pressable
-            onPress={handleRecordPayment}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('collectionRowRecordPayment')}, ${row.name}`}
-            accessibilityHint={t('collectionRowRecordPaymentHint')}
-            className="flex-1 min-h-12 px-2 py-2 rounded-xl bg-persimmon-600 active:bg-persimmon-700 flex-row items-center justify-center"
+          <MaybeTarget
+            id="customers.recordPayment"
+            on={guideTarget}
+            className="flex-1"
           >
-            <FontAwesome
-              name="money"
-              size={14}
-              color="#FFFFFF"
-              style={{ marginRight: 6 }}
-            />
-            <StyledText
-              variant="extrabold"
-              maxFontSizeMultiplier={1.4}
-              className="shrink text-center text-sm text-white"
+            <Pressable
+              onPress={handleRecordPayment}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('collectionRowRecordPayment')}, ${row.name}`}
+              accessibilityHint={t('collectionRowRecordPaymentHint')}
+              className="flex-1 min-h-12 px-2 py-2 rounded-xl bg-persimmon-600 active:bg-persimmon-700 flex-row items-center justify-center"
             >
-              {t('collectionRowRecordPayment')}
-            </StyledText>
-          </Pressable>
+              <FontAwesome
+                name="money"
+                size={14}
+                color="#FFFFFF"
+                style={{ marginRight: 6 }}
+              />
+              <StyledText
+                variant="extrabold"
+                maxFontSizeMultiplier={1.4}
+                className="shrink text-center text-sm text-white"
+              >
+                {t('collectionRowRecordPayment')}
+              </StyledText>
+            </Pressable>
+          </MaybeTarget>
         </View>
       </View>
     </View>
+  );
+}
+
+type MaybeTargetProps = {
+  id: string;
+  on: boolean;
+  radius?: number;
+  className?: string;
+  children: ReactNode;
+};
+
+// Only one row may register a guide id, so the wrapper is skipped for the rest.
+function MaybeTarget({
+  id,
+  on,
+  radius,
+  className,
+  children,
+}: MaybeTargetProps) {
+  if (!on) return <>{children}</>;
+  return (
+    <GuideTarget
+      id={id}
+      {...(radius !== undefined ? { radius } : {})}
+      {...(className ? { className } : {})}
+    >
+      {children}
+    </GuideTarget>
   );
 }
 

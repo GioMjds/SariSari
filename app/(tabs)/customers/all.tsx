@@ -3,11 +3,13 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Href, useRouter } from 'expo-router';
 import { AllCustomersTab, CustomersSkeleton } from '@/components/customers';
+import { useScreenGuide } from '@/components/guides';
 import { useCollectionQueue, useCustomers } from '@/hooks/useCredits';
 import { useTabBarBottomOffset } from '@/components/layout';
 import { Customer } from '@/types/credits.types';
 
 function AllCustomersScreen() {
+  useScreenGuide('customers.all');
   const router = useRouter();
   const tabBarBottomOffset = useTabBarBottomOffset();
   const { data: customers = [], isLoading } = useCustomers();

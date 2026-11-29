@@ -4,6 +4,13 @@ A running log of work in progress, fixes in flight, and decisions worth referrin
 
 ---
 
+## 2026-11-29: Notifications setting
+
+- `components/settings/NotificationsCard.tsx` + new "Notifications" section in `app/settings/settings.tsx`: shows On/Off, button turns notifications on, or opens phone settings when the system will not ask again. Re-checks on app resume.
+- `lib/notifications.ts`: added `getNotificationPermission` and `enableNotifications` (channels first, then ask, then sync permit reminders; Android 13+ needs a channel before it shows the prompt).
+- `hooks/useSystemNotifications.ts`: removed the automatic permission prompt on first launch. Assumption: new users should opt in from Settings. Revert by calling `requestNotificationPermissions()` back in `initNotifications`.
+- Locale keys: `settings:notifications.*` (en, tl).
+
 ## 2026-11-29: Receipts infinite scroll
 
 - `app/(tabs)/sales/receipts.tsx`: replaced the `Pagination` pill with client-side windowing. `useAllSales` already loads every sale, so a `visibleCount` grows by `ITEMS_PER_PAGE` on user scroll (`useUserScrollEndReached`) and resets on filter or search change. Footer is `ListFooterStatus` ("End of receipts"). Day-header totals still span the whole filtered set via `buildReceiptRows`.
@@ -1227,3 +1234,15 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - ADR: `obsidian-vault/03-Technical/ADR-009-screen-guide-coach-spotlight.md`.
 - Not verified on a device: spotlight coordinates on Android (status bar offset), pulse and fade, Tagalog line lengths. No screenshots or video yet. Home, Customers and More have no guides yet.
 - A guide is marked seen only if at least one step was drawn, so an empty store (no targets yet) retries on the next focus. Android back only closes a visible guide. The inventory product ledger (`inventory-ledger/[productId]`) lost its old help card with `TabGuide` and has no replacement yet.
+
+## 2026-11-29 - Screen guide v2 (black dim, connected steps, "your turn" ending)
+
+- Dim is now an SVG mask: black at 0.72 with rounded holes per target. Touches are blocked by plain Views; the final step leaves its hole open so the real button works.
+- Targets moved from summary cards to tappable components: bottom tabs (`tab.*` in `StyledTab`), sub-tab labels (`subtab.*` in `SubTabControl`, `onLayout` moved to the wrapper), inventory FAB, first rows and primary buttons.
+- Steps are `{ key, targets }`; several targets make a connection step (for example a sale lights Receipts, Inventory, Customers and Home). Off-screen rects are dropped.
+- `stepsOf(id)` always appends a "your turn" step on `firstAction` (copy at `<guideId>.yourTurn`). It never skips; with no target it shows a centered card. Tapping the lit button marks the guide seen, then runs its action.
+- New guides: Home (ends on New sale, or Add product on the empty dashboard), Customers All (ends on Add suki), Collection (ends on Record payment). 11 guides total.
+- Removed targets: `pos.products`, `receipts.summary`, `inventory.products.header`, `inventory.categories.summary`, `inventory.restock.summary`, `inventory.stocktake.card`.
+- `GuideTarget` works outside the provider (no-op), so shared chrome renders in isolated tests.
+- ADR-009 updated. Not verified on a device: SVG mask on Android, tap-through timing, Tagalog lengths.
+- Review fixes: blockers set `collapsable={false}` and claim the responder so taps cannot fall through under Fabric; multi-hole steps place the card in the tallest gap (`placeInGap`) instead of over a hole; each id holds a set of targets and the on-screen one wins; root drops `accessibilityViewIsModal` on the tap-through step so screen readers reach the lit button; Tagalog copy now quotes the real tl labels (Sisingilin, Magtala ng bayad).

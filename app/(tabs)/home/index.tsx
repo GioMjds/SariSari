@@ -11,6 +11,7 @@ import {
   HomeDestination,
   HomeOverviewSkeleton,
 } from '@/components/home';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { useTabBarBottomOffset } from '@/components/layout';
 import { RefreshableScrollView } from '@/components/ui';
 import { useHomeDashboardData } from '@/hooks/useHomeDashboardData';
@@ -38,6 +39,7 @@ const WIDE_MIN_WIDTH = 768;
 const CONTENT_MAX_WIDTH = 1200;
 
 function HomeScreen() {
+  useScreenGuide('home');
   const router = useRouter();
   const tabBarBottomOffset = useTabBarBottomOffset();
   const wide = useWindowDimensions().width >= WIDE_MIN_WIDTH;
@@ -112,19 +114,21 @@ function HomeScreen() {
         <View className={wide ? 'flex-row' : ''}>
           <View className={wide ? 'flex-1' : ''}>
             <Prof id="Home:DashboardTodayCard">
-              <DashboardTodayCard
-                today={today}
-                salesTotal={stats.todaySalesTotal}
-                transactionCount={stats.transactionCount}
-                itemsSold={stats.itemsSold}
-                changeVsYesterday={changeVsYesterday}
-                week={week}
-                weekStatus={weekStatus}
-                profitToday={stats.profitToday}
-                utangToday={stats.utangToday}
-                collectedToday={stats.collectedToday}
-                onPress={goReports}
-              />
+              <GuideTarget id="home.today" radius={16}>
+                <DashboardTodayCard
+                  today={today}
+                  salesTotal={stats.todaySalesTotal}
+                  transactionCount={stats.transactionCount}
+                  itemsSold={stats.itemsSold}
+                  changeVsYesterday={changeVsYesterday}
+                  week={week}
+                  weekStatus={weekStatus}
+                  profitToday={stats.profitToday}
+                  utangToday={stats.utangToday}
+                  collectedToday={stats.collectedToday}
+                  onPress={goReports}
+                />
+              </GuideTarget>
             </Prof>
 
             <Prof id="Home:DashboardQuickActions">
