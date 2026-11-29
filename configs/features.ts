@@ -12,7 +12,7 @@ export interface FeatureMetadata {
   iconName?: keyof typeof FontAwesome.glyphMap;
 }
 
-export const UNIMPLEMENTED_FEATURES: Record<string, FeatureMetadata> = {
+export const UNIMPLEMENTED_FEATURES = {
   '/reports/export': {
     id: 'reports-export',
     route: '/reports/export',
@@ -23,7 +23,7 @@ export const UNIMPLEMENTED_FEATURES: Record<string, FeatureMetadata> = {
     targetRelease: 'v1.2',
     iconName: 'file-text-o',
   },
-};
+} satisfies Record<string, FeatureMetadata>;
 
 export function isRouteUnimplemented(routePath: string): boolean {
   if (!routePath) return false;
@@ -37,7 +37,7 @@ export function getFeatureByRoute(
   routePath: string,
 ): FeatureMetadata | undefined {
   if (!routePath) return undefined;
-  return UNIMPLEMENTED_FEATURES[routePath];
+  return UNIMPLEMENTED_FEATURES[routePath as keyof typeof UNIMPLEMENTED_FEATURES];
 }
 
 export function getAllInWorkFeatures(): FeatureMetadata[] {
