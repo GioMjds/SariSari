@@ -57,6 +57,13 @@
 - If it is UI related, provide an screenshot to place in `docs/screenshots` and reference it in the workflow explanation.
 - For user workflows if possible, record an video of the user interacting with the feature and place it in `docs/videos` and reference it in the workflow explanation.
 
+## Tooling
+
+- Global rules in `~/.claude/rules/` apply here: graphify, Serena, ponytail, caveman, context7. Do not repeat them in this file.
+- Knowledge graph: `graphify-out/` (gitignored). Query it before grepping. Refresh with `graphify update .` after code edits.
+- Serena project: `sarisari` (`.serena/project.yml`).
+- Stack: Expo / React Native, NativeWind, SQLite (`database/`), Jest (`tests/`).
+
 ## Communication Style (Caveman)
 
 - Chat replies only. Code, comments, commits, PRs, and docs are written in normal prose.

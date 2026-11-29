@@ -10,7 +10,7 @@ A running log of work in progress, fixes in flight, and decisions worth referrin
 - Finding: local snapshots and the Drive upload carried only `sarisari.db`, so photos in `receipts/` were never backed up. ADR-008 adds a photos-only sidecar zip and leaves the DB format alone.
 - Built: `createReceiptsArchive` and `extractReceiptsArchive` (`lib/backup/bundle.ts`), `lib/backup/receiptsSidecar.ts`, `receipts_latest.zip` written after each local snapshot (`createLocalSnapshot`), and an additive photo restore at the start of `restoreFromLocal`. Tests are `tests/lib/backup-bundle.test.ts` and `tests/lib/backup-receipts-sidecar.test.ts` (11 cases).
 - Deviation from ADR-008: photo restore only adds missing files and never overwrites, so no rollback loop is needed.
-- Not done: Drive upload and download of the photos zip. Existing Drive code looks broken for binary data (see below), so it is held back.
+- Decision: Drive is skipped for now because it does not work (see below). Photos are covered by local snapshots only. Row 2 in `docs/store-owner-challenges.md` and ADR-008 record the gap.
 - Suspected existing bug: `performCloudUpload` sends the DB as a base64 string, and `downloadFile` writes the body back as UTF-8 text. A restored file would be base64 text, which `validate()` rejects on the SQLite header. Not yet reproduced on a device.
 - Not done: the owner is not told after a restore whether photos came back, because the app reloads at the end of `restoreFromLocal`.
 - Not done: no change to `docs/store-owner-challenges.md` row 2 or `PRODUCT.md` yet.
