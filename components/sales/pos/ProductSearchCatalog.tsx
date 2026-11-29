@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { NewSaleItem, Product } from '@/types';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { useToggleFavorite } from '@/hooks/useProducts';
 import { ProductRow } from './ProductRow';
 import { FastLaneSection } from './FastLaneSection';
@@ -152,19 +153,23 @@ export function ProductSearchCatalog({
   return (
     <View className="flex-1">
       {/* Search Bar — keystroke re-renders are debounced & scoped to this subtree. */}
-      <SearchBar
-        controlledText={searchText}
-        onTextChange={onSearchTextChange}
-        onPressScan={onPressScan}
-        parkedCartsCount={parkedCartsCount}
-        cartItemCount={cartItemCount}
-        onPressParkedList={onPressParkedList}
-        onPressParkCurrent={onPressParkCurrent}
-      />
+      <GuideTarget id="pos.search">
+        <SearchBar
+          controlledText={searchText}
+          onTextChange={onSearchTextChange}
+          onPressScan={onPressScan}
+          parkedCartsCount={parkedCartsCount}
+          cartItemCount={cartItemCount}
+          onPressParkedList={onPressParkedList}
+          onPressParkCurrent={onPressParkCurrent}
+        />
+      </GuideTarget>
 
       {/* Fast Lane Section (with +1, +2, +5 quick-qty chips) */}
       <Prof id="POS:FastLane">
-        <FastLaneSection onAddToCart={handleFastLaneAddToCart} />
+        <GuideTarget id="pos.fastLane">
+          <FastLaneSection onAddToCart={handleFastLaneAddToCart} />
+        </GuideTarget>
       </Prof>
 
       {pendingAddProductBarcode ? (
@@ -211,12 +216,15 @@ export function ProductSearchCatalog({
         </View>
       ) : null}
 
-      <View className="flex-row items-center justify-between px-4 mb-2">
+      <GuideTarget
+        id="pos.products"
+        className="flex-row items-center justify-between px-4 mb-2"
+      >
         <StyledText variant="extrabold" className="text-ink-900 text-sm">
           Products
         </StyledText>
         <ViewModeToggle mode={viewMode} onChange={handleViewModeChange} />
-      </View>
+      </GuideTarget>
 
       {/* Products List */}
       {isLoading ? (

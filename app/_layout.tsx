@@ -21,6 +21,7 @@ import { DatabaseErrorScreen } from '@/components/system/DatabaseErrorScreen';
 import { CloudNewerBanner } from '@/components/settings/backup';
 import { OwnerPinGuardProvider } from '@/components/auth/OwnerPinGuardProvider';
 import { AppLockGate } from '@/components/auth/AppLockGate';
+import { GuideProvider } from '@/components/guides';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
 import { useAppLockOnResume } from '@/hooks/useAppLockOnResume';
 import { useBackupScheduler } from '@/hooks/useBackupScheduler';
@@ -77,16 +78,18 @@ export default function RootLayout() {
             <SafeAreaProvider>
               <OwnerPinGuardProvider isReady={dbReady}>
                 <AppLockGate isReady={dbReady}>
-                  <View style={FILL_PAGE}>
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        contentStyle: { backgroundColor: PAGE_BG },
-                      }}
-                    />
-                    <PortalHost />
-                    {uiReady ? <BackupBanner /> : null}
-                  </View>
+                  <GuideProvider>
+                    <View style={FILL_PAGE}>
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          contentStyle: { backgroundColor: PAGE_BG },
+                        }}
+                      />
+                      <PortalHost />
+                      {uiReady ? <BackupBanner /> : null}
+                    </View>
+                  </GuideProvider>
                   <Toast />
                   <GlobalModal />
                 </AppLockGate>

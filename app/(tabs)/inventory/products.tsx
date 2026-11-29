@@ -1,4 +1,5 @@
 import { StyledText } from '@/components/elements';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { type AlertKind } from '@/components/inventory';
 import { InventoryErrorState } from '@/components/inventory/InventoryErrorState';
 import { LogTransactionForm } from '@/components/inventory/ledger';
@@ -63,6 +64,7 @@ function getEmptyVariant(
 }
 
 function ProductsScreen() {
+  useScreenGuide('inventory.products');
   const router = useRouter();
   const addToast = useToastStore((s) => s.addToast);
   const { bulkDeleteProductsMutation } = useProducts();
@@ -300,7 +302,7 @@ function ProductsScreen() {
 
   return (
     <View className="flex-1 bg-paper-200">
-      <View className="px-4 pb-2">
+      <GuideTarget id="inventory.products.search" className="px-4 pb-2">
         <SearchBar
           value={searchTerm}
           onChange={handleSearchChange}
@@ -308,9 +310,9 @@ function ProductsScreen() {
           onFilterPress={handleFilterPress}
           activeFilterCount={activeFilterCount}
         />
-      </View>
+      </GuideTarget>
 
-      <View className="flex-row items-center">
+      <GuideTarget id="inventory.products.header" className="flex-row items-center">
         <View className="flex-1">
           <StyledText
             variant="semibold"
@@ -322,7 +324,7 @@ function ProductsScreen() {
         <View className="pl-1 pr-4">
           <ViewModeToggle mode={viewMode} onChange={handleViewModeChange} />
         </View>
-      </View>
+      </GuideTarget>
 
       {alert === 'near_expiry' ? <NearExpirySummary /> : null}
 

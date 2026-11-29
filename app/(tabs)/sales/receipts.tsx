@@ -10,6 +10,7 @@ import {
   ReceiptsErrorState,
 } from '@/components/sales';
 import { useTabBarBottomOffset } from '@/components/layout';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { RefreshableFlatList } from '@/components/ui';
 import { ListFooterStatus } from '@/components/ui/ListFooterStatus';
 import { SalesFilterState, ITEMS_PER_PAGE } from '@/constants';
@@ -43,6 +44,7 @@ import {
 
 function Receipts() {
   const router = useRouter();
+  useScreenGuide('receipts');
   const flatListRef = useRef<FlatList<ReceiptRow>>(null);
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -201,14 +203,23 @@ function Receipts() {
     router.push('/reports/corrections' as Href);
   }, [router]);
 
+  const firstSaleKey = useMemo(
+    () => rows.find((r) => r.kind === 'sale')?.key,
+    [rows],
+  );
+
   const renderRow = useCallback(
     ({ item }: { item: ReceiptRow }) =>
       item.kind === 'day' ? (
         <ReceiptDayHeader label={item.label} cash={item.cash} utang={item.utang} />
+      ) : item.key === firstSaleKey ? (
+        <GuideTarget id="receipts.row">
+          <SaleRow sale={item.sale} onPress={handleSalePress} />
+        </GuideTarget>
       ) : (
         <SaleRow sale={item.sale} onPress={handleSalePress} />
       ),
-    [handleSalePress],
+    [handleSalePress, firstSaleKey],
   );
 
   const keyExtractor = useCallback((item: ReceiptRow) => item.key, []);
@@ -216,16 +227,22 @@ function Receipts() {
   const listHeader = useMemo(() => {
     return (
       <View>
-        <FilterChips
-          filters={filters}
-          onOpenMore={handleOpenFilters}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onOpenCorrectionsReport={handleOpenCorrectionsReport}
-          onFiltersChange={handleApplyFilters}
-        />
+        <GuideTarget id="receipts.search">
+          <FilterChips
+            filters={filters}
+            onOpenMore={handleOpenFilters}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onOpenCorrectionsReport={handleOpenCorrectionsReport}
+            onFiltersChange={handleApplyFilters}
+          />
+        </GuideTarget>
 
-        {summary.count > 0 && <ReceiptsSummary {...summary} />}
+        {summary.count > 0 && (
+          <GuideTarget id="receipts.summary">
+            <ReceiptsSummary {...summary} />
+          </GuideTarget>
+        )}
       </View>
     );
   }, [

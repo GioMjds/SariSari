@@ -1,7 +1,7 @@
 import { withProf } from '@/utils/perf';
 import { StyledText } from '@/components/elements';
 import { SariMascot } from '@/components/mascot';
-import { TabGuide } from '@/components/inventory';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import {
   ReorderCard,
   RestockAdjustModal,
@@ -36,6 +36,7 @@ const FILTER_IDS = [
 function RestockScreen() {
   const router = useRouter();
   const { t } = useTranslation('inventory');
+  useScreenGuide('inventory.restock');
   const addToast = useToastStore((s) => s.addToast);
   const signal = useStockSheetSignal();
   const fabClearance = useFabClearance();
@@ -210,68 +211,69 @@ function RestockScreen() {
       case 'watch_list':
         return <WatchCard item={item} />;
       default:
-        return <SavedPlanCard item={item} onRestore={() => handleRestore(item)} />;
+        return (
+          <SavedPlanCard item={item} onRestore={() => handleRestore(item)} />
+        );
     }
   };
 
   const header = (
     <View className="gap-y-3 pb-3">
-      <RestockSummaryCard
-        buyCount={lists.reorder.length}
-        estimatedTotal={estimatedTotal}
-        onReceiveDelivery={() =>
-          router.push('/(edit-forms)/delivery-receipts' as Href)
-        }
-        onOpenPayables={() =>
-          router.push('/(edit-forms)/supplier-payables' as Href)
-        }
-      />
-      <TabGuide
-        guideId="restock"
-        steps={[t('restockGuide1'), t('restockGuide2'), t('restockGuide3')]}
-      />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        className="-mx-4"
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
-      >
-        {FILTER_IDS.map((id) => {
-          const isActive = activeTab === id;
-          const count = lists[id].length;
-          return (
-            <Pressable
-              key={id}
-              onPress={() => setActiveTab(id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              accessibilityLabel={`${t(`restockFilter_${id}`)}, ${count}`}
-              className={`min-h-[44px] px-4 rounded-full border flex-row items-center gap-2 ${
-                isActive
-                  ? 'bg-ink-900 border-ink-900'
-                  : 'bg-paper-50 border-ink-200'
-              }`}
-            >
-              <StyledText
-                variant={isActive ? 'extrabold' : 'semibold'}
-                className={`text-sm ${isActive ? 'text-paper-50' : 'text-ink-700'}`}
+      <GuideTarget id="inventory.restock.summary">
+        <RestockSummaryCard
+          buyCount={lists.reorder.length}
+          estimatedTotal={estimatedTotal}
+          onReceiveDelivery={() =>
+            router.push('/(edit-forms)/delivery-receipts' as Href)
+          }
+          onOpenPayables={() =>
+            router.push('/(edit-forms)/supplier-payables' as Href)
+          }
+        />
+      </GuideTarget>
+      <GuideTarget id="inventory.restock.filters" className="-mx-4">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+        >
+          {FILTER_IDS.map((id) => {
+            const isActive = activeTab === id;
+            const count = lists[id].length;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => setActiveTab(id)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={`${t(`restockFilter_${id}`)}, ${count}`}
+                className={`min-h-[44px] px-4 rounded-full border flex-row items-center gap-2 ${
+                  isActive
+                    ? 'bg-ink-900 border-ink-900'
+                    : 'bg-paper-50 border-ink-200'
+                }`}
               >
-                {t(`restockFilter_${id}`)}
-              </StyledText>
-              {count > 0 && (
                 <StyledText
-                  variant="extrabold"
-                  className={`text-sm ${
-                    isActive ? 'text-persimmon-300' : 'text-persimmon-700'
-                  }`}
+                  variant={isActive ? 'extrabold' : 'semibold'}
+                  className={`text-sm ${isActive ? 'text-paper-50' : 'text-ink-700'}`}
                 >
-                  {count}
+                  {t(`restockFilter_${id}`)}
                 </StyledText>
-              )}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+                {count > 0 && (
+                  <StyledText
+                    variant="extrabold"
+                    className={`text-sm ${
+                      isActive ? 'text-persimmon-300' : 'text-persimmon-700'
+                    }`}
+                  >
+                    {count}
+                  </StyledText>
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </GuideTarget>
       <StyledText variant="regular" className="text-sm text-ink-700">
         {t(`restockFilterHint_${activeTab}`)}
       </StyledText>
@@ -280,15 +282,26 @@ function RestockScreen() {
 
   const empty = isLoading ? (
     <View className="items-center py-10">
-      <SariMascot state="loading" size={96} accessibilityLabel="Loading" animated={false} />
+      <SariMascot
+        state="loading"
+        size={96}
+        accessibilityLabel="Loading"
+        animated={false}
+      />
     </View>
   ) : (
     <View className="items-center py-8 px-4">
       <SariMascot state="inventory" size={120} animated={false} />
-      <StyledText variant="extrabold" className="text-lg text-ink-900 text-center mb-1">
+      <StyledText
+        variant="extrabold"
+        className="text-lg text-ink-900 text-center mb-1"
+      >
         {t(`restockEmpty_${activeTab}_title`)}
       </StyledText>
-      <StyledText variant="regular" className="text-sm text-ink-700 text-center">
+      <StyledText
+        variant="regular"
+        className="text-sm text-ink-700 text-center"
+      >
         {t(`restockEmpty_${activeTab}_body`)}
       </StyledText>
     </View>

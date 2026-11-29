@@ -1,0 +1,96 @@
+{
+  "helpLabel": "Ipakita ang gabay sa screen",
+  "skip": "Laktawan",
+  "skipLabel": "Laktawan ang gabay",
+  "next": "Susunod",
+  "nextLabel": "Susunod na hakbang",
+  "gotIt": "Sige, gets ko",
+  "finishLabel": "Tapusin ang gabay",
+  "stepOf": "Hakbang {{current}} sa {{total}}",
+  "pos": {
+    "search": {
+      "title": "Hanapin agad ang item",
+      "body": "I-type ang pangalan o pindutin ang scanner para makabenta."
+    },
+    "fastLane": {
+      "title": "Fast lane",
+      "body": "I-star ang produkto sa ibaba para ma-pin dito at 1-tap lang ang benta."
+    },
+    "products": {
+      "title": "Mga produkto mo",
+      "body": "Pindutin ang + para ilagay sa cart. Lalabas ang Checkout sa ibaba."
+    }
+  },
+  "receipts": {
+    "search": {
+      "title": "Hanapin ang resibo",
+      "body": "Maghanap ng suki, item o numero ng resibo. May chip para sa cash o utang."
+    },
+    "summary": {
+      "title": "Kita sa isang tingin",
+      "body": "Makikita rito kung magkano ang cash at magkano ang utang."
+    },
+    "row": {
+      "title": "Buksan ang resibo",
+      "body": "Pindutin ang benta para makita ang laman nito, o itama ang mali."
+    }
+  },
+  "inventory": {
+    "products": {
+      "search": {
+        "title": "Hanapin at i-filter",
+        "body": "Hanapin ang produkto, o i-filter ayon sa kategorya at stock."
+      },
+      "header": {
+        "title": "Mga produkto mo",
+        "body": "Pindutin ang produkto para sa mga aksyon. Pindutin nang matagal para pumili ng marami. Palitan dito ang grid o list."
+      }
+    },
+    "categories": {
+      "summary": {
+        "title": "Mga estante mo",
+        "body": "Makikita kung paano naka-grupo ang paninda. Pindutin ang kategorya para buksan."
+      },
+      "add": {
+        "title": "Magdagdag ng kategorya",
+        "body": "Pagsama-samahin ang inumin, meryenda at de-lata para mas madaling hanapin."
+      }
+    },
+    "suppliers": {
+      "search": {
+        "title": "Hanapin ang supplier",
+        "body": "Hanapin gamit ang pangalan kung kanino ka bumibili."
+      },
+      "card": {
+        "title": "Buksan ang supplier",
+        "body": "Pindutin para makita ang utang mo, mga empties na isasauli, o i-edit."
+      }
+    },
+    "movements": {
+      "filters": {
+        "title": "Bawat galaw ng stock",
+        "body": "Nandito ang benta, delivery at pagtama ng stock. Pindutin ang chip gaya ng Sira para i-filter."
+      }
+    },
+    "stocktake": {
+      "card": {
+        "title": "Bilangin ang estante",
+        "body": "Magsimula ng bilang para itugma ang tunay na stock sa app. Pwede mong ituloy mamaya."
+      },
+      "history": {
+        "title": "Mga nakaraang bilang",
+        "body": "Nakasave rito ang mga tapos na bilang para mabalikan."
+      }
+    },
+    "restock": {
+      "summary": {
+        "title": "Ano ang bibilhin",
+        "body": "Nakalista ang paubos o ubos na. Pindutin ang Tanggapin ang delivery kapag dumating ang stock."
+      },
+      "filters": {
+        "title": "Palitan ang listahan",
+        "body": "Bilhin na, mabagal ibenta at iba pa. Baguhin ang dami o pindutin ang Mamaya na sa card."
+      }
+    }
+  }
+}

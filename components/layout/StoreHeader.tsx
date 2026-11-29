@@ -5,6 +5,7 @@ import { FontAwesome5 } from '@expo/vector-icons';
 import { Href, useRouter, useSegments } from 'expo-router';
 import { StyledText } from '@/components/elements';
 import { SariWordmark } from '@/components/brand/SariWordmark';
+import { GuideHelpButton } from '@/components/guides';
 import { SariMascot, type SariState } from '@/components/mascot';
 import { useHomeAlerts, useSystemNotifications } from '@/hooks';
 import { useChangeLog } from '@/utils/perf';
@@ -105,6 +106,7 @@ const StoreHeaderView = memo(function StoreHeaderView({ tab }: { tab: SariTab })
         </View>
 
         <View className="flex-row items-center gap-2">
+          <GuideHelpButton />
           <Pressable
             onPress={handleNotificationSelect}
             hitSlop={8}

@@ -4,6 +4,7 @@ import { Href, useRouter } from 'expo-router';
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import { MotiView } from 'moti';
 import { StyledText } from '@/components/elements';
+import { GuideTarget } from '@/components/guides';
 import { RefreshableFlatList } from '@/components/ui';
 import { SariMascot } from '@/components/mascot';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
@@ -128,11 +129,13 @@ function CategoriesTabComponent() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           categories.length > 0 ? (
-            <ShelfSummary
-              categories={categories}
-              totalProducts={totalProducts}
-              onAdd={openAdd}
-            />
+            <GuideTarget id="inventory.categories.summary">
+              <ShelfSummary
+                categories={categories}
+                totalProducts={totalProducts}
+                onAdd={openAdd}
+              />
+            </GuideTarget>
           ) : null
         }
         ListEmptyComponent={<CategoriesEmpty onAdd={openAdd} />}
@@ -223,17 +226,19 @@ const ShelfSummary = memo(function ShelfSummary({
             {totalProducts} {totalProducts === 1 ? 'product' : 'products'} sorted
           </StyledText>
         </View>
-        <Pressable
-          onPress={onAdd}
-          accessibilityRole="button"
-          accessibilityLabel="Add category"
-          className="h-11 px-4 rounded-pill bg-persimmon-500 flex-row items-center gap-x-1.5 active:bg-persimmon-700 press-scale"
-        >
-          <Ionicons name="add" size={18} color="#FBF7EE" />
-          <StyledText variant="extrabold" className="text-paper-50 text-sm">
-            New
-          </StyledText>
-        </Pressable>
+        <GuideTarget id="inventory.categories.add">
+          <Pressable
+            onPress={onAdd}
+            accessibilityRole="button"
+            accessibilityLabel="Add category"
+            className="h-11 px-4 rounded-pill bg-persimmon-500 flex-row items-center gap-x-1.5 active:bg-persimmon-700 press-scale"
+          >
+            <Ionicons name="add" size={18} color="#FBF7EE" />
+            <StyledText variant="extrabold" className="text-paper-50 text-sm">
+              New
+            </StyledText>
+          </Pressable>
+        </GuideTarget>
       </View>
 
       {totalProducts > 0 ? (
@@ -292,17 +297,19 @@ function CategoriesEmpty({ onAdd }: { onAdd: () => void }) {
         Group drinks, snacks and canned goods into shelves so every item is
         quicker to find.
       </StyledText>
-      <Pressable
-        onPress={onAdd}
-        accessibilityRole="button"
-        accessibilityLabel="Add your first category"
-        className="mt-5 min-h-[48px] px-6 rounded-pill bg-persimmon-500 flex-row items-center gap-x-2 shadow-persimmon-glow active:bg-persimmon-700 press-scale"
-      >
-        <FontAwesome name="plus" size={13} color="#FBF7EE" />
-        <StyledText variant="extrabold" className="text-paper-50 text-[15px]">
-          Add category
-        </StyledText>
-      </Pressable>
+      <GuideTarget id="inventory.categories.add" className="mt-5">
+        <Pressable
+          onPress={onAdd}
+          accessibilityRole="button"
+          accessibilityLabel="Add your first category"
+          className="min-h-[48px] px-6 rounded-pill bg-persimmon-500 flex-row items-center gap-x-2 shadow-persimmon-glow active:bg-persimmon-700 press-scale"
+        >
+          <FontAwesome name="plus" size={13} color="#FBF7EE" />
+          <StyledText variant="extrabold" className="text-paper-50 text-[15px]">
+            Add category
+          </StyledText>
+        </Pressable>
+      </GuideTarget>
     </View>
   );
 }

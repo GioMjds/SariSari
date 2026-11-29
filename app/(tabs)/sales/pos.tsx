@@ -13,6 +13,7 @@ import {
   ParkedCartsListModal,
   ActiveCartConflictModal,
 } from '@/components/sales/pos/parked';
+import { useScreenGuide } from '@/components/guides';
 import { BarcodeScannerModal } from '@/components/ui';
 import { useCart } from '@/components/sales/pos/useCart';
 import { useCartStore, usePOSSearchStore, useToastStore } from '@/stores';
@@ -25,6 +26,7 @@ import { Customer, NewSaleItem, Product } from '@/types';
 import { getAllProducts, getCustomer, ParkedCart } from '@/database';
 
 function POSScreen() {
+  useScreenGuide('pos');
   const [showCustomerPicker, setShowCustomerPicker] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [showParkModal, setShowParkModal] = useState(false);

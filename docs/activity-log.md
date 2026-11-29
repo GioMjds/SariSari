@@ -1215,3 +1215,15 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - New keys in `locales/{en,tl}/receiving.json`: `reportSuppliersShort`, `reportFull`, `reportSeeItems`, `reportHideItems`.
 - Tests: `components/receiving/__tests__/shortageReport.test.ts`, 5 passing. tsc clean, eslint clean for touched files.
 - Not verified on a device or emulator: no screenshots or video yet. Supplier payables and empties are still not linked from the Deliveries screen (scope left for the user to decide).
+
+## 2026-11-29 - Screen guide redesign (Sari coach spotlight)
+
+- Rebuilt `components/guides/` to match the app: `StyledText`, paper and persimmon tokens, Sari mascot, reanimated fade and ring pulse, `useReducedMotion`, safe-area-aware card placement with a caret toward the target, progress dots, 48pt buttons.
+- Guide text moved to the new `guides` i18n namespace (`locales/{en,tl}/guides.json`), keyed by target id. Registry holds only ids.
+- `useScreenGuide` is now focus-based (sub-tabs stay mounted). The focused screen registers itself; the new header `GuideHelpButton` replays it. `GuideProvider` is mounted in `app/_layout.tsx`.
+- Guides added: Sell (3 steps), Receipts (3), Inventory Products, Categories, Suppliers, Movements, Stocktake, Restock.
+- Removed `components/inventory/TabGuide.tsx`, `MovementsGuide`, and the `guideTitle`, `guideShow`, `movementsGuide*`, `restockGuide*` keys. `guideGotIt` stays (used by `LogTransactionForm`).
+- Tests: `tests/lib/guides-layout.test.ts`, `tests/lib/guides-storage.test.ts` (copy parity en/tl, storage, placement). tsc clean, full jest suite passes.
+- ADR: `obsidian-vault/03-Technical/ADR-009-screen-guide-coach-spotlight.md`.
+- Not verified on a device: spotlight coordinates on Android (status bar offset), pulse and fade, Tagalog line lengths. No screenshots or video yet. Home, Customers and More have no guides yet.
+- A guide is marked seen only if at least one step was drawn, so an empty store (no targets yet) retries on the next focus. Android back only closes a visible guide. The inventory product ledger (`inventory-ledger/[productId]`) lost its old help card with `TabGuide` and has no replacement yet.

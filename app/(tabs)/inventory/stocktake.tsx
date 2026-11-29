@@ -3,6 +3,7 @@ import { ScrollView } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/utils';
+import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
 import {
   useActiveStocktakeSession,
@@ -25,6 +26,7 @@ const countRoute = (id: string) => `/(edit-forms)/stocktake/${id}` as Href;
 function StocktakeScreen() {
   const router = useRouter();
   const { t } = useTranslation('stocktake');
+  useScreenGuide('inventory.stocktake');
   const fabClearance = useFabClearance();
 
   const { data: activeSession, isLoading } = useActiveStocktakeSession();
@@ -63,24 +65,28 @@ function StocktakeScreen() {
       className="flex-1 bg-paper-200 p-4"
       contentContainerStyle={{ paddingBottom: fabClearance }}
     >
-      {activeSession ? (
-        <StocktakeResumeCard
-          counted={counts.length}
-          total={getAllProductsQuery?.data?.length ?? 0}
-          startedAt={activeSession.startedAt}
-          onResume={() => router.push(countRoute(activeSession.id))}
-          onDiscard={() => handleDiscard(activeSession.id)}
+      <GuideTarget id="inventory.stocktake.card">
+        {activeSession ? (
+          <StocktakeResumeCard
+            counted={counts.length}
+            total={getAllProductsQuery?.data?.length ?? 0}
+            startedAt={activeSession.startedAt}
+            onResume={() => router.push(countRoute(activeSession.id))}
+            onDiscard={() => handleDiscard(activeSession.id)}
+          />
+        ) : (
+          <StocktakeStartCard
+            lastSession={lastSession}
+            onStart={handleStart}
+            isStarting={startMut.isPending}
+          />
+        )}
+      </GuideTarget>
+      <GuideTarget id="inventory.stocktake.history">
+        <StocktakeHistoryList
+          sessions={recentSessions.filter((s) => s.status !== 'in_progress')}
         />
-      ) : (
-        <StocktakeStartCard
-          lastSession={lastSession}
-          onStart={handleStart}
-          isStarting={startMut.isPending}
-        />
-      )}
-      <StocktakeHistoryList
-        sessions={recentSessions.filter((s) => s.status !== 'in_progress')}
-      />
+      </GuideTarget>
     </ScrollView>
   );
 }

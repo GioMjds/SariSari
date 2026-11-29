@@ -1,0 +1,96 @@
+{
+  "helpLabel": "Show screen guide",
+  "skip": "Skip",
+  "skipLabel": "Skip guide",
+  "next": "Next",
+  "nextLabel": "Next step",
+  "gotIt": "Got it",
+  "finishLabel": "Finish guide",
+  "stepOf": "Step {{current}} of {{total}}",
+  "pos": {
+    "search": {
+      "title": "Find an item fast",
+      "body": "Type a name or tap the scanner to ring up a sale."
+    },
+    "fastLane": {
+      "title": "Fast lane",
+      "body": "Star products below to pin them here for 1-tap sales."
+    },
+    "products": {
+      "title": "Your products",
+      "body": "Tap + to add to the cart. Checkout shows at the bottom."
+    }
+  },
+  "receipts": {
+    "search": {
+      "title": "Find a receipt",
+      "body": "Search a customer, item or receipt number. Chips filter by cash or utang."
+    },
+    "summary": {
+      "title": "Totals at a glance",
+      "body": "See how much came in as cash and how much is utang."
+    },
+    "row": {
+      "title": "Open a receipt",
+      "body": "Tap a sale to see its items, or to fix a mistake."
+    }
+  },
+  "inventory": {
+    "products": {
+      "search": {
+        "title": "Search and filter",
+        "body": "Find a product, or filter by category and stock level."
+      },
+      "header": {
+        "title": "Your products",
+        "body": "Tap a product for actions. Hold to pick many. Switch grid or list here."
+      }
+    },
+    "categories": {
+      "summary": {
+        "title": "Your shelves",
+        "body": "See how your products are grouped. Tap a category to open it."
+      },
+      "add": {
+        "title": "Add a category",
+        "body": "Group drinks, snacks and canned goods to find items quicker."
+      }
+    },
+    "suppliers": {
+      "search": {
+        "title": "Find a supplier",
+        "body": "Search by name to see who you buy from."
+      },
+      "card": {
+        "title": "Open a supplier",
+        "body": "Tap one to see what you owe, empties to return, or edit details."
+      }
+    },
+    "movements": {
+      "filters": {
+        "title": "Every stock change",
+        "body": "Sales, deliveries and corrections show here. Tap a chip like Damaged to filter."
+      }
+    },
+    "stocktake": {
+      "card": {
+        "title": "Count your shelves",
+        "body": "Start a count to match real stock with the app. You can resume later."
+      },
+      "history": {
+        "title": "Past counts",
+        "body": "Finished counts are saved here so you can review them."
+      }
+    },
+    "restock": {
+      "summary": {
+        "title": "What to buy",
+        "body": "Low or empty items are listed. Tap Receive delivery when stock arrives."
+      },
+      "filters": {
+        "title": "Switch the list",
+        "body": "Buy now, slow movers and more. Change qty or tap Later on a card."
+      }
+    }
+  }
+}
