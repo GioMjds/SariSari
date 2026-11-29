@@ -69,6 +69,8 @@ export const AllCustomersTab: FC<AllCustomersTabProps> = ({
         );
         if (diff !== 0) return diff;
       }
+      // Newest first on ties so a freshly added suki tops its balance group.
+      if (sortKey !== 'name' && a.id !== b.id) return b.id - a.id;
       return a.name.localeCompare(b.name);
     });
 

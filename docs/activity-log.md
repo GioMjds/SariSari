@@ -1249,3 +1249,35 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Device-screenshot fixes: holes were drawn about one status-bar height too high because targets were measured in window coordinates but drawn in the overlay's own frame. The provider now measures a full-screen reference view and subtracts its origin from every target, and the overlay sizes itself from that frame. Card placement now hugs a grouped set of holes and falls back to the largest gap only when the card would cover one.
 - Scroll-into-view: `useScreenGuide(id, { scrollRef })` registers the screen's ScrollView or FlatList. A target outside the viewport band (above the tab bar) is scrolled into view, then re-measured; holes and card hide during the scroll. Wired on Home, Stocktake, Restock and Receipts. `RefreshableScrollView` now forwards `ref`.
 - System bars: the Android theme (`plugins/withAndroidWindowBackground.js`, and the local generated `android/app/src/main/res/values/styles.xml`) now uses transparent status and navigation bars with contrast enforcement off, so the dim covers them. While a guide shows, status and navigation bar icons switch to light and are restored on close. A native rebuild is needed for the theme change.
+
+## 2026-11-29 - Add Payment success state with Lottie
+
+- Saving a payment now swaps the form for `PaymentSuccessState` (`components/utang/add-payment/`), a trimmed copy of the POS `SaleSuccessState`. It shows a one-shot Lottie, the title, the time, a sage `ReceiptHero` with the amount received, then new balance, change (only when above 0), method and suki. One "Back to suki" button.
+- Two Lotties, `assets/lottie/payment-partial.json` and `payment-cleared.json` (200x200, 60fps, 96 frames). Both: disc pops in, ledger slides up, coin drops, the utang bar drains. Partial ends at about 40% with a small check badge. Cleared drains the bar empty, lands a large tilted stamp and confetti. They were built with a throwaway Node script that is not committed. Frame grid: `docs/screenshots/add-payment-lottie-frames.png`.
+- `useInsertPayment` no longer shows the success toast or calls `router.back()`. The error toast stays. `useAddPaymentForm` is the only caller. It now saves a `RecordedPayment` snapshot in `onSuccess`, before the refetch changes the balance, and fires a success haptic, as POS checkout does.
+- "Cleared" means the whole balance is 0 after the payment. A Quick Settle that pays one item while others stay open uses the partial animation.
+- i18n: `addPaymentToastSuccess` was renamed to `addPaymentSuccessTitle`. Added `addPaymentSuccessCleared`, `Header`, `Change`, `Suki`, `Back` and `BackA11y` (en and tl).
+- Test: `components/utang/add-payment/__tests__/payment-lottie.test.ts` checks the format, the timeline bounds, a size under 12KB, and which ending has the stamp and confetti.
+- Not verified on a device: playback in lottie-react-native, landscape, TalkBack announcement, and Tagalog line lengths. No app screenshot or video yet.
+
+## 2026-11-29 - Payment success state: audit fixes (harden, polish, colorize, adapt)
+
+- Harden: the success snapshot is now `paymentReceipt(typed, owed, outstanding)` in `components/utang/add-payment/paymentMath.ts`, with tests for partial, exact payoff, overpay with change, Quick Settle with other items open (not cleared), and centavo rounding of the remaining balance.
+- Polish: each `ReceiptHeroMeta` row is one screen-reader stop ("New balance, ₱120"). This also fixes the POS success screen, which shares the component. The amount received block in `PaymentSuccessState` is grouped the same way.
+- Colorize: the payment Lottie coin is sage-400 with a sage-100 ring, and the confetti is sage and cinnamon. Persimmon no longer appears on this non-interactive moment. The POS Lotties are unchanged.
+- Adapt: the success `SafeAreaView` now applies left and right insets.
+- Frame grid refreshed: `docs/screenshots/add-payment-lottie-frames.png`.
+- Not done: app screenshots and video, because this machine has no adb or emulator. Commit `2125e6d` was staged from HEAD plus only these hunks, because `[id].tsx` and `useAddPaymentForm.ts` also hold the in-progress payment channel and proof work.
+
+## 2026-11-29 - Payment proof and bank channel on Add Payment
+
+- Bank transfer now needs a bank or e-wallet chip and at least one proof image. Cash proof is optional. Other has neither. Up to 5 images per payment, picked from the gallery.
+- Schema v32: `payments.channel` and a `payment_proofs` table (also in `initCreditsTable` for fresh installs). Images are stored through `lib/receipt-storage.ts` as `receipts/proof-<uuid>.jpg`, so the receipts backup sidecar already covers them.
+- Rules live in `insertPayment` (`database/credits.ts`): missing channel or proof, proofs on Other, and more than 5 images all throw. Copied files are removed if the insert fails. `deletePayment` removes the files after commit.
+- Bank and e-wallet list: `lib/payment-channels.ts`. Add a line to extend it.
+- UI: `PaymentChannelChips` and `PaymentProofPicker` on the Add Payment screen. The customer ledger payment row shows the channel and a proof badge that opens `PaymentProofModal`.
+- i18n keys added in en and tl (`addPaymentChannel*`, `addPaymentProof*`, `detailProof*`).
+- Tests: `tests/database/payment-proofs.test.ts`; `payment_proofs` added to `resetMockDb`.
+- Decision record: `obsidian-vault/03-Technical/ADR-010-payment-proof-and-channel.md`.
+- Not done: app screenshot and video (no emulator here), on-device check of the gallery picker, and deleting a customer leaves proof files behind.
+

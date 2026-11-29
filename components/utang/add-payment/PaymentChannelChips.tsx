@@ -1,5 +1,6 @@
+import { FontAwesome } from '@expo/vector-icons';
 import { Control, Controller, useWatch } from 'react-hook-form';
-import { Pressable, TextInput, View } from 'react-native';
+import { Image, Pressable, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { ICON_COLOR } from '@/lib/theme';
@@ -19,8 +20,8 @@ export function PaymentChannelChips({ control }: PaymentChannelChipsProps) {
   if (method !== 'bank_transfer') return null;
 
   const options = [
-    ...PAYMENT_CHANNELS.map((c) => ({ id: c.id as string, label: c.label })),
-    { id: CHANNEL_OTHER, label: t('addPaymentChannelOther') },
+    ...PAYMENT_CHANNELS,
+    { id: CHANNEL_OTHER, label: t('addPaymentChannelOther'), logo: undefined },
   ];
 
   return (
@@ -43,15 +44,28 @@ export function PaymentChannelChips({ control }: PaymentChannelChipsProps) {
                   accessibilityRole="radio"
                   accessibilityLabel={option.label}
                   accessibilityState={{ checked: active }}
-                  className={`press-scale min-h-[44px] items-center justify-center px-4 rounded-xl border ${
+                  className={`press-scale basis-[31%] grow items-center justify-center gap-1.5 p-2 min-h-[88px] rounded-xl border ${
                     active
-                      ? 'bg-cinnamon-500 border-cinnamon-500'
+                      ? 'bg-cinnamon-50 border-cinnamon-500'
                       : 'bg-paper-100 border-ink-200 active:bg-paper-200'
                   }`}
                 >
+                  {option.logo ? (
+                    <Image
+                      source={option.logo}
+                      resizeMode="contain"
+                      accessibilityIgnoresInvertColors
+                      className="w-12 h-12 rounded-lg bg-white"
+                    />
+                  ) : (
+                    <View className="w-12 h-12 rounded-lg bg-paper-200 items-center justify-center">
+                      <FontAwesome name="bank" size={18} color={ICON_COLOR.inkMuted} />
+                    </View>
+                  )}
                   <StyledText
                     variant="extrabold"
-                    className={`text-sm ${active ? 'text-paper-50' : 'text-ink-700'}`}
+                    numberOfLines={1}
+                    className={`text-xs ${active ? 'text-cinnamon-700' : 'text-ink-700'}`}
                   >
                     {option.label}
                   </StyledText>
