@@ -18,7 +18,7 @@ import {
 } from '@/hooks';
 import { ReorderRecommendation } from '@/types/stock-intelligence.types';
 import { useRouter, Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/utils';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
@@ -36,7 +36,8 @@ const FILTER_IDS = [
 function RestockScreen() {
   const router = useRouter();
   const { t } = useTranslation('inventory');
-  useScreenGuide('inventory.restock');
+  const scrollRef = useRef<FlatList>(null);
+  useScreenGuide('inventory.restock', { scrollRef });
   const addToast = useToastStore((s) => s.addToast);
   const signal = useStockSheetSignal();
   const fabClearance = useFabClearance();
@@ -308,6 +309,7 @@ function RestockScreen() {
   return (
     <View className="flex-1 bg-paper-200">
       <FlatList
+        ref={scrollRef}
         data={isLoading ? [] : lists[activeTab]}
         renderItem={renderItem}
         keyExtractor={(item) => item.productId.toString()}

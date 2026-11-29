@@ -19,6 +19,24 @@ export function isOnScreen(rect: TargetRect, screen: Size): boolean {
   );
 }
 
+/** True when the rect lies fully inside the vertical band [top, bottom]. */
+export function isWithinBand(
+  rect: TargetRect,
+  top: number,
+  bottom: number,
+): boolean {
+  return rect.y >= top && rect.y + rect.height <= bottom;
+}
+
+/** True when a card spanning [top, top + height] covers any hole. */
+export function overlapsAny(
+  top: number,
+  height: number,
+  holes: readonly TargetRect[],
+): boolean {
+  return holes.some((h) => top < h.y + h.height && top + height > h.y);
+}
+
 /** Smallest rect that contains every rect. Callers pass at least one. */
 export function unionRect(rects: readonly TargetRect[]): TargetRect {
   const x = Math.min(...rects.map((r) => r.x));

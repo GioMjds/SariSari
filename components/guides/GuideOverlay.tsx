@@ -3,9 +3,10 @@ import {
   Pressable,
   StyleSheet,
   View,
-  useWindowDimensions,
   type LayoutChangeEvent,
 } from 'react-native';
+import { setStatusBarStyle, setStatusBarBackgroundColor } from 'expo-status-bar';
+import * as NavigationBar from 'expo-navigation-bar';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -23,13 +24,19 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   computeCaretLeft,
   computeTooltipPlacement,
+  overlapsAny,
   placeInGap,
+  unionRect,
 } from './layout';
 import { guideTheme as t } from './theme';
 import type { Hole } from './types';
 
 const DEFAULT_CARD_HEIGHT = 150;
 const PERSIMMON_600 = '#C8460F';
+
+const STATUS_BAR_DIM = '#454544';
+const PAGE_BG = '#F7F6F2';
+
 // Claims every touch and survives view flattening, so taps never fall through the dim.
 const BLOCK = {
   collapsable: false,
@@ -37,6 +44,8 @@ const BLOCK = {
 } as const;
 
 type Props = {
+  /** Size of the overlay's own frame; holes are measured in the same coordinates. */
+  frame: { width: number; height: number };
   title: string;
   body: string;
   mascot: SariState;
@@ -46,11 +55,14 @@ type Props = {
   holes: Hole[];
   /** The final "your turn" step: its hole lets taps through to the real button. */
   isEnd: boolean;
+  /** True while the screen scrolls the next target into view. */
+  hideCard?: boolean;
   onNext: () => void;
   onFinish: () => void;
 };
 
 export function GuideOverlay({
+  frame,
   title,
   body,
   mascot,
@@ -58,11 +70,12 @@ export function GuideOverlay({
   total,
   holes,
   isEnd,
+  hideCard = false,
   onNext,
   onFinish,
 }: Props) {
   const { t: tr } = useTranslation('guides');
-  const { width, height } = useWindowDimensions();
+  const { width, height } = frame;
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const [cardHeight, setCardHeight] = useState(DEFAULT_CARD_HEIGHT);
@@ -72,6 +85,18 @@ export function GuideOverlay({
   const ringOpacity = useSharedValue(1);
   const ringScale = useSharedValue(1);
   const tapThrough = isEnd && holes.length === 1;
+
+  // Light system-bar icons while the dim sits behind them; restore the app's dark icons on close.
+  useEffect(() => {
+    setStatusBarStyle('light');
+    setStatusBarBackgroundColor(STATUS_BAR_DIM, true);
+    void NavigationBar.setButtonStyleAsync('light').catch(() => {});
+    return () => {
+      setStatusBarStyle('dark');
+      setStatusBarBackgroundColor(PAGE_BG, true);
+      void NavigationBar.setButtonStyleAsync('dark').catch(() => {});
+    };
+  }, []);
 
   // Fade the dim in once when the guide opens.
   useEffect(() => {
@@ -116,17 +141,30 @@ export function GuideOverlay({
     transform: [{ scale: ringScale.value }],
   }));
 
-  // One hole: card above or below with a caret. Several: the tallest gap between them. None: centered.
-  const { placement, top } =
-    holes.length === 1
-      ? computeTooltipPlacement(holes[0]!, height, cardHeight, 12, insets)
-      : {
-          placement: 'below' as const,
-          top:
-            holes.length > 1
-              ? placeInGap(holes, height, cardHeight, 12, insets)
-              : Math.max(insets.top + 12, (height - cardHeight) / 2),
-        };
+  // Card hugs the hole (or a grouped set of holes); split groups use the tallest gap; no hole centers it.
+  const placeNear = (): { placement: 'above' | 'below'; top: number } => {
+    if (holes.length === 0) {
+      return {
+        placement: 'below',
+        top: Math.max(insets.top + 12, (height - cardHeight) / 2),
+      };
+    }
+    const near = computeTooltipPlacement(
+      holes.length === 1 ? holes[0]! : unionRect(holes),
+      height,
+      cardHeight,
+      12,
+      insets,
+    );
+    if (holes.length === 1 || !overlapsAny(near.top, cardHeight, holes)) {
+      return near;
+    }
+    return {
+      placement: 'below',
+      top: placeInGap(holes, height, cardHeight, 12, insets),
+    };
+  };
+  const { placement, top } = placeNear();
   const cardWidth = width - t.sideMargin * 2;
   const showCaret = holes.length === 1;
   const caretLeft = showCaret
@@ -239,118 +277,131 @@ export function GuideOverlay({
         <View {...BLOCK} style={StyleSheet.absoluteFill} />
       )}
 
-      <Animated.View
-        onLayout={onCardLayout}
-        className="absolute rounded-xl border border-paper-300 bg-paper-50 p-4 shadow-paper-lift"
-        style={[{ top, left: t.sideMargin, right: t.sideMargin }, cardStyle]}
-      >
-        {showCaret ? (
-          <View
-            className={`absolute rotate-45 bg-paper-50 border-paper-300 ${
-              placement === 'below' ? 'border-l border-t' : 'border-r border-b'
-            }`}
-            style={{
-              width: t.caretSize,
-              height: t.caretSize,
-              left: caretLeft,
-              ...(placement === 'below'
-                ? { top: -t.caretSize / 2 }
-                : { bottom: -t.caretSize / 2 }),
-            }}
-          />
-        ) : null}
-
-        <View className="flex-row items-center gap-x-3">
-          <SariMascot
-            state={mascot}
-            size={isEnd ? t.endMascotSize : t.mascotSize}
-            animated={false}
-          />
-          <View className="flex-1">
-            <StyledText
-              variant="extrabold"
-              className="text-ink-900 text-base"
-              accessibilityRole="header"
-            >
-              {title}
-            </StyledText>
-            <StyledText variant="regular" className="text-ink-600 text-sm mt-1">
-              {body}
-            </StyledText>
-          </View>
-        </View>
-
-        {tapThrough ? (
-          <View className="flex-row items-center gap-x-2 mt-3 self-start rounded-full bg-persimmon-50 px-3 py-1.5">
-            <FontAwesome5
-              name="hand-point-up"
-              size={12}
-              color={PERSIMMON_600}
+      {hideCard ? null : (
+        <Animated.View
+          onLayout={onCardLayout}
+          className="absolute rounded-xl border border-paper-300 bg-paper-50 p-4 shadow-paper-lift"
+          style={[{ top, left: t.sideMargin, right: t.sideMargin }, cardStyle]}
+        >
+          {showCaret ? (
+            <View
+              className={`absolute rotate-45 bg-paper-50 border-paper-300 ${
+                placement === 'below'
+                  ? 'border-l border-t'
+                  : 'border-r border-b'
+              }`}
+              style={{
+                width: t.caretSize,
+                height: t.caretSize,
+                left: caretLeft,
+                ...(placement === 'below'
+                  ? { top: -t.caretSize / 2 }
+                  : { bottom: -t.caretSize / 2 }),
+              }}
             />
-            <StyledText
-              variant="semibold"
-              className="text-persimmon-700 text-xs"
-            >
-              {tr('tapHint')}
-            </StyledText>
-          </View>
-        ) : null}
+          ) : null}
 
-        <View className="flex-row items-center justify-between mt-4">
-          {isEnd ? (
-            <View />
-          ) : (
-            <Pressable
-              onPress={onFinish}
-              accessibilityRole="button"
-              accessibilityLabel={tr('skipLabel')}
-              hitSlop={8}
-              className="justify-center min-w-[48px] min-h-[48px]"
-            >
-              <StyledText variant="semibold" className="text-ink-500 text-sm">
-                {tr('skip')}
+          <View className="flex-row items-center gap-x-3">
+            <SariMascot
+              state={mascot}
+              size={isEnd ? t.endMascotSize : t.mascotSize}
+              animated={false}
+            />
+            <View className="flex-1">
+              <StyledText
+                variant="extrabold"
+                className="text-ink-900 text-base"
+                accessibilityRole="header"
+              >
+                {title}
               </StyledText>
-            </Pressable>
-          )}
-
-          <View
-            className="flex-row items-center gap-x-1.5"
-            accessible
-            accessibilityLabel={tr('stepOf', { current: index + 1, total })}
-          >
-            {Array.from({ length: total }, (_, i) => (
-              <View
-                key={i}
-                className={`h-2 rounded-full ${i === index ? 'w-5 bg-persimmon-600' : 'w-2 bg-ink-200'}`}
-              />
-            ))}
+              <StyledText
+                variant="regular"
+                className="text-ink-600 text-sm mt-1"
+              >
+                {body}
+              </StyledText>
+            </View>
           </View>
 
           {tapThrough ? (
-            <Pressable
-              onPress={onFinish}
-              accessibilityRole="button"
-              accessibilityLabel={tr('laterLabel')}
-              className="min-h-[48px] justify-center rounded-full border border-ink-200 bg-paper-50 px-5 active:bg-paper-100"
-            >
-              <StyledText variant="extrabold" className="text-ink-700 text-sm">
-                {tr('later')}
+            <View className="flex-row items-center gap-x-2 mt-3 self-start rounded-full bg-persimmon-50 px-3 py-1.5">
+              <FontAwesome5
+                name="hand-point-up"
+                size={12}
+                color={PERSIMMON_600}
+              />
+              <StyledText
+                variant="semibold"
+                className="text-persimmon-700 text-xs"
+              >
+                {tr('tapHint')}
               </StyledText>
-            </Pressable>
-          ) : (
-            <Pressable
-              onPress={isEnd ? onFinish : onNext}
-              accessibilityRole="button"
-              accessibilityLabel={isEnd ? tr('finishLabel') : tr('nextLabel')}
-              className="min-h-[48px] justify-center rounded-full bg-persimmon-600 px-6 active:bg-persimmon-700"
+            </View>
+          ) : null}
+
+          <View className="flex-row items-center justify-between mt-4">
+            {isEnd ? (
+              <View />
+            ) : (
+              <Pressable
+                onPress={onFinish}
+                accessibilityRole="button"
+                accessibilityLabel={tr('skipLabel')}
+                hitSlop={8}
+                className="justify-center min-w-[48px] min-h-[48px]"
+              >
+                <StyledText variant="semibold" className="text-ink-500 text-sm">
+                  {tr('skip')}
+                </StyledText>
+              </Pressable>
+            )}
+
+            <View
+              className="flex-row items-center gap-x-1.5"
+              accessible
+              accessibilityLabel={tr('stepOf', { current: index + 1, total })}
             >
-              <StyledText variant="extrabold" className="text-paper-50 text-sm">
-                {isEnd ? tr('gotIt') : tr('next')}
-              </StyledText>
-            </Pressable>
-          )}
-        </View>
-      </Animated.View>
+              {Array.from({ length: total }, (_, i) => (
+                <View
+                  key={i}
+                  className={`h-2 rounded-full ${i === index ? 'w-5 bg-persimmon-600' : 'w-2 bg-ink-200'}`}
+                />
+              ))}
+            </View>
+
+            {tapThrough ? (
+              <Pressable
+                onPress={onFinish}
+                accessibilityRole="button"
+                accessibilityLabel={tr('laterLabel')}
+                className="min-h-[48px] justify-center rounded-full border border-ink-200 bg-paper-50 px-5 active:bg-paper-100"
+              >
+                <StyledText
+                  variant="extrabold"
+                  className="text-ink-700 text-sm"
+                >
+                  {tr('later')}
+                </StyledText>
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={isEnd ? onFinish : onNext}
+                accessibilityRole="button"
+                accessibilityLabel={isEnd ? tr('finishLabel') : tr('nextLabel')}
+                className="min-h-[48px] justify-center rounded-full bg-persimmon-600 px-6 active:bg-persimmon-700"
+              >
+                <StyledText
+                  variant="extrabold"
+                  className="text-paper-50 text-sm"
+                >
+                  {isEnd ? tr('gotIt') : tr('next')}
+                </StyledText>
+              </Pressable>
+            )}
+          </View>
+        </Animated.View>
+      )}
     </View>
   );
 }

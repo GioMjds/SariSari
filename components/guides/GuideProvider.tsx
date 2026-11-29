@@ -8,22 +8,36 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
-import { BackHandler, Dimensions } from 'react-native';
+import {
+  BackHandler,
+  Dimensions,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { GuideOverlay } from './GuideOverlay';
-import { isOnScreen, toHole } from './layout';
+import { isOnScreen, isWithinBand, toHole } from './layout';
 import { GUIDES, stepsOf, type GuideId } from './registry';
 import { markGuideSeen } from './storage';
-import type { Hole, TargetEntry } from './types';
+import {
+  measureScrollViewport,
+  scrollNodeIntoView,
+  type ScrollRef,
+} from './scroll';
+import type { Hole, TargetEntry, TargetRect, ViewInstance } from './types';
 
 const MEASURE_RETRY_MS = 50;
 const MEASURE_MAX_ATTEMPTS = 20; // ~1s before missing targets are given up on
+const SCROLL_SETTLE_MS = 350;
+const SCROLL_MARGIN = 24;
 
 type Session = { id: GuideId; index: number };
 /** What the overlay currently draws; kept while the next step measures so the dim never flickers. */
-type Shown = { index: number; holes: Hole[] };
-/** A hole, "off" (measured but off-screen, so dropped), or null (not laid out yet, retry). */
-type Measured = Hole | 'off' | null;
+type Shown = { index: number; holes: Hole[]; scrolling?: boolean };
+type Size = { width: number; height: number };
+/** A measured target in overlay coordinates; `visible` is false when its center is off-screen. */
+type Hit = { entry: TargetEntry; rect: TargetRect; visible: boolean };
 
 type GuideContextValue = {
   /** Returns an unregister function. Used by <GuideTarget>. */
@@ -34,6 +48,8 @@ type GuideContextValue = {
   start: (id: GuideId) => void;
   /** Closes the guide without marking it as seen (e.g. the screen lost focus). */
   stop: (id: GuideId) => void;
+  /** Lets a guide scroll its screen so a hidden target comes into view. Returns an unregister function. */
+  registerScroller: (id: GuideId, ref: ScrollRef) => () => void;
 };
 
 const GuideContext = createContext<GuideContextValue | null>(null);
@@ -53,32 +69,36 @@ export function useOptionalGuide(): GuideContextValue | null {
   return useContext(GuideContext);
 }
 
-function measure(entry: TargetEntry | undefined): Promise<Measured> {
-  const node = entry?.ref.current;
-  if (!entry || !node) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    node.measureInWindow((x, y, width, height) => {
-      if (width === 0 && height === 0) return resolve(null);
-      const screen = Dimensions.get('window');
-      const rect = { x, y, width, height };
-      resolve(
-        isOnScreen(rect, screen)
-          ? toHole(rect, entry.padding, entry.radius, screen)
-          : 'off',
-      );
-    });
-  });
+function measureNode(
+  node: ViewInstance | null | undefined,
+): Promise<TargetRect | null> {
+  if (!node) return Promise.resolve(null);
+  return new Promise((resolve) =>
+    node.measureInWindow((x, y, width, height) =>
+      resolve(width === 0 && height === 0 ? null : { x, y, width, height }),
+    ),
+  );
 }
 
-/** Several mounted elements may share an id (off-screen tabs, empty-state twins); the visible one wins. */
-async function measureAny(
+/**
+ * Measures every element registered under one id, relative to the overlay's own origin, so any
+ * platform offset (status bar, cutout, edge-to-edge) cancels out. A visible element wins over hidden twins.
+ */
+async function locate(
   entries: ReadonlySet<TargetEntry> | undefined,
-): Promise<Measured> {
+  origin: TargetRect,
+  frame: Size,
+): Promise<Hit | null> {
   if (!entries || entries.size === 0) return null;
-  const results = await Promise.all([...entries].map(measure));
-  const hole = results.find((r): r is Hole => r !== null && r !== 'off');
-  if (hole) return hole;
-  return results.every((r) => r === 'off') ? 'off' : null;
+  const list = [...entries];
+  const rects = await Promise.all(list.map((e) => measureNode(e.ref.current)));
+  const hits = list.flatMap((entry, i) => {
+    const r = rects[i];
+    if (!r) return [];
+    const rect = { ...r, x: r.x - origin.x, y: r.y - origin.y };
+    return [{ entry, rect, visible: isOnScreen(rect, frame) }];
+  });
+  return hits.find((h) => h.visible) ?? hits[0] ?? null;
 }
 
 /**
@@ -88,6 +108,10 @@ async function measureAny(
 export function GuideProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation('guides');
   const targets = useRef(new Map<string, Set<TargetEntry>>());
+  const scrollers = useRef(new Map<GuideId, ScrollRef>());
+  const originRef = useRef<ViewInstance>(null);
+  const frameRef = useRef<Size | null>(null);
+  const [frame, setFrame] = useState<Size | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<Shown | null>(null);
   const sessionRef = useRef(session);
@@ -104,6 +128,19 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       set.delete(entry);
       if (set.size === 0 && map.get(targetId) === set) map.delete(targetId);
     };
+  }, []);
+
+  const registerScroller = useCallback((id: GuideId, ref: ScrollRef) => {
+    scrollers.current.set(id, ref);
+    return () => {
+      if (scrollers.current.get(id) === ref) scrollers.current.delete(id);
+    };
+  }, []);
+
+  const onFrameLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    frameRef.current = { width, height };
+    setFrame({ width, height });
   }, []);
 
   const start = useCallback((id: GuideId) => {
@@ -154,15 +191,65 @@ export function GuideProvider({ children }: { children: ReactNode }) {
 
     let cancelled = false;
     let attempts = 0;
+    let scrolled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const retry = (ms: number) => {
+      timer = setTimeout(() => void run(), ms);
+    };
 
     const run = async () => {
-      const results = await Promise.all(
-        step.targets.map((id) => measureAny(targets.current.get(id))),
+      const size = frameRef.current ?? Dimensions.get('window');
+      const origin = (await measureNode(originRef.current)) ?? {
+        x: 0,
+        y: 0,
+        ...size,
+      };
+      const hits = await Promise.all(
+        step.targets.map((id) => locate(targets.current.get(id), origin, size)),
       );
       if (cancelled) return;
-      const holes = results.filter((r): r is Hole => r !== null && r !== 'off');
-      const settled = results.every((r) => r !== null);
+
+      // Once per step: scroll the screen so a target hidden below the fold or under the tab bar shows.
+      const scroller = scrollers.current.get(sessionId);
+      if (!scrolled && scroller && hits.some(Boolean)) {
+        scrolled = true;
+        const viewport = await measureScrollViewport(scroller.current);
+        const tabBar = await locate(
+          targets.current.get('tab.home'),
+          origin,
+          size,
+        );
+        if (cancelled) return;
+        const top = viewport ? viewport.y - origin.y : 0;
+        const bottom = Math.min(
+          viewport ? viewport.y - origin.y + viewport.height : size.height,
+          tabBar?.visible ? tabBar.rect.y : size.height,
+        );
+        for (const hit of hits) {
+          if (!hit || isWithinBand(hit.rect, top, bottom)) continue;
+          if (
+            await scrollNodeIntoView(
+              scroller.current,
+              hit.entry.ref.current,
+              SCROLL_MARGIN,
+            )
+          ) {
+            if (cancelled) return;
+            // Keep the dim but drop stale holes and the card while the page moves under them.
+            setView((v) => (v ? { ...v, holes: [], scrolling: true } : v));
+            retry(SCROLL_SETTLE_MS);
+            return;
+          }
+        }
+        if (cancelled) return;
+      }
+
+      const holes = hits.flatMap((h) =>
+        h?.visible
+          ? [toHole(h.rect, h.entry.padding, h.entry.radius, size)]
+          : [],
+      );
+      const settled = hits.every((h) => h !== null);
       attempts += 1;
 
       // The "your turn" step always shows: with its hole, or as a centered card.
@@ -181,7 +268,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
-      timer = setTimeout(run, MEASURE_RETRY_MS);
+      retry(MEASURE_RETRY_MS);
     };
 
     void run();
@@ -204,8 +291,8 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   }, [isVisible, finish]);
 
   const value = useMemo(
-    () => ({ registerTarget, touched, start, stop }),
-    [registerTarget, touched, start, stop],
+    () => ({ registerTarget, touched, start, stop, registerScroller }),
+    [registerTarget, touched, start, stop, registerScroller],
   );
 
   const steps = session ? stepsOf(session.id) : null;
@@ -214,14 +301,24 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   return (
     <GuideContext.Provider value={value}>
       {children}
-      {session && steps && view && shown ? (
+      {/* Reference frame: holes are measured relative to this view, which is exactly where the overlay draws. */}
+      <View
+        ref={originRef}
+        collapsable={false}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+        onLayout={onFrameLayout}
+      />
+      {session && steps && view && shown && frame ? (
         <GuideOverlay
+          frame={frame}
           title={t(`${shown.key}.title`)}
           body={t(`${shown.key}.body`)}
           mascot={GUIDES[session.id].mascot ?? 'onboarding'}
           index={view.index}
           total={steps.length}
           holes={view.holes}
+          hideCard={Boolean(view.scrolling)}
           isEnd={shown.end}
           onNext={next}
           onFinish={finish}

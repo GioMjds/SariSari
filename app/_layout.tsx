@@ -76,9 +76,9 @@ export default function RootLayout() {
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
             <SafeAreaProvider>
-              <OwnerPinGuardProvider isReady={dbReady}>
-                <AppLockGate isReady={dbReady}>
-                  <GuideProvider>
+              <GuideProvider>
+                <OwnerPinGuardProvider isReady={dbReady}>
+                  <AppLockGate isReady={dbReady}>
                     <View style={FILL_PAGE}>
                       <Stack
                         screenOptions={{
@@ -89,11 +89,11 @@ export default function RootLayout() {
                       <PortalHost />
                       {uiReady ? <BackupBanner /> : null}
                     </View>
-                  </GuideProvider>
-                  <Toast />
-                  <GlobalModal />
-                </AppLockGate>
-              </OwnerPinGuardProvider>
+                    <Toast />
+                    <GlobalModal />
+                  </AppLockGate>
+                </OwnerPinGuardProvider>
+              </GuideProvider>
             </SafeAreaProvider>
           </QueryClientProvider>
         </KeyboardProvider>

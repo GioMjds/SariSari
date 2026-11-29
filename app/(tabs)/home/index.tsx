@@ -17,7 +17,7 @@ import { RefreshableScrollView } from '@/components/ui';
 import { useHomeDashboardData } from '@/hooks/useHomeDashboardData';
 import { Prof, useChangeLog, withProf } from '@/utils/perf';
 import { Href, useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 const routes = {
@@ -39,7 +39,8 @@ const WIDE_MIN_WIDTH = 768;
 const CONTENT_MAX_WIDTH = 1200;
 
 function HomeScreen() {
-  useScreenGuide('home');
+  const scrollRef = useRef(null);
+  useScreenGuide('home', { scrollRef });
   const router = useRouter();
   const tabBarBottomOffset = useTabBarBottomOffset();
   const wide = useWindowDimensions().width >= WIDE_MIN_WIDTH;
@@ -93,6 +94,7 @@ function HomeScreen() {
 
   return (
     <RefreshableScrollView
+      ref={scrollRef}
       className="flex-1 bg-paper-200"
       contentContainerStyle={contentContainerStyle}
       isRefreshing={refreshing}

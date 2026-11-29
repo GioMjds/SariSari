@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { clearActiveGuide, setActiveGuide } from './activeGuide';
 import { useGuide } from './GuideProvider';
 import type { GuideId } from './registry';
+import type { ScrollRef } from './scroll';
 import { hasSeenGuide } from './storage';
 
 /** Gives the screen's transition and first layout time to settle before spotlighting. */
@@ -11,6 +12,8 @@ const AUTO_START_DELAY_MS = 400;
 type Options = {
   /** Start automatically on first visit. Default: true. */
   autoStart?: boolean;
+  /** The screen's ScrollView or FlatList ref, so a step can scroll a hidden target into view. */
+  scrollRef?: ScrollRef;
 };
 
 /**
@@ -21,9 +24,9 @@ type Options = {
  */
 export function useScreenGuide(
   guideId: GuideId,
-  { autoStart = true }: Options = {},
+  { autoStart = true, scrollRef }: Options = {},
 ) {
-  const { start, stop } = useGuide();
+  const { start, stop, registerScroller } = useGuide();
 
   useFocusEffect(
     useCallback(() => {
@@ -31,6 +34,9 @@ export function useScreenGuide(
       let timer: ReturnType<typeof setTimeout> | undefined;
 
       setActiveGuide(guideId);
+      const unregisterScroller = scrollRef
+        ? registerScroller(guideId, scrollRef)
+        : undefined;
 
       if (autoStart) {
         void hasSeenGuide(guideId).then((seen) => {
@@ -45,9 +51,10 @@ export function useScreenGuide(
         cancelled = true;
         if (timer) clearTimeout(timer);
         clearActiveGuide(guideId);
+        unregisterScroller?.();
         // Leaving the screen mid-guide closes it WITHOUT marking it seen.
         stop(guideId);
       };
-    }, [guideId, autoStart, start, stop]),
+    }, [guideId, autoStart, scrollRef, start, stop, registerScroller]),
   );
 }

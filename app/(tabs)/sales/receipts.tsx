@@ -44,8 +44,8 @@ import {
 
 function Receipts() {
   const router = useRouter();
-  useScreenGuide('receipts');
   const flatListRef = useRef<FlatList<ReceiptRow>>(null);
+  useScreenGuide('receipts', { scrollRef: flatListRef });
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [filterModalVisible, setFilterModalVisible] = useState<boolean>(false);
@@ -211,7 +211,11 @@ function Receipts() {
   const renderRow = useCallback(
     ({ item }: { item: ReceiptRow }) =>
       item.kind === 'day' ? (
-        <ReceiptDayHeader label={item.label} cash={item.cash} utang={item.utang} />
+        <ReceiptDayHeader
+          label={item.label}
+          cash={item.cash}
+          utang={item.utang}
+        />
       ) : item.key === firstSaleKey ? (
         <GuideTarget id="receipts.row">
           <SaleRow sale={item.sale} onPress={handleSalePress} />

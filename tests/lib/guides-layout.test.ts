@@ -3,6 +3,8 @@ import {
   computeCutout,
   computeTooltipPlacement,
   isOnScreen,
+  isWithinBand,
+  overlapsAny,
   placeInGap,
   toHole,
   unionRect,
@@ -123,5 +125,24 @@ describe('placeInGap', () => {
     const cardTop = placeInGap([top, bottom], 800, cardHeight);
     expect(cardTop).toBeGreaterThanOrEqual(top.y + top.height);
     expect(cardTop + cardHeight).toBeLessThanOrEqual(bottom.y);
+  });
+});
+
+describe('overlapsAny', () => {
+  const holes = [{ x: 0, y: 700, width: 400, height: 60 }];
+  it('detects a card covering a hole', () => {
+    expect(overlapsAny(650, 100, holes)).toBe(true);
+  });
+  it('allows a card that only touches the hole edge', () => {
+    expect(overlapsAny(540, 160, holes)).toBe(false);
+  });
+});
+
+describe('isWithinBand', () => {
+  it('needs the whole rect inside the band', () => {
+    const rect = { x: 0, y: 600, width: 100, height: 80 };
+    expect(isWithinBand(rect, 100, 700)).toBe(true);
+    expect(isWithinBand(rect, 100, 650)).toBe(false);
+    expect(isWithinBand(rect, 620, 900)).toBe(false);
   });
 });
