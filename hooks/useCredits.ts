@@ -230,7 +230,6 @@ export function useDeleteCredit() {
 export function useInsertPayment() {
   const { t } = useTranslation('utang');
   const queryClient = useQueryClient();
-  const router = useRouter();
   const { addToast } = useToastStore();
   return useMutation({
     mutationFn: (data: NewPayment) => insertPayment(data),
@@ -255,12 +254,7 @@ export function useInsertPayment() {
       queryClient.invalidateQueries({
         queryKey: ['collection-queue'],
       });
-      addToast({
-        message: t('addPaymentToastSuccess'),
-        variant: 'success',
-        duration: 5000,
-      });
-      router.back();
+      // The Add Payment screen shows its own success state, so no toast or navigation here.
     },
     onError: () => {
       addToast({

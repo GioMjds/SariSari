@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { router, useLocalSearchParams } from 'expo-router';
@@ -48,6 +49,16 @@ export interface AllocationRow {
   fullyCovered: boolean;
   /** Partially covered (0 < remainingAfter < owedBefore). */
   partiallyCovered: boolean;
+}
+
+/** What the success screen shows, frozen at save time before the queries refetch. */
+export interface RecordedPayment {
+  recorded: number;
+  remaining: number;
+  change: number;
+  cleared: boolean;
+  method: PaymentFormData['paymentMethod'];
+  recordedAt: number;
 }
 
 /**
@@ -130,6 +141,7 @@ export function useAddPaymentForm() {
   const insertPayment = useInsertPayment();
   // Blocks a second tap before `isPending` re-renders, so one payment is never saved twice.
   const submittingRef = useRef(false);
+  const [recorded, setRecorded] = useState<RecordedPayment | null>(null);
 
   // ─── Preset handlers ───────────────────────────────────────────
 
@@ -269,8 +281,25 @@ export function useAddPaymentForm() {
       date: getCurrentLocalTimestamp(),
     };
 
+    const remaining = Math.max(0, outstandingBalance - payload.amount);
+    const snapshot: RecordedPayment = {
+      recorded: payload.amount,
+      remaining,
+      change: capPayment(parsePesosInput(data.amount), owed).change,
+      // Quick Settle clears one item, so only a zero total balance counts as cleared.
+      cleared: remaining === 0,
+      method: data.paymentMethod,
+      recordedAt: Date.now(),
+    };
+
     submittingRef.current = true;
     insertPayment.mutate(payload, {
+      onSuccess: () => {
+        Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success,
+        ).catch(() => {});
+        setRecorded(snapshot);
+      },
       onError: () => {
         submittingRef.current = false;
       },
@@ -316,6 +345,7 @@ export function useAddPaymentForm() {
     customerLoading,
     creditsLoading,
     insertPayment,
+    recorded,
 
     // Handlers
     submit,

@@ -16,6 +16,7 @@ import {
   AddPaymentHeader,
   AddPaymentSkeleton,
   AddPaymentLoadError,
+  PaymentSuccessState,
   PaymentAmountCard,
   AllocationReceipt,
   PaymentMethodSelector,
@@ -40,6 +41,19 @@ function AddPaymentTransaction() {
       onBack={form.router.back}
     />
   );
+
+  if (form.recorded && form.customer) {
+    return (
+      <SafeAreaView className="flex-1 bg-paper-200" edges={['top']}>
+        <PaymentSuccessState
+          payment={form.recorded}
+          customerName={form.customer.name}
+          bottomInset={insets.bottom}
+          onBack={form.router.back}
+        />
+      </SafeAreaView>
+    );
+  }
 
   if (!form.customer) {
     return (

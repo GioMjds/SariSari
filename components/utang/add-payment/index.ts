@@ -8,9 +8,11 @@ export {
   PaymentSubmitBar,
   PAYMENT_SUBMIT_BAR_HEIGHT,
 } from './PaymentSubmitBar';
+export { PaymentSuccessState } from './PaymentSuccessState';
 export { useAddPaymentForm, QUICK_PAY_PRESETS } from './useAddPaymentForm';
 export type {
   PaymentFormData,
+  RecordedPayment,
   QuickPayPreset,
   AllocationRow,
   PaymentAllocation,
