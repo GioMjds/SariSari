@@ -19,5 +19,6 @@ export * from './auth';
 export * from './deliveries';
 export * from './supplierEmpties';
 export * from './supplierPayables';
+export * from './storePermits';
 
 export * from './digitalServices';

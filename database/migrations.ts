@@ -1307,4 +1307,26 @@ export async function runMigrations() {
     });
     console.log('Database migrated to v30.');
   }
+
+  if (currentVersion < 31) {
+    console.log('Running migration to v31 (Store permits)...');
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS store_permits (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          permit_number TEXT,
+          expires_on TEXT,
+          remind_days_before INTEGER NOT NULL DEFAULT 30
+            CHECK(remind_days_before >= 0),
+          photo_path TEXT,
+          archived_at TEXT,
+          created_at TEXT NOT NULL
+        );
+      `);
+
+      await db.execAsync('PRAGMA user_version = 31;');
+    });
+    console.log('Database migrated to v31.');
+  }
 }

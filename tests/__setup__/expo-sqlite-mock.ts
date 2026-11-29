@@ -77,6 +77,7 @@ export const resetMockDb = () => {
     'auth_settings',
     'stocktake_counts',
     'stocktake_sessions',
+    'store_permits',
   ];
   for (const table of tables) {
     try {
