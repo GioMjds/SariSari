@@ -197,6 +197,16 @@ export function MoreHomeScreen() {
               accessibilityHint={t('common:moreHomePermitsHint')}
             />
             <MoreDestinationRow
+              icon="file-pdf-o"
+              title={t('common:moreHomeSalesExportLabel')}
+              supportingText={t('common:moreHomeSalesExportSub')}
+              onPress={() => navigate(MORE_ROUTES.salesExport)}
+              accessibilityLabel={`${t('common:moreHomeSalesExportLabel')}. ${t(
+                'common:moreHomeSalesExportSub',
+              )}`}
+              accessibilityHint={t('common:moreHomeSalesExportHint')}
+            />
+            <MoreDestinationRow
               icon="cog"
               title={t('common:moreHomeSettingsLabel')}
               supportingText={t('common:moreHomeSettingsSub')}

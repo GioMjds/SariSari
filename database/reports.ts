@@ -12,6 +12,7 @@ import {
   StockItem,
   TopSellingProduct,
 } from '@/types/reports.types';
+import type { MonthlySales } from '@/lib/salesExport';
 import { endOfDay, format, startOfDay } from 'date-fns';
 import { db } from '../configs/sqlite';
 import { formatCurrency } from '@/utils';
@@ -191,6 +192,25 @@ export const getSalesOverTime = async (
 
   return results;
 };
+
+/** Cash sales per local calendar month; utang is not a sale, so credit checkouts are left out. */
+export const getMonthlySales = async (
+  from: Date,
+  to: Date,
+): Promise<MonthlySales[]> =>
+  db.getAllAsync<MonthlySales>(
+    `SELECT
+       strftime('%Y-%m', timestamp, 'localtime') as month,
+       COALESCE(SUM(total), 0) as total,
+       COUNT(*) as count
+     FROM sales
+     WHERE timestamp BETWEEN ? AND ?
+       AND cancelled_at IS NULL
+       AND payment_type = 'cash'
+     GROUP BY month
+     ORDER BY month ASC`,
+    [formatDateForSQL(from), formatDateForSQL(to)],
+  );
 
 export const getTopSellingProducts = async (
   dateRange: DateRange,

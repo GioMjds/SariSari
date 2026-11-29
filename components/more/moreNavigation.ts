@@ -11,6 +11,7 @@ export const MORE_ROUTES = {
   eServices: '/settings/e-services-ledger',
   backup: '/settings/backup',
   permits: '/settings/permits',
+  salesExport: '/settings/sales-export',
   settings: '/settings/settings',
 } as const satisfies Record<string, Href>;
 
@@ -23,6 +24,7 @@ export type MoreDestination =
   | typeof MORE_ROUTES.eServices
   | typeof MORE_ROUTES.backup
   | typeof MORE_ROUTES.permits
+  | typeof MORE_ROUTES.salesExport
   | typeof MORE_ROUTES.settings;
 
 export function goBackToMore(): void {
