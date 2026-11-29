@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
+import { Keyboard } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { router, useLocalSearchParams } from 'expo-router';
@@ -298,6 +299,8 @@ export function useAddPaymentForm() {
         Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Success,
         ).catch(() => {});
+        // Android keeps the IME up when the focused input unmounts, hiding the Back button.
+        Keyboard.dismiss();
         setRecorded(snapshot);
       },
       onError: () => {
