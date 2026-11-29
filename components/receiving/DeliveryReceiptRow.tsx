@@ -94,7 +94,7 @@ export const DeliveryReceiptRow = memo(function DeliveryReceiptRow({
     ? 'bg-paper-50 border-dashed border-ink-300'
     : isVoided
       ? 'bg-paper-100 border-ink-100'
-      : 'bg-paper-50 border-ink-100 shadow-paper';
+      : 'bg-paper-50 border-ink-100';
 
   return (
     <Pressable

@@ -1,6 +1,6 @@
 import { withProf } from '@/utils/perf';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import {
@@ -22,27 +22,32 @@ import {
 } from '@/components/receiving/DeliveryReceiptRow';
 import { ICON } from '@/components/receiving/iconColors';
 import {
+  LoadErrorState,
+  RefreshFailedBanner,
+} from '@/components/receiving/ListStates';
+import {
   buildSections,
   filterReceipts,
   partitionByStatus,
   summarizeMonth,
   type ReceiptListItem,
 } from '@/components/receiving/receiptList';
+import { COLUMN, ScreenHeader } from '@/components/receiving/ScreenHeader';
+import { SegmentedTabs } from '@/components/receiving/SegmentedTabs';
 import { useDeliveryReceipts } from '@/hooks/useDeliveryReceipts';
 import type { DeliveryReceiptStatus } from '@/types/deliveries.types';
 
-const TABS: {
+type Tabs = {
   status: DeliveryReceiptStatus;
   labelKey: string;
   emptyKey: string;
-}[] = [
+};
+
+const TABS = [
   { status: 'draft', labelKey: 'tabDrafts', emptyKey: 'emptyDrafts' },
   { status: 'committed', labelKey: 'tabCommitted', emptyKey: 'emptyCommitted' },
   { status: 'voided', labelKey: 'tabVoided', emptyKey: 'emptyVoided' },
-];
-
-// Keeps rows readable on tablets instead of stretching edge to edge.
-const COLUMN: ViewStyle = { width: '100%', maxWidth: 640, alignSelf: 'center' };
+] satisfies Tabs[];
 
 const tap = () => {
   Haptics.selectionAsync().catch(() => {});
@@ -79,6 +84,13 @@ function DeliveryReceiptsScreen() {
       ) as Record<DeliveryReceiptStatus, number>,
     [groups, query],
   );
+  const tabItems = TABS.map((tab) => ({
+    key: tab.status,
+    label: t(tab.labelKey),
+    count: counts[tab.status],
+    nudge: tab.status === 'draft',
+    accessibilityLabel: `${t(tab.labelKey)}, ${t('deliveryCount', { count: counts[tab.status] })}`,
+  }));
 
   // Open on unfinished drafts when any exist, otherwise on received history.
   const activeStatus =
@@ -113,6 +125,10 @@ function DeliveryReceiptsScreen() {
     }
   }, [refetch]);
 
+  const retry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
+
   const renderItem = useCallback(
     ({ item }: { item: ReceiptListItem }) =>
       item.type === 'header' ? (
@@ -137,7 +153,7 @@ function DeliveryReceiptsScreen() {
           </StyledText>
           <StyledText
             variant="medium"
-            className="text-xs text-ink-500"
+            className="text-xs text-ink-600"
             style={{ fontVariant: ['tabular-nums'] }}
           >
             {t('deliveryCount', { count: item.count })}
@@ -149,122 +165,13 @@ function DeliveryReceiptsScreen() {
     [openReceipt, t, i18n.language],
   );
 
+  // Month summary scrolls away; during a search the results take its place.
   const listHeader = (
     <View>
-      {isError ? (
-        <View
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={{ minHeight: 48 }}
-          className="flex-row items-center gap-2 bg-semantic-danger-50 border border-semantic-danger-100 rounded-xl pl-3 pr-1 mb-3"
-        >
-          <FontAwesome
-            name="exclamation-circle"
-            size={13}
-            color={ICON.danger}
-          />
-          <StyledText
-            variant="medium"
-            className="flex-1 text-xs text-semantic-danger"
-          >
-            {t('refreshFailed')}
-          </StyledText>
-          <Pressable
-            onPress={() => {
-              void refetch();
-            }}
-            accessibilityRole="button"
-            style={{ minHeight: 44 }}
-            className="px-3 items-center justify-center rounded-lg active:bg-semantic-danger-100"
-          >
-            <StyledText
-              variant="semibold"
-              className="text-xs text-semantic-danger"
-            >
-              {t('retry')}
-            </StyledText>
-          </Pressable>
-        </View>
-      ) : null}
-
-      <DeliveryMonthCard summary={month} onOpenShortages={openShortages} />
-
-      <View
-        accessibilityRole="tablist"
-        className="flex-row bg-paper-100 rounded-xl p-1 mb-3 border border-ink-100"
-      >
-        {TABS.map((tab) => {
-          const isActive = tab.status === activeStatus;
-          const count = counts[tab.status];
-          const nudge = tab.status === 'draft' && count > 0 && !isActive;
-          return (
-            <Pressable
-              key={tab.status}
-              onPress={() => {
-                tap();
-                setPickedStatus(tab.status);
-              }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              accessibilityLabel={`${t(tab.labelKey)}, ${t('deliveryCount', { count })}`}
-              style={{ minHeight: 48 }}
-              className={`flex-1 flex-row items-center justify-center gap-1.5 px-1 rounded-lg ${
-                isActive ? 'bg-ink-900' : 'active:bg-paper-200'
-              }`}
-            >
-              <StyledText
-                variant={isActive ? 'extrabold' : 'semibold'}
-                maxFontSizeMultiplier={1.3}
-                numberOfLines={1}
-                className={`text-sm flex-shrink ${
-                  isActive ? 'text-paper-50' : 'text-ink-700'
-                }`}
-              >
-                {t(tab.labelKey)}
-              </StyledText>
-              <View
-                className={`min-w-[20px] px-1.5 py-px rounded-full items-center ${
-                  isActive
-                    ? 'bg-paper-50'
-                    : nudge
-                      ? 'bg-persimmon-600'
-                      : 'bg-paper-300'
-                }`}
-              >
-                <StyledText
-                  variant="extrabold"
-                  maxFontSizeMultiplier={1.3}
-                  className={`text-[11px] ${
-                    isActive
-                      ? 'text-ink-900'
-                      : nudge
-                        ? 'text-paper-50'
-                        : 'text-ink-700'
-                  }`}
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {count}
-                </StyledText>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {tabReceipts.length > 0 || query ? (
-        <View className="mb-3">
-          <SearchBar
-            compact
-            value={query}
-            onChange={setQuery}
-            placeholder={t('searchPlaceholder')}
-            accessibilityLabel={t('searchLabel')}
-            clearAccessibilityLabel={t('clearSearch')}
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-        </View>
-      ) : null}
+      {isError ? <RefreshFailedBanner onRetry={retry} /> : null}
+      {query ? null : (
+        <DeliveryMonthCard summary={month} onOpenShortages={openShortages} />
+      )}
     </View>
   );
 
@@ -303,6 +210,10 @@ function DeliveryReceiptsScreen() {
     </View>
   );
 
+  // A failed refetch keeps the last list; only a first load with no data gets the error screen.
+  const failedFirstLoad = isError && !data;
+  const ready = !isLoading && !failedFirstLoad;
+
   const renderBody = () => {
     if (isLoading) {
       return (
@@ -319,33 +230,7 @@ function DeliveryReceiptsScreen() {
         </View>
       );
     }
-    // A failed refetch keeps the last list; only a first load with no data gets this screen.
-    if (isError && !data) {
-      return (
-        <View className="flex-1 items-center justify-center px-8">
-          <SariMascot state="error" size={120} />
-          <StyledText
-            variant="semibold"
-            className="text-ink-800 text-sm text-center mt-3"
-            accessibilityRole="alert"
-          >
-            {t('errorLoad')}
-          </StyledText>
-          <Pressable
-            onPress={() => {
-              void refetch();
-            }}
-            accessibilityRole="button"
-            style={{ minHeight: 48 }}
-            className="mt-4 px-6 rounded-xl bg-ink-900 items-center justify-center active:opacity-80"
-          >
-            <StyledText variant="semibold" className="text-sm text-paper-50">
-              {t('retry')}
-            </StyledText>
-          </Pressable>
-        </View>
-      );
-    }
+    if (failedFirstLoad) return <LoadErrorState onRetry={retry} />;
     return (
       <RefreshableFlatList<ReceiptListItem>
         data={items}
@@ -369,36 +254,32 @@ function DeliveryReceiptsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      {/* Header */}
-      <View className="px-4 pt-3 pb-2 bg-background z-10" style={COLUMN}>
-        <View className="bg-paper-50 rounded-2xl shadow-paper border border-ink-100 px-4 py-3 flex-row items-center justify-between">
-          <Pressable
-            onPress={() => {
-              tap();
-              router.back();
-            }}
-            hitSlop={{ top: 16, bottom: 16, left: 20, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel={t('goBack')}
-            className="press-scale w-10 h-10 items-center justify-center rounded-full bg-paper-100 border border-ink-100 active:opacity-70"
-          >
-            <FontAwesome name="arrow-left" size={16} color={ICON.ink900} />
-          </Pressable>
+      <ScreenHeader title={t('listTitle')} />
 
-          <View className="flex-1 px-3 items-center">
-            <StyledText
-              variant="extrabold"
-              accessibilityRole="header"
-              numberOfLines={1}
-              className="text-ink-900 text-h2 font-stack-sans-bold"
-            >
-              {t('listTitle')}
-            </StyledText>
-          </View>
-
-          <View className="w-10 h-10" />
+      {/* Tabs and search stay pinned so switching never needs a scroll back up. */}
+      {ready ? (
+        <View className="px-4 pb-2" style={COLUMN}>
+          <SegmentedTabs
+            items={tabItems}
+            value={activeStatus}
+            onChange={setPickedStatus}
+          />
+          {tabReceipts.length > 0 || query ? (
+            <View className="mt-2">
+              <SearchBar
+                compact
+                value={query}
+                onChange={setQuery}
+                placeholder={t('searchPlaceholder')}
+                accessibilityLabel={t('searchLabel')}
+                clearAccessibilityLabel={t('clearSearch')}
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+            </View>
+          ) : null}
         </View>
-      </View>
+      ) : null}
 
       <View className="flex-1">{renderBody()}</View>
 
