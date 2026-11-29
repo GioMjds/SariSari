@@ -80,11 +80,11 @@ export function LedgerTabContent({
     budget -= month.entries.length;
   }
 
-  const filters: { key: LedgerFilter; label: string }[] = [
+  const filters = [
     { key: 'all', label: t('detailFilterAll') },
     { key: 'credit', label: t('detailFilterCredits') },
     { key: 'payment', label: t('detailFilterPayments') },
-  ];
+  ] satisfies { key: LedgerFilter; label: string }[];
 
   return (
     <View>
@@ -279,11 +279,10 @@ const LedgerRow = memo(function LedgerRow({
             onPress={() => onViewProof(payment.id)}
             accessibilityRole="button"
             accessibilityLabel={t('detailProofOpen')}
-            hitSlop={8}
-            className="press-scale self-start flex-row items-center mt-1 min-h-[28px]"
+            className="press-scale self-start flex-row items-center mt-2 min-h-[44px] px-3 rounded-full bg-sage-50 border border-sage-200"
           >
-            <FontAwesome name="paperclip" size={12} color="#4F7A24" />
-            <StyledText variant="extrabold" className="text-xs text-sage-700 ml-1">
+            <FontAwesome name="paperclip" size={16} color="#4F7A24" />
+            <StyledText variant="extrabold" className="text-sm text-sage-700 ml-2">
               {t('detailProofCount', { count: payment.proof_count })}
             </StyledText>
           </Pressable>
