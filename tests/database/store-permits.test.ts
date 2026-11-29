@@ -1,6 +1,7 @@
 import {
   archivePermit,
   createPermit,
+  groupPermits,
   initCashMovementsView,
   initCashTables,
   initCorrectionsTable,
@@ -21,6 +22,28 @@ import { resetMockDb } from '../__setup__/expo-sqlite-mock';
 
 let mockUuid = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: () => `permit-${++mockUuid}` }));
+
+describe('groupPermits', () => {
+  it('puts expired before expiring, then ok, then no expiry', () => {
+    const p = (id: string, expiresOn: string | null) => ({
+      id,
+      name: id,
+      permitNumber: null,
+      expiresOn,
+      remindDaysBefore: 30,
+      photoPath: null,
+      createdAt: '2026-11-29 08:00:00',
+    });
+    const g = groupPermits(
+      [p('soon', '2026-12-10'), p('past', '2026-11-01'), p('later', '2027-06-01'), p('none', null)],
+      '2026-11-29',
+    );
+    expect(g.attention.map((x) => x.id)).toEqual(['past', 'soon']);
+    expect(g.ok.map((x) => x.id)).toEqual(['later']);
+    expect(g.noExpiry.map((x) => x.id)).toEqual(['none']);
+    expect(g.expiredCount).toBe(1);
+  });
+});
 
 describe('permitStatus', () => {
   const today = '2026-11-29';

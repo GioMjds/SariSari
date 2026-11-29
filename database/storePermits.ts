@@ -34,6 +34,38 @@ export const permitStatus = (
   return days <= remindDaysBefore ? 'expiring' : 'ok';
 };
 
+export interface PermitGroups {
+  /** Expired first, then expiring, each keeping the incoming soonest-first order. */
+  attention: StorePermit[];
+  ok: StorePermit[];
+  noExpiry: StorePermit[];
+  expiredCount: number;
+}
+
+/** Splits a soonest-first permit list into the sections the Permits screen shows. */
+export function groupPermits(
+  permits: StorePermit[],
+  today: string,
+): PermitGroups {
+  const expired: StorePermit[] = [];
+  const expiring: StorePermit[] = [];
+  const ok: StorePermit[] = [];
+  const noExpiry: StorePermit[] = [];
+  for (const p of permits) {
+    const s = permitStatus(p.expiresOn, p.remindDaysBefore, today);
+    if (s === 'expired') expired.push(p);
+    else if (s === 'expiring') expiring.push(p);
+    else if (s === 'ok') ok.push(p);
+    else noExpiry.push(p);
+  }
+  return {
+    attention: [...expired, ...expiring],
+    ok,
+    noExpiry,
+    expiredCount: expired.length,
+  };
+}
+
 const clean = (input: StorePermitInput) => {
   const name = input.name.trim();
   if (!name) throw new Error('Permit name is required');
