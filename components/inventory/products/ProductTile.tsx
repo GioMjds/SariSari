@@ -46,7 +46,7 @@ function ProductTileImpl({
       onLongPress={handleLongPress}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${price} pesos per ${retailUnit}, ${getStockLabel(quantity)}`}
-      className="w-[48.5%] mb-3 rounded-2xl bg-paper-50 border border-ink-100 overflow-hidden"
+      className="grow rounded-2xl bg-paper-50 border border-ink-100 overflow-hidden"
       style={PRESS_CARD}
     >
       <ProductThumb

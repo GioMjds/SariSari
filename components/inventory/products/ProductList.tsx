@@ -1,10 +1,10 @@
 import { memo, useCallback, useMemo } from 'react';
-import { FlatList, ListRenderItemInfo, Platform } from 'react-native';
+import { FlatList, ListRenderItemInfo, Platform, View } from 'react-native';
 import { GuideTarget } from '@/components/guides';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
 import { ListFooterStatus } from '@/components/ui/ListFooterStatus';
 import { useUserScrollEndReached } from '@/hooks/useUserScrollEndReached';
-import { GRID_COLUMN_STYLE } from '@/components/ui/ViewModeToggle';
+import { GRID_COLUMN_STYLE, GRID_SLOT_CLASS } from '@/components/ui/ViewModeToggle';
 import type { ViewMode } from '@/stores/useViewModeStore';
 import { ProductRow } from './ProductRow';
 import { ProductsSkeleton } from './ProductsSkeleton';
@@ -48,16 +48,17 @@ export const ProductsList = memo(function ProductsList({
           onActionPress={onActionPress}
         />
       );
-      return index === 0 ? (
-        <GuideTarget
-          id="inventory.products.card"
-          {...(isGrid ? { className: 'flex-1' } : {})}
-        >
-          {row}
-        </GuideTarget>
-      ) : (
-        row
-      );
+      if (index === 0) {
+        return (
+          <GuideTarget
+            id="inventory.products.card"
+            {...(isGrid ? { className: GRID_SLOT_CLASS } : {})}
+          >
+            {row}
+          </GuideTarget>
+        );
+      }
+      return isGrid ? <View className={GRID_SLOT_CLASS}>{row}</View> : row;
     },
     [isGrid, onPress, onLongPress, onActionPress],
   );

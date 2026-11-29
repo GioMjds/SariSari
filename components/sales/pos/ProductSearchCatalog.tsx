@@ -16,6 +16,7 @@ import {
 } from '@/stores';
 import {
   GRID_COLUMN_STYLE,
+  GRID_SLOT_CLASS,
   ViewModeToggle,
 } from '@/components/ui/ViewModeToggle';
 import { ListFooterStatus } from '@/components/ui/ListFooterStatus';
@@ -114,13 +115,18 @@ export function ProductSearchCatalog({
           {...(onToggleUnit ? { onToggleUnit } : {})}
         />
       );
-      return index === 0 ? (
-        <GuideTarget
-          id="pos.add"
-          {...(viewMode === 'grid' ? { className: 'flex-1' } : {})}
-        >
-          {row}
-        </GuideTarget>
+      if (index === 0) {
+        return (
+          <GuideTarget
+            id="pos.add"
+            {...(viewMode === 'grid' ? { className: GRID_SLOT_CLASS } : {})}
+          >
+            {row}
+          </GuideTarget>
+        );
+      }
+      return viewMode === 'grid' ? (
+        <View className={GRID_SLOT_CLASS}>{row}</View>
       ) : (
         row
       );
