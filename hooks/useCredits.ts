@@ -11,6 +11,7 @@ import {
   getCreditTransactionsByCustomer,
   getCustomer,
   getCustomerWithDetails,
+  getPaymentProofs,
   getPaymentsByCustomer,
   insertCustomer,
   insertPayment,
@@ -40,6 +41,7 @@ import type {
   NewCustomer,
   NewPayment,
   Payment,
+  PaymentProof,
   CustomerTimelineItem,
   CustomerInsights,
   CustomerCreditSummary,
@@ -224,6 +226,15 @@ export function useDeleteCredit() {
         queryKey: ['collection-queue'],
       });
     },
+  });
+}
+
+export function usePaymentProofs(paymentId?: number, opts = {}) {
+  return useQuery<PaymentProof[]>({
+    queryKey: ['payment-proofs', paymentId],
+    queryFn: () => getPaymentProofs(paymentId as number),
+    enabled: !!paymentId,
+    ...opts,
   });
 }
 

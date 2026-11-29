@@ -14,7 +14,9 @@ import { parseStoredTimestamp } from '@/utils/timezone';
 import { StyledText } from '@/components/elements';
 import { SEARCH_MIN_ITEMS, TabContentSearch } from './TabContentSearch';
 import { LedgerEmptyState } from './LedgerEmptyState';
+import { channelLabel } from '@/lib/payment-channels';
 import { methodLabel } from './labels';
+import { PaymentProofModal } from './PaymentProofModal';
 
 type LedgerFilter = 'all' | 'credit' | 'payment';
 
@@ -37,6 +39,7 @@ export function LedgerTabContent({
   const { t } = useTranslation('utang');
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [proofPaymentId, setProofPaymentId] = useState<number | null>(null);
 
   const paymentById = useMemo(
     () => new Map(payments.map((p) => [p.id, p])),
@@ -174,12 +177,18 @@ export function LedgerTabContent({
                       : undefined
                   }
                   first={i === 0}
+                  onViewProof={setProofPaymentId}
                 />
               ))}
             </View>
           </View>
         ))
       )}
+
+      <PaymentProofModal
+        paymentId={proofPaymentId}
+        onClose={() => setProofPaymentId(null)}
+      />
 
       {shownTotal > limit && (
         <Pressable
@@ -202,10 +211,12 @@ const LedgerRow = memo(function LedgerRow({
   entry,
   payment,
   first,
+  onViewProof,
 }: {
   entry: CreditHistory;
   payment: Payment | undefined;
   first: boolean;
+  onViewProof: (paymentId: number) => void;
 }) {
   const { t } = useTranslation('utang');
   const isCredit = entry.type === 'credit';
@@ -220,6 +231,7 @@ const LedgerRow = memo(function LedgerRow({
   const meta = [
     date && isValid(date) ? format(date, 'MMM d · h:mm a') : t('detailUnknownDate'),
     payment ? methodLabel(t, payment.payment_method) : null,
+    payment?.channel ? channelLabel(payment.channel) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -262,6 +274,20 @@ const LedgerRow = memo(function LedgerRow({
         >
           {meta}
         </StyledText>
+        {payment && payment.proof_count ? (
+          <Pressable
+            onPress={() => onViewProof(payment.id)}
+            accessibilityRole="button"
+            accessibilityLabel={t('detailProofOpen')}
+            hitSlop={8}
+            className="press-scale self-start flex-row items-center mt-1 min-h-[28px]"
+          >
+            <FontAwesome name="paperclip" size={12} color="#4F7A24" />
+            <StyledText variant="extrabold" className="text-xs text-sage-700 ml-1">
+              {t('detailProofCount', { count: payment.proof_count })}
+            </StyledText>
+          </Pressable>
+        ) : null}
       </View>
       <View className="items-end">
         <StyledText

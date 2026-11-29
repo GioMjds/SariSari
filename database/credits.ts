@@ -18,8 +18,12 @@ import {
   NewCustomer,
   NewPayment,
   Payment,
+  PaymentProof,
 } from '@/types/credits.types';
+import { MAX_PAYMENT_PROOFS } from '@/lib/payment-channels';
+import { removeReceiptFile, saveStagedReceipt } from '@/lib/receipt-storage';
 import { getCurrentLocalTimestamp } from '@/utils/timezone';
+import * as Crypto from 'expo-crypto';
 import { db } from '../configs/sqlite';
 
 // Initialize all credits-related tables
@@ -68,7 +72,17 @@ export const initCreditsTable = async () => {
 			payment_method TEXT,
 			date TEXT DEFAULT CURRENT_TIMESTAMP,
 			notes TEXT,
-			created_at TEXT DEFAULT CURRENT_TIMESTAMP
+			created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+			channel TEXT
+		);
+
+		CREATE TABLE IF NOT EXISTS payment_proofs (
+			id TEXT PRIMARY KEY,
+			payment_id INTEGER NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+			relative_path TEXT NOT NULL,
+			slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 4),
+			created_at INTEGER NOT NULL,
+			UNIQUE(payment_id, slot)
 		);
 
 		CREATE TABLE IF NOT EXISTS payment_allocations (
@@ -300,7 +314,9 @@ export const getCustomerWithDetails = async (
   );
 
   const payments = await db.getAllAsync<Payment>(
-    `SELECT * FROM payments WHERE customer_id = ? ORDER BY date DESC`,
+    `SELECT p.*,
+            (SELECT COUNT(*) FROM payment_proofs pp WHERE pp.payment_id = p.id) AS proof_count
+       FROM payments p WHERE p.customer_id = ? ORDER BY p.date DESC`,
     [id],
   );
 
@@ -429,69 +445,122 @@ export const insertPayment = async (payment: NewPayment): Promise<number> => {
     throw new Error(`Invalid payment method: ${payment.payment_method}`);
   }
 
+  const isBank = payment.payment_method === 'bank_transfer';
+  const channel = isBank ? payment.channel?.trim() || null : null;
+  const proofUris = payment.proofUris ?? [];
+  if (isBank && !channel) {
+    throw new Error('Bank transfer requires the bank or e-wallet used');
+  }
+  if (isBank && proofUris.length === 0) {
+    throw new Error('Bank transfer requires at least one proof image');
+  }
+  if (payment.payment_method === 'other' && proofUris.length > 0) {
+    throw new Error('Proof images are only for cash and bank transfer');
+  }
+  if (proofUris.length > MAX_PAYMENT_PROOFS) {
+    throw new Error(`At most ${MAX_PAYMENT_PROOFS} proof images per payment`);
+  }
+
   const timestamp = payment.date || getCurrentLocalTimestamp();
   let paymentId = 0;
 
-  await db.withTransactionAsync(async () => {
-    // 1. Insert the payment row.
-    const result = await db.runAsync(
-      `INSERT INTO payments
-       (customer_id, credit_transaction_id, amount, payment_method, date, notes)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [
-        payment.customer_id,
-        payment.credit_transaction_id || null,
-        payment.amount,
-        payment.payment_method || null,
-        timestamp,
-        payment.notes || null,
-      ],
-    );
-    paymentId = result.lastInsertRowId;
-
-    // 2. Allocate the payment. Either a single targeted credit, or FIFO
-    //    across the customer's oldest unpaid credits. Each allocation is
-    //    recorded in payment_allocations so `deletePayment` can reverse it.
-    if (payment.credit_transaction_id) {
-      await applyPaymentAllocation(
-        payment.credit_transaction_id,
-        payment.amount,
+  // Copy the images first; they are removed again if the insert fails.
+  const proofPaths: string[] = [];
+  try {
+    for (const uri of proofUris) {
+      proofPaths.push(
+        await saveStagedReceipt(uri, `proof-${Crypto.randomUUID()}.jpg`),
       );
-      await db.runAsync(
-        'INSERT INTO payment_allocations (payment_id, credit_transaction_id, amount) VALUES (?, ?, ?)',
-        [paymentId, payment.credit_transaction_id, payment.amount],
+    }
+
+    await db.withTransactionAsync(async () => {
+      // 1. Insert the payment row.
+      const result = await db.runAsync(
+        `INSERT INTO payments
+         (customer_id, credit_transaction_id, amount, payment_method, channel, date, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          payment.customer_id,
+          payment.credit_transaction_id || null,
+          payment.amount,
+          payment.payment_method || null,
+          channel,
+          timestamp,
+          payment.notes || null,
+        ],
       );
-    } else {
-      // FIFO across all unpaid credits for this customer.
-      let remaining = payment.amount;
-      const unpaidCredits = await db.getAllAsync<CreditTransaction>(
-        `SELECT * FROM credit_transactions
-         WHERE customer_id = ? AND status != 'paid'
-         ORDER BY date ASC`,
-        [payment.customer_id],
-      );
+      paymentId = result.lastInsertRowId;
 
-      for (const credit of unpaidCredits) {
-        if (remaining <= 0) break;
+      for (const [slot, relativePath] of proofPaths.entries()) {
+        await db.runAsync(
+          `INSERT INTO payment_proofs (id, payment_id, relative_path, slot, created_at)
+           VALUES (?, ?, ?, ?, ?)`,
+          [Crypto.randomUUID(), paymentId, relativePath, slot, Date.now()],
+        );
+      }
 
-        const owed = credit.amount - credit.amount_paid;
-        const allocation = Math.min(remaining, owed);
-        if (allocation <= 0) continue;
-
-        await applyPaymentAllocation(credit.id, allocation);
+      // 2. Allocate the payment. Either a single targeted credit, or FIFO
+      //    across the customer's oldest unpaid credits. Each allocation is
+      //    recorded in payment_allocations so `deletePayment` can reverse it.
+      if (payment.credit_transaction_id) {
+        await applyPaymentAllocation(
+          payment.credit_transaction_id,
+          payment.amount,
+        );
         await db.runAsync(
           'INSERT INTO payment_allocations (payment_id, credit_transaction_id, amount) VALUES (?, ?, ?)',
-          [paymentId, credit.id, allocation],
+          [paymentId, payment.credit_transaction_id, payment.amount],
         );
-        remaining -= allocation;
+      } else {
+        // FIFO across all unpaid credits for this customer.
+        let remaining = payment.amount;
+        const unpaidCredits = await db.getAllAsync<CreditTransaction>(
+          `SELECT * FROM credit_transactions
+           WHERE customer_id = ? AND status != 'paid'
+           ORDER BY date ASC`,
+          [payment.customer_id],
+        );
+
+        for (const credit of unpaidCredits) {
+          if (remaining <= 0) break;
+
+          const owed = credit.amount - credit.amount_paid;
+          const allocation = Math.min(remaining, owed);
+          if (allocation <= 0) continue;
+
+          await applyPaymentAllocation(credit.id, allocation);
+          await db.runAsync(
+            'INSERT INTO payment_allocations (payment_id, credit_transaction_id, amount) VALUES (?, ?, ?)',
+            [paymentId, credit.id, allocation],
+          );
+          remaining -= allocation;
+        }
       }
-    }
-  });
+    });
+  } catch (error) {
+    for (const path of proofPaths) await removeReceiptFile(path).catch(() => {});
+    throw error;
+  }
 
   return paymentId;
 };
 
+export const getPaymentProofs = async (
+  paymentId: number,
+): Promise<PaymentProof[]> => {
+  const rows = await db.getAllAsync<{ id: string; relative_path: string }>(
+    'SELECT id, relative_path FROM payment_proofs WHERE payment_id = ? ORDER BY slot ASC',
+    [paymentId],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    paymentId,
+    relativePath: r.relative_path,
+  }));
+};
+
 export const deletePayment = async (id: number): Promise<void> => {
+  const proofs = await getPaymentProofs(id);
   await db.withTransactionAsync(async () => {
     const payment = await db.getFirstAsync<Payment>(
       'SELECT * FROM payments WHERE id = ?',
@@ -542,13 +611,20 @@ export const deletePayment = async (id: number): Promise<void> => {
     // delete the parent payment.
     await db.runAsync('DELETE FROM payments WHERE id = ?', [id]);
   });
+
+  // Rows cascade with the payment; the files are removed only after the commit.
+  for (const proof of proofs) {
+    await removeReceiptFile(proof.relativePath).catch(() => {});
+  }
 };
 
 export const getPaymentsByCustomer = async (
   customerId: number,
 ): Promise<Payment[]> => {
   return await db.getAllAsync<Payment>(
-    `SELECT * FROM payments WHERE customer_id = ? ORDER BY date DESC`,
+    `SELECT p.*,
+            (SELECT COUNT(*) FROM payment_proofs pp WHERE pp.payment_id = p.id) AS proof_count
+       FROM payments p WHERE p.customer_id = ? ORDER BY p.date DESC`,
     [customerId],
   );
 };

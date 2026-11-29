@@ -217,5 +217,20 @@
   "addPaymentLoadErrorBody": "Baka nabura na siya. Bumalik at piliin ulit ang suki.",
   "addPaymentA11yPartial": "Bagong balanse {{amount}}",
   "addPaymentA11yCleared": "Bayad na lahat. Magiging {{amount}} ang balanse",
-  "addPaymentA11yChange": "Sukli {{change}}"
+  "addPaymentA11yChange": "Sukli {{change}}",
+  "addPaymentChannelLabel": "Ibinayad sa",
+  "addPaymentChannelOther": "Iba pa",
+  "addPaymentChannelOtherPlaceholder": "Pangalan ng bangko o e-wallet",
+  "addPaymentProofLabel": "Patunay ng bayad",
+  "addPaymentProofRequired": "Kailangan",
+  "addPaymentProofOptional": "Opsyonal",
+  "addPaymentProofHint": "Maglagay ng screenshot o chat na nagpapakita ng transfer.",
+  "addPaymentProofHintCash": "Maglagay ng litrato kung baka itanggi ito ng suki mamaya.",
+  "addPaymentProofAdd": "Magdagdag ng larawan ng patunay",
+  "addPaymentProofRemove": "Alisin ang larawan ng patunay",
+  "detailProofTitle": "Patunay ng bayad",
+  "detailProofCount": "{{count}} larawan ng patunay",
+  "detailProofEmpty": "Walang nakitang larawan ng patunay.",
+  "detailProofClose": "Isara",
+  "detailProofOpen": "Tingnan ang patunay ng bayad na ito"
 }

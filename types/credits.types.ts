@@ -66,6 +66,9 @@ export interface Payment {
   credit_transaction_id?: number | null;
   amount: number;
   payment_method: 'cash' | 'bank_transfer' | 'other';
+  /** Bank or e-wallet key from PAYMENT_CHANNELS, or free text; bank transfers only. */
+  channel?: string | null;
+  proof_count?: number;
   date: string;
   notes?: string | null;
   created_at: string;
@@ -76,8 +79,17 @@ export interface NewPayment {
   credit_transaction_id?: number | null;
   amount: number;
   payment_method: 'cash' | 'bank_transfer' | 'other';
+  channel?: string | null;
+  /** Local image URIs to copy into receipts/ as proof (max 5). */
+  proofUris?: string[];
   date?: string;
   notes?: string | null;
+}
+
+export interface PaymentProof {
+  id: string;
+  paymentId: number;
+  relativePath: string;
 }
 
 export interface CustomerWithDetails extends Customer {

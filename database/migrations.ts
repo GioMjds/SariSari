@@ -1329,4 +1329,32 @@ export async function runMigrations() {
     });
     console.log('Database migrated to v31.');
   }
+
+  if (currentVersion < 32) {
+    console.log('Running migration to v32 (Payment proofs)...');
+    await db.withTransactionAsync(async () => {
+      const cols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(payments)',
+      );
+      if (!cols.some((c) => c.name === 'channel')) {
+        await db.execAsync('ALTER TABLE payments ADD COLUMN channel TEXT;');
+      }
+
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS payment_proofs (
+          id TEXT PRIMARY KEY,
+          payment_id INTEGER NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+          relative_path TEXT NOT NULL,
+          slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 4),
+          created_at INTEGER NOT NULL,
+          UNIQUE(payment_id, slot)
+        );
+        CREATE INDEX IF NOT EXISTS idx_payment_proofs_payment_id
+          ON payment_proofs(payment_id);
+      `);
+
+      await db.execAsync('PRAGMA user_version = 32;');
+    });
+    console.log('Database migrated to v32.');
+  }
 }

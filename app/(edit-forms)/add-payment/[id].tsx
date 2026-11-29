@@ -20,6 +20,8 @@ import {
   PaymentAmountCard,
   AllocationReceipt,
   PaymentMethodSelector,
+  PaymentChannelChips,
+  PaymentProofPicker,
   NotesField,
   PaymentSubmitBar,
   PAYMENT_SUBMIT_BAR_HEIGHT,
@@ -118,6 +120,10 @@ function AddPaymentTransaction() {
           />
 
           <PaymentMethodSelector control={form.control} />
+
+          <PaymentChannelChips control={form.control} />
+
+          <PaymentProofPicker control={form.control} />
 
           <NotesField control={form.control} />
         </View>

@@ -217,5 +217,20 @@
   "addPaymentLoadErrorBody": "They may have been deleted. Go back and pick the suki again.",
   "addPaymentA11yPartial": "New balance {{amount}}",
   "addPaymentA11yCleared": "Fully paid. Balance becomes {{amount}}",
-  "addPaymentA11yChange": "Give back {{change}} change"
+  "addPaymentA11yChange": "Give back {{change}} change",
+  "addPaymentChannelLabel": "Paid through",
+  "addPaymentChannelOther": "Other",
+  "addPaymentChannelOtherPlaceholder": "Bank or e-wallet name",
+  "addPaymentProofLabel": "Proof of payment",
+  "addPaymentProofRequired": "Required",
+  "addPaymentProofOptional": "Optional",
+  "addPaymentProofHint": "Add a screenshot or chat showing the transfer.",
+  "addPaymentProofHintCash": "Add a photo if the customer might dispute this later.",
+  "addPaymentProofAdd": "Add proof image",
+  "addPaymentProofRemove": "Remove proof image",
+  "detailProofTitle": "Payment proof",
+  "detailProofCount": "{{count}} proof image(s)",
+  "detailProofEmpty": "No proof images found.",
+  "detailProofClose": "Close",
+  "detailProofOpen": "View proof for this payment"
 }

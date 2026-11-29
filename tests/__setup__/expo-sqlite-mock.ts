@@ -61,6 +61,7 @@ export const resetMockDb = () => {
     'financial_entries',
     'inventory_transactions',
     'payment_allocations',
+    'payment_proofs',
     'payments',
     'credit_transactions',
     'sale_items',

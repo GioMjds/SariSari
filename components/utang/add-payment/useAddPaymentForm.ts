@@ -8,6 +8,7 @@ import { NewPayment, Payment } from '@/types';
 import { parsePesosInput, tryParsePesosInput } from '@/lib/money';
 import { CreditTransaction } from '@/types/credits.types';
 import { useCustomer, useCustomerCredits, useInsertPayment } from '@/hooks';
+import { CHANNEL_OTHER } from '@/lib/payment-channels';
 import { getCurrentLocalTimestamp } from '@/utils/timezone';
 import { capPayment, paymentReceipt } from './paymentMath';
 
@@ -21,6 +22,11 @@ import { capPayment, paymentReceipt } from './paymentMath';
 export interface PaymentFormData {
   amount: string;
   paymentMethod: 'cash' | 'bank_transfer' | 'other';
+  /** PAYMENT_CHANNELS id, or CHANNEL_OTHER to use `channelOther`. */
+  channel: string;
+  channelOther: string;
+  /** Staged proof image URIs, copied to receipts/ on save. */
+  proofUris: string[];
   notes: string;
 }
 
@@ -87,11 +93,18 @@ export function useAddPaymentForm() {
     defaultValues: {
       amount: '',
       paymentMethod: 'cash',
+      channel: '',
+      channelOther: '',
+      proofUris: [],
       notes: '',
     },
   });
 
   const amount = useWatch({ control, name: 'amount' });
+  const [method, channel, channelOther, proofUris] = useWatch({
+    control,
+    name: ['paymentMethod', 'channel', 'channelOther', 'proofUris'],
+  });
   const amountTouchedRef = useRef(false);
 
   // Customer + unpaid credits from the query cache.
@@ -263,8 +276,17 @@ export function useAddPaymentForm() {
   const isAmountValid = amount !== '' && amount !== '0';
   const oldestCreditDate = fifo[0]?.date ?? null;
 
+  // Bank transfers need the bank used and at least one proof image.
+  const resolvedChannel =
+    channel === CHANNEL_OTHER ? channelOther.trim() : channel;
+  const proofMissing =
+    method === 'bank_transfer' && (!resolvedChannel || proofUris.length === 0);
+
   const isSubmitDisabled =
-    insertPayment.isPending || !isAmountValid || recordedAmount <= 0;
+    insertPayment.isPending ||
+    !isAmountValid ||
+    recordedAmount <= 0 ||
+    proofMissing;
 
   // ─── Submit ────────────────────────────────────────────────────
 
@@ -283,6 +305,8 @@ export function useAddPaymentForm() {
       // Never record more than is owed; the excess is change handed back.
       amount: receipt.recorded,
       payment_method: data.paymentMethod,
+      channel: data.paymentMethod === 'bank_transfer' ? resolvedChannel : null,
+      proofUris: data.paymentMethod === 'other' ? [] : data.proofUris,
       notes: data.notes?.trim() ?? null,
       date: getCurrentLocalTimestamp(),
     };
