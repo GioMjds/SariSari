@@ -5,9 +5,11 @@ import { validate } from './integrity';
 import { extractBackupBundle } from './bundle';
 import {
   DB_PATH,
+  RECEIPTS_ZIP_PATH,
   createPreRestoreSafetyCopy,
   findLatestSafetyCopy,
 } from './snapshots';
+import { restoreReceiptsSidecar } from './receiptsSidecar';
 import type { BackupError } from './types';
 import { canonicalReceiptPathOrThrow } from '@/lib/receipt-storage';
 
@@ -40,7 +42,10 @@ let restoreInFlight = false;
  * into Alerts with a translation). Never throws a generic `Error` — that
  * would surface as an opaque alert.
  */
-export const restoreFromLocal = async (snapshotPath: string): Promise<void> => {
+export const restoreFromLocal = async (
+  snapshotPath: string,
+  receiptsZipPath: string = RECEIPTS_ZIP_PATH,
+): Promise<void> => {
   if (restoreInFlight) {
     throw new RestoreError(
       'already_in_progress',
@@ -62,6 +67,14 @@ export const restoreFromLocal = async (snapshotPath: string): Promise<void> => {
 
     // 2. Safety copy (mandatory).
     await createPreRestoreSafetyCopy();
+
+    // 2b. Photos first: additive only, and the DB overwrite below ends in a reload.
+    // A photo failure never blocks the DB restore (ADR-008).
+    try {
+      await restoreReceiptsSidecar(receiptsZipPath);
+    } catch (err) {
+      console.warn('restoreFromLocal: photos not restored:', err);
+    }
 
     // 3. Close the live handle. `expo-sqlite` 16 supports `closeAsync`;
     // if it doesn't on a particular platform we log and continue — the

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SQLite from 'expo-sqlite';
 import { db } from '@/configs/sqlite';
 import { useBackupCounter } from '@/stores/backupCounter';
+import { writeReceiptsSidecar } from './receiptsSidecar';
 import type { Result, Snapshot } from './types';
 import { BackupError } from './types';
 
@@ -16,6 +17,7 @@ export const DB_PATH = `${DB_DIR}${DB_NAME}`;
 const BACKUP_ROOT = `${docUri}SQLiteBackups/`;
 export const AUTO_DIR = `${BACKUP_ROOT}auto/`;
 export const SAFETY_DIR = `${BACKUP_ROOT}safety/`;
+export const RECEIPTS_ZIP_PATH = `${BACKUP_ROOT}receipts_latest.zip`;
 
 const ROLLING_KEEP = 7;
 
@@ -188,6 +190,13 @@ export const createLocalSnapshot = async (): Promise<
   }
 
   await pruneAutoSnapshots(ROLLING_KEEP);
+
+  // Photos are a sidecar (ADR-008); a failure here never fails the DB snapshot.
+  try {
+    await writeReceiptsSidecar(RECEIPTS_ZIP_PATH);
+  } catch (err) {
+    console.warn('createLocalSnapshot: receipts sidecar skipped:', err);
+  }
 
   const bytes = destFile.size;
 

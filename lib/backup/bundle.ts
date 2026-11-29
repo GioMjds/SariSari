@@ -21,6 +21,30 @@ const assertCanonicalReceiptPath = (relativePath: string): void => {
   canonicalReceiptPathOrThrow(relativePath);
 };
 
+const zipAsync = (data: Record<string, Uint8Array>): Promise<Uint8Array> =>
+  new Promise<Uint8Array>((resolve, reject) => {
+    fflate.zip(data, (err, out) => (err ? reject(err) : resolve(out)));
+  });
+
+// Keeps only canonical receipts/<basename> entries; anything else is dropped.
+const pickReceipts = (
+  unzipped: Record<string, Uint8Array>,
+): ReceiptFileItem[] => {
+  const receipts: ReceiptFileItem[] = [];
+  for (const key of Object.keys(unzipped)) {
+    if (!key.startsWith('receipts/')) continue;
+    try {
+      assertCanonicalReceiptPath(key);
+    } catch {
+      continue;
+    }
+    const content = unzipped[key];
+    if (!content) continue;
+    receipts.push({ relativePath: key, content });
+  }
+  return receipts;
+};
+
 export async function createBackupBundle(
   dbBuffer: Uint8Array,
   receipts: ReceiptFileItem[],
@@ -51,12 +75,7 @@ export async function createBackupBundle(
     zipData[r.relativePath] = r.content;
   }
 
-  return new Promise<Uint8Array>((resolve, reject) => {
-    fflate.zip(zipData, (err, data) => {
-      if (err) reject(err);
-      else resolve(data);
-    });
-  });
+  return zipAsync(zipData);
 }
 
 export async function extractBackupBundle(
@@ -80,24 +99,42 @@ export async function extractBackupBundle(
       const manifestText = fflate.strFromU8(manifestBytes);
       const manifest: BackupManifest = JSON.parse(manifestText);
 
-      const receipts: ReceiptFileItem[] = [];
-      for (const key of Object.keys(unzipped)) {
-        if (key.startsWith('receipts/')) {
-          try {
-            assertCanonicalReceiptPath(key);
-          } catch {
-            continue;
-          }
-          const content = unzipped[key];
-          if (!content) continue;
-          receipts.push({
-            relativePath: key,
-            content,
-          });
-        }
-      }
+      resolve({ manifest, dbBuffer: dbBytes, receipts: pickReceipts(unzipped) });
+    });
+  });
+}
 
-      resolve({ manifest, dbBuffer: dbBytes, receipts });
+/** Photos-only archive for the receipts sidecar backup (ADR-008). */
+export async function createReceiptsArchive(
+  receipts: ReceiptFileItem[],
+): Promise<Uint8Array> {
+  const manifest: BackupManifest = {
+    version: 1,
+    createdAt: Date.now(),
+    files: receipts.map((r) => ({
+      relativePath: canonicalReceiptPathOrThrow(r.relativePath),
+      byteSize: r.content.byteLength,
+    })),
+  };
+
+  const zipData: Record<string, Uint8Array> = {
+    'manifest.json': fflate.strToU8(JSON.stringify(manifest, null, 2)),
+  };
+  for (const r of receipts) zipData[r.relativePath] = r.content;
+
+  return zipAsync(zipData);
+}
+
+export async function extractReceiptsArchive(
+  zipBuffer: Uint8Array,
+): Promise<ReceiptFileItem[]> {
+  return new Promise((resolve, reject) => {
+    fflate.unzip(zipBuffer, (err, unzipped) => {
+      if (err) return reject(new Error('Invalid receipts archive'));
+      if (!unzipped['manifest.json']) {
+        return reject(new Error('Receipts archive missing manifest.json'));
+      }
+      resolve(pickReceipts(unzipped));
     });
   });
 }
