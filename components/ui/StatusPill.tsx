@@ -17,6 +17,7 @@ type VariantMap = {
   bg: string;
   text: string;
   border: string;
+  dot: string;
 };
 
 const variantMap = {
@@ -24,27 +25,32 @@ const variantMap = {
     bg: 'bg-sage-50',
     text: 'text-sage-700',
     border: 'border-sage-500',
+    dot: 'bg-sage-700',
   },
   danger: {
     bg: 'bg-semantic-danger-50',
     text: 'text-semantic-danger',
     border: 'border-semantic-danger',
+    dot: 'bg-semantic-danger',
   },
   warning: {
     bg: 'bg-semantic-warning-50',
     // warning-700 keeps 5.2:1 on warning-50; the base warning tone is under 4.5:1.
     text: 'text-semantic-warning-700',
     border: 'border-semantic-warning',
+    dot: 'bg-semantic-warning-700',
   },
   info: {
     bg: 'bg-semantic-info-50',
     text: 'text-semantic-info',
     border: 'border-semantic-info',
+    dot: 'bg-semantic-info',
   },
   neutral: {
     bg: 'bg-ink-100',
     text: 'text-ink-700',
     border: 'border-ink-300',
+    dot: 'bg-ink-700',
   },
 } satisfies Record<StatusVariant, VariantMap>;
 
@@ -75,7 +81,7 @@ export function StatusPill({
       {dot && (
         <View
           testID="status-pill-dot"
-          className="w-1.5 h-1.5 rounded-full bg-current opacity-80 mr-1.5"
+          className={`w-1.5 h-1.5 rounded-full ${styles.dot} mr-1.5`}
         />
       )}
       <StyledText

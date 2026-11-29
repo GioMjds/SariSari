@@ -1,7 +1,6 @@
 import { withProf } from '@/utils/perf';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -18,6 +17,7 @@ import { useCartStore, useModalStore } from '@/stores';
 import { splitCredits } from '@/lib/creditDetails';
 import { CreditTransaction } from '@/types/credits.types';
 import { StyledText } from '@/components/elements';
+import { RefreshableScrollView } from '@/components/ui';
 import {
   BalanceCard,
   CreditDetailsHeader,
@@ -157,21 +157,13 @@ function CustomerDetails() {
         }
       />
 
-      <KeyboardAwareScrollView
-        className="flex-1"
+      <RefreshableScrollView
+        isRefreshing={isRefetching}
+        onRefresh={handleRefresh}
         showsVerticalScrollIndicator={false}
-        bottomOffset={64}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingTop: 16, paddingBottom: bottomPad }}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={handleRefresh}
-            tintColor="#623418"
-            colors={['#E85A1F']}
-          />
-        }
       >
         <View className="px-4">
           <BalanceCard customer={customer} openCredits={open} />
@@ -221,7 +213,7 @@ function CustomerDetails() {
             </StyledText>
           </Pressable>
         </View>
-      </KeyboardAwareScrollView>
+      </RefreshableScrollView>
 
       <LedgerActionBar
         canCollect={hasBalance}

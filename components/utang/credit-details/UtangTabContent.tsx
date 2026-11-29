@@ -92,7 +92,7 @@ export function UtangTabContent({
               className="text-ink-900 text-base"
               accessibilityRole="header"
             >
-              {t('detailOpenSection')} · {open.length}
+              {t('detailOpenSection')}
             </StyledText>
             <StyledText variant="semibold" className="text-mono text-ink-600">
               {t('detailOpenTotal', { amount: formatPesos(openTotal) })}
