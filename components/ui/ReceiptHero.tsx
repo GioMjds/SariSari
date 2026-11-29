@@ -112,8 +112,11 @@ export function ReceiptHeroMeta({
   return (
     <View className="px-5 pt-5 pb-3">
       {rows.map((row, idx) => (
+        // One screen-reader stop per row so a value is never heard apart from its label.
         <View
           key={row.label}
+          accessible
+          accessibilityLabel={`${row.label}, ${row.value}`}
           className={`flex-row items-baseline justify-between py-1.5 ${
             idx < rows.length - 1 ? 'border-b border-dashed border-ink-200' : ''
           }`}

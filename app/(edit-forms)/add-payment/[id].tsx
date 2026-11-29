@@ -44,7 +44,10 @@ function AddPaymentTransaction() {
 
   if (form.recorded && form.customer) {
     return (
-      <SafeAreaView className="flex-1 bg-paper-200" edges={['top']}>
+      <SafeAreaView
+        className="flex-1 bg-paper-200"
+        edges={['top', 'left', 'right']}
+      >
         <PaymentSuccessState
           payment={form.recorded}
           customerName={form.customer.name}

@@ -100,7 +100,11 @@ export function PaymentSuccessState({
               tone="sage"
               headerLabel={t('addPaymentSuccessHeader')}
             >
-              <View className="px-5 pt-5">
+              <View
+                accessible
+                accessibilityLabel={`${t('addPaymentAmountLabel')}, ${formatPesos(payment.recorded)}`}
+                className="px-5 pt-5"
+              >
                 <StyledText
                   variant="medium"
                   className="text-ink-500 text-[13px]"

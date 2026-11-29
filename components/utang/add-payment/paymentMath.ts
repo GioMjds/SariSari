@@ -5,3 +5,11 @@ export function capPayment(typed: number, owed: number) {
   const change = Math.round(Math.max(0, typed - recorded) * 100) / 100;
   return { recorded, change };
 }
+
+/** Amounts the success screen shows, taken before the saved payment refetches the balance. */
+export function paymentReceipt(typed: number, owed: number, outstanding: number) {
+  const { recorded, change } = capPayment(typed, owed);
+  const remaining = Math.round(Math.max(0, outstanding - recorded) * 100) / 100;
+  // Quick Settle can pay one item while others stay open, so only a zero total counts as cleared.
+  return { recorded, change, remaining, cleared: remaining === 0 };
+}

@@ -9,7 +9,7 @@ import { parsePesosInput, tryParsePesosInput } from '@/lib/money';
 import { CreditTransaction } from '@/types/credits.types';
 import { useCustomer, useCustomerCredits, useInsertPayment } from '@/hooks';
 import { getCurrentLocalTimestamp } from '@/utils/timezone';
-import { capPayment } from './paymentMath';
+import { capPayment, paymentReceipt } from './paymentMath';
 
 /**
  * Form values for the Add Payment screen.
@@ -270,25 +270,24 @@ export function useAddPaymentForm() {
 
   const submit = handleSubmit((data) => {
     if (submittingRef.current) return;
+    const receipt = paymentReceipt(
+      parsePesosInput(data.amount),
+      owed,
+      outstandingBalance,
+    );
     const payload: NewPayment = {
       customer_id: Number(id),
       // When Quick Settle pinned a credit, send the targeted
       // allocation; otherwise let the DB do FIFO.
       credit_transaction_id: pinnedCredit?.id ?? null,
       // Never record more than is owed; the excess is change handed back.
-      amount: capPayment(parsePesosInput(data.amount), owed).recorded,
+      amount: receipt.recorded,
       payment_method: data.paymentMethod,
       notes: data.notes?.trim() ?? null,
       date: getCurrentLocalTimestamp(),
     };
-
-    const remaining = Math.max(0, outstandingBalance - payload.amount);
     const snapshot: RecordedPayment = {
-      recorded: payload.amount,
-      remaining,
-      change: capPayment(parsePesosInput(data.amount), owed).change,
-      // Quick Settle clears one item, so only a zero total balance counts as cleared.
-      cleared: remaining === 0,
+      ...receipt,
       method: data.paymentMethod,
       recordedAt: Date.now(),
     };
