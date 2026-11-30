@@ -7,7 +7,7 @@ import {
   SectionCard,
   inputClass,
 } from '@/components/inventory/products/form';
-import type { SupplierFormData } from './supplierFormRules';
+import { SUPPLIER_NOTES_MAX, type SupplierFormData } from './supplierFormRules';
 
 interface SupplierNotesSectionProps {
   control: Control<SupplierFormData>;
@@ -32,6 +32,7 @@ export function SupplierNotesSection({ control }: SupplierNotesSectionProps) {
               placeholderTextColor={PLACEHOLDER_COLOR}
               accessibilityLabel={t('labelNotes')}
               multiline
+              maxLength={SUPPLIER_NOTES_MAX}
               textAlignVertical="top"
               className={`${INPUT_TEXT_CLASS} min-h-[96px]`}
             />

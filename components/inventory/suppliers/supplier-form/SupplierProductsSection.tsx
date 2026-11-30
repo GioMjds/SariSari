@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
@@ -9,6 +9,8 @@ import {
   SectionCard,
   inputClass,
 } from '@/components/inventory/products/form';
+import { FilterPill } from '@/components/inventory/products';
+import { useCategories } from '@/hooks';
 import { usePaginatedProducts } from '@/hooks/useProducts';
 import { formatPesos } from '@/lib/money';
 import { ICON_COLOR } from '@/lib/theme';
@@ -27,7 +29,10 @@ export function SupplierProductsSection({
 }: SupplierProductsSectionProps) {
   const { t } = useTranslation('inventory');
   const [search, setSearch] = useState('');
-  const query = usePaginatedProducts(search);
+  const [category, setCategory] = useState<string | undefined>();
+  const { getAllCategoriesQuery } = useCategories();
+  const categories = getAllCategoriesQuery.data ?? [];
+  const query = usePaginatedProducts(search, 'all', { category });
   const products = useMemo(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],
@@ -68,6 +73,31 @@ export function SupplierProductsSection({
           </Pressable>
         ) : null}
       </View>
+
+      {categories.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('supplierProductsCategories')}
+          contentContainerClassName="gap-x-2 py-1"
+          style={{ flexGrow: 0 }}
+        >
+          <FilterPill
+            label={t('supplierProductsAllCategories')}
+            selected={category === undefined}
+            onPress={() => setCategory(undefined)}
+          />
+          {categories.map((c) => (
+            <FilterPill
+              key={c.name}
+              label={c.name}
+              selected={category === c.name}
+              onPress={() => setCategory(c.name)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
 
       {products.length === 0 ? (
         <View className="py-6 items-center" accessibilityLiveRegion="polite">

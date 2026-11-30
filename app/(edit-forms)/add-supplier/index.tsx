@@ -38,7 +38,9 @@ function AddSupplier() {
         <SupplierInfoSection
           control={form.control}
           validateName={form.validateName}
+          validatePhone={form.validatePhone}
           validateEmail={form.validateEmail}
+          phoneWarning={form.phoneWarning}
         />
         <PaymentTermsCard control={form.control} />
         <SupplierNotesSection control={form.control} />

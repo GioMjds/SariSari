@@ -171,6 +171,7 @@
   "dueIn": "Bayaran sa loob ng",
   "days": "araw",
   "dueInDaysLabel": "Ilang araw bago bayaran",
+  "paymentTermsTooLong": "Hanggang {{max}} araw lang ang palugit.",
   "paymentTermsLabel": "Palugit sa bayad",
   "paymentTermsHint": "Ilang araw bago mo kailangang bayaran ang delivery. Iwanang blangko kung bayad pagdating.",
   "loadingPayables": "Nilo-load ang utang sa supplier",

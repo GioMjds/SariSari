@@ -10,19 +10,24 @@ import {
   SectionCard,
   inputClass,
 } from '@/components/inventory/products/form';
-import type { SupplierFormData } from './supplierFormRules';
+import { SUPPLIER_NAME_MAX, type SupplierFormData } from './supplierFormRules';
 
 interface SupplierInfoSectionProps {
   control: Control<SupplierFormData>;
   validateName: (v: string) => string | true;
+  validatePhone: (v: string) => string | true;
   validateEmail: (v: string) => string | true;
+  /** Soft warning shown under the phone field; never blocks saving. */
+  phoneWarning?: string | undefined;
 }
 
 /** Supplier name (required, unique), phone number and email. */
 export function SupplierInfoSection({
   control,
   validateName,
+  validatePhone,
   validateEmail,
+  phoneWarning,
 }: SupplierInfoSectionProps) {
   const { t } = useTranslation('inventory');
   return (
@@ -43,6 +48,7 @@ export function SupplierInfoSection({
                 placeholderTextColor={PLACEHOLDER_COLOR}
                 accessibilityLabel={t('labelName')}
                 autoCapitalize="words"
+                maxLength={SUPPLIER_NAME_MAX}
                 returnKeyType="next"
                 className={INPUT_TEXT_CLASS}
               />
@@ -53,9 +59,10 @@ export function SupplierInfoSection({
       <Controller
         control={control}
         name="contact"
-        render={({ field: { ref, value, onChange, onBlur } }) => (
-          <Field label={t('supplierPhoneLabel')}>
-            <View className={inputClass()}>
+        rules={{ validate: validatePhone }}
+        render={({ field: { ref, value, onChange, onBlur }, fieldState: { error } }) => (
+          <Field label={t('supplierPhoneLabel')} error={error?.message} hint={phoneWarning}>
+            <View className={inputClass(!!error)}>
               <FontAwesome name="phone" size={15} color={ICON_COLOR.inkMuted} />
               <TextInput
                 ref={ref}

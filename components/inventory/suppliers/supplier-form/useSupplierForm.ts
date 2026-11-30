@@ -6,12 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { useGetSupplier, useSupplierHasHistory, useSuppliers } from '@/hooks/useSuppliers';
 import { useProducts } from '@/hooks/useProducts';
 import { useOwnerPinGuard } from '@/hooks/useOwnerPinGuard';
-import { parseTermsDays } from '@/components/payables/PaymentTermsCard';
+import { MAX_TERMS_DAYS, isValidTerms, parseTermsDays } from '@/components/payables/paymentTerms';
 import {
   SUPPLIER_FORM_DEFAULTS,
   type SupplierFormData,
+  findPhoneDuplicate,
   idsChanged,
   isValidEmail,
+  isValidPhone,
   supplierNameIssue,
   toSupplierFormValues,
 } from './supplierFormRules';
@@ -80,6 +82,10 @@ export function useSupplierForm(id?: string) {
     [suppliers, id, t],
   );
   const validateName = useCallback((v: string) => nameMessage(v) ?? true, [nameMessage]);
+  const validatePhone = useCallback(
+    (v: string) => isValidPhone(v) || t('supplierPhoneInvalid'),
+    [t],
+  );
   const validateEmail = useCallback(
     (v: string) => isValidEmail(v) || t('supplierEmailInvalid'),
     [t],
@@ -87,11 +93,18 @@ export function useSupplierForm(id?: string) {
 
   const dirty = isDirty || idsChanged(selectedIds, initialIds);
   // watch, not useWatch: useWatch stays on the empty defaults when the supplier loads later.
-  const [name, email] = watch(['name', 'email']);
+  const [name, phone, email, terms] = watch(['name', 'contact', 'email', 'terms']);
   const blocker =
     isEdit && !dirty
       ? t('supplierBlockerNoChanges')
-      : (nameMessage(name) ?? (isValidEmail(email) ? null : t('supplierEmailInvalid')));
+      : (nameMessage(name) ??
+        (isValidPhone(phone) ? null : t('supplierPhoneInvalid')) ??
+        (isValidEmail(email) ? null : t('supplierEmailInvalid')) ??
+        (isValidTerms(terms) ? null : t('paymentTermsTooLong', { ns: 'receiving', max: MAX_TERMS_DAYS })));
+  const duplicatePhoneOwner = findPhoneDuplicate(phone, suppliers, id);
+  const phoneWarning = duplicatePhoneOwner
+    ? t('supplierPhoneDuplicate', { name: duplicatePhoneOwner })
+    : undefined;
 
   // Money and empties records reference the supplier, so the database refuses the delete.
   const { data: hasHistory } = useSupplierHasHistory(id ?? '');
@@ -116,7 +129,7 @@ export function useSupplierForm(id?: string) {
     const patch = {
       name: data.name.trim(),
       contact: data.contact.trim() || null,
-      email: data.email.trim() || null,
+      email: data.email.trim().toLowerCase() || null,
       notes: data.notes.trim() || null,
       paymentTermsDays: parseTermsDays(data.terms),
     };
@@ -166,7 +179,9 @@ export function useSupplierForm(id?: string) {
     isLoading: isEdit && isLoading,
     control,
     validateName,
+    validatePhone,
     validateEmail,
+    phoneWarning,
     blocker,
     deleteBlocked: !!hasHistory,
     isPending: insertSupplierMutation.isPending || updateSupplierMutation.isPending,

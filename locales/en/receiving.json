@@ -171,6 +171,7 @@
   "dueIn": "Due in",
   "days": "days",
   "dueInDaysLabel": "Days until payment is due",
+  "paymentTermsTooLong": "Terms can be at most {{max}} days.",
   "paymentTermsLabel": "Payment terms",
   "paymentTermsHint": "Days you have to pay after a delivery. Leave blank if you pay on delivery.",
   "loadingPayables": "Loading supplier payables",
