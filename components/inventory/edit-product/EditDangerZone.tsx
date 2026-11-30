@@ -21,7 +21,7 @@ export function EditDangerZone({
 }: EditDangerZoneProps) {
   const blocked = !!blockedReason;
   return (
-    <View className="border-t border-dashed border-paper-400 pt-4">
+    <View>
       <TouchableOpacity
         onPress={onDelete}
         disabled={blocked}
@@ -29,10 +29,10 @@ export function EditDangerZone({
         accessibilityLabel={label}
         accessibilityHint={blockedReason ?? 'Asks for confirmation before deleting'}
         accessibilityState={{ disabled: blocked }}
-        className={`press-scale min-h-[52px] rounded-xl border flex-row items-center justify-center ${
+        className={`press-scale min-h-[48px] rounded-xl border flex-row items-center justify-center ${
           blocked
             ? 'border-paper-300 bg-paper-100'
-            : 'border-semantic-danger-100 bg-semantic-danger-50'
+            : 'border-semantic-danger-100 bg-transparent'
         }`}
       >
         <FontAwesome

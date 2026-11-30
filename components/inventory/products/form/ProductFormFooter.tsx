@@ -29,7 +29,7 @@ export function ProductFormFooter({
   return (
     <View
       style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-      className="px-4 pt-2 bg-paper-50 border-t border-paper-300"
+      className="px-4 pt-3 bg-paper-50 border-t border-paper-300"
     >
       <View
         style={{ width: '100%', maxWidth: FORM_MAX_WIDTH, alignSelf: 'center' }}

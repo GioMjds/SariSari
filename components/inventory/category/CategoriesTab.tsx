@@ -42,7 +42,7 @@ function CategoriesTabComponent() {
     refetch,
   } = getCategoriesWithCountQuery;
 
-  const { maxCount, totalProducts } = useMemo(
+  const { totalProducts } = useMemo(
     () => ({
       maxCount: Math.max(0, ...categories.map((c) => c.product_count)),
       totalProducts: categories.reduce((sum, c) => sum + c.product_count, 0),
@@ -115,7 +115,6 @@ function CategoriesTabComponent() {
           <GuideTarget id="inventory.categories.card">
             <CategoryCard
               category={item}
-              maxCount={maxCount}
               onPress={openCategory}
               onMore={openActions}
             />
@@ -123,14 +122,13 @@ function CategoriesTabComponent() {
         ) : (
           <CategoryCard
             category={item}
-            maxCount={maxCount}
             onPress={openCategory}
             onMore={openActions}
           />
         )}
       </MotiView>
     ),
-    [reducedMotion, maxCount, openCategory, openActions],
+    [reducedMotion, openCategory, openActions],
   );
 
   if (isLoading) return <CategoriesSkeleton />;
@@ -187,7 +185,6 @@ interface ShelfSummaryProps {
   onAdd: () => void;
 }
 
-/** Header card: shelf count, product total and a stacked bar of the biggest shelves. */
 const ShelfSummary = memo(function ShelfSummary({
   categories,
   totalProducts,

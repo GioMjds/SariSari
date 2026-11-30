@@ -1,4 +1,3 @@
-import { FontAwesome } from '@expo/vector-icons';
 import { View } from 'react-native';
 import { StyledText } from '@/components/elements';
 
@@ -25,32 +24,22 @@ export function ProductMetaCard({
   };
 
   return (
-    <View className="bg-paper-50 rounded-2xl shadow-paper border border-ink-100 p-4 flex-row">
-      <View className="w-9 h-9 rounded-full bg-paper-100 border border-ink-200 items-center justify-center mr-3">
-        <FontAwesome name="info-circle" size={16} color="#623418" />
+    <View className="mt-4 px-1 flex-row">
+      <View className="flex-1">
+        <StyledText variant="medium" className="text-ink-500 text-xs">
+          Created
+        </StyledText>
+        <StyledText variant="semibold" className="text-ink-700 text-sm mt-0.5">
+          {formatDate(createdAt)}
+        </StyledText>
       </View>
       <View className="flex-1">
-        <StyledText variant="black" className="label-caps text-cinnamon-500">
-          Product Information
+        <StyledText variant="medium" className="text-ink-500 text-xs">
+          Last Updated
         </StyledText>
-        <View className="mt-1.5 flex-row">
-          <View className="flex-1">
-            <StyledText variant="medium" className="text-ink-400 text-xs">
-              Created
-            </StyledText>
-            <StyledText variant="semibold" className="text-ink-700 text-sm mt-0.5">
-              {formatDate(createdAt)}
-            </StyledText>
-          </View>
-          <View className="flex-1">
-            <StyledText variant="medium" className="text-ink-400 text-xs">
-              Last Updated
-            </StyledText>
-            <StyledText variant="semibold" className="text-ink-700 text-sm mt-0.5">
-              {formatDate(updatedAt)}
-            </StyledText>
-          </View>
-        </View>
+        <StyledText variant="semibold" className="text-ink-700 text-sm mt-0.5">
+          {formatDate(updatedAt)}
+        </StyledText>
       </View>
     </View>
   );

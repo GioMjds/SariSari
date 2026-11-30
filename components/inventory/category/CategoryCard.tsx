@@ -6,12 +6,10 @@ import { Pressable, View } from 'react-native';
 
 interface CategoryCardProps {
   category: CategoryWithCount;
-  maxCount: number;
   onPress: (category: CategoryWithCount) => void;
   onMore: (category: CategoryWithCount) => void;
 }
 
-// Tile and bar tints cycle by id so neighbours look distinct; the name still carries the meaning.
 export const CATEGORY_TINTS = [
   { tile: 'bg-persimmon-50', text: 'text-persimmon-600', bar: 'bg-persimmon-400' },
   { tile: 'bg-sage-50', text: 'text-sage-600', bar: 'bg-sage-300' },
@@ -22,13 +20,11 @@ export const CATEGORY_TINTS = [
 
 export const CategoryCard = memo(function CategoryCard({
   category,
-  maxCount,
   onPress,
   onMore,
 }: CategoryCardProps) {
   const tint = CATEGORY_TINTS[category.id % CATEGORY_TINTS.length]!;
   const count = category.product_count;
-  const share = maxCount > 0 ? Math.max((count / maxCount) * 100, count > 0 ? 6 : 0) : 0;
   const countLabel = `${count} ${count === 1 ? 'product' : 'products'}`;
 
   return (
@@ -63,12 +59,6 @@ export const CategoryCard = memo(function CategoryCard({
           >
             {count === 0 ? 'No products yet' : countLabel}
           </StyledText>
-          <View className="h-1 rounded-full bg-ink-100 mt-2 overflow-hidden">
-            <View
-              className={`h-1 rounded-full ${tint.bar}`}
-              style={{ width: `${share}%` }}
-            />
-          </View>
         </View>
 
         <Pressable

@@ -36,17 +36,18 @@ import {
 
 type RangeKey = '30' | '90' | 'all';
 
-const RANGES: { key: RangeKey; labelKey: string; days: number | null }[] = [
+type Ranges = {
+  key: RangeKey;
+  labelKey: string;
+  days: number | null;
+};
+
+const RANGES = [
   { key: '30', labelKey: 'range30', days: 30 },
   { key: '90', labelKey: 'range90', days: 90 },
   { key: 'all', labelKey: 'rangeAll', days: null },
-];
+] satisfies Ranges[];
 
-/**
- * committed_at is a full ISO timestamp, so both bounds are full ISO
- * timestamps: since is the start of the first day, until the end of today.
- * A date-only until would sort before same-day timestamps and drop today.
- */
 const rangeBounds = (
   days: number | null,
 ): { since?: string; until?: string } => {
@@ -72,7 +73,8 @@ function SupplierShortagesScreen() {
     [rangeKey],
   );
 
-  const { data, isLoading, isError, refetch } = useDeliveryShortageReport(range);
+  const { data, isLoading, isError, refetch } =
+    useDeliveryShortageReport(range);
   const evidence = useSupplierShortageLines(expandedId, range);
   const items = useMemo(() => buildShortageItems(data ?? []), [data]);
   const summary = useMemo(() => summarizeShortage(data ?? []), [data]);
@@ -237,7 +239,11 @@ function SupplierShortagesScreen() {
         data={items}
         keyExtractor={(item) => item.key}
         renderItem={renderItem}
-        extraData={{ expandedId, evidence: evidence.data, status: evidence.status }}
+        extraData={{
+          expandedId,
+          evidence: evidence.data,
+          status: evidence.status,
+        }}
         isRefreshing={refreshing}
         onRefresh={onRefresh}
         ListHeaderComponent={listHeader}

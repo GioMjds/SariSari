@@ -1,12 +1,6 @@
 import { View } from 'react-native';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-/**
- * StocktakeSkeleton — layout-shift-free loading placeholder for the Idle
- * state of the Stocktake screen. Mirrors the vertical structure of
- * <StocktakeStartCard /> followed by 2 <StocktakeHistoryList /> rows so the
- * real content slots in without jumping once the session query resolves.
- */
 export function StocktakeSkeleton() {
   return (
     <View className="flex-1 bg-paper-200 p-4">

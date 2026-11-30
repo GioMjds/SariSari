@@ -64,9 +64,7 @@ const REASON_METADATA = {
   { label: string; icon: keyof typeof FontAwesome.glyphMap }
 >;
 
-const hasReasonMeta = (
-  code: string,
-): code is keyof typeof REASON_METADATA =>
+const hasReasonMeta = (code: string): code is keyof typeof REASON_METADATA =>
   Object.prototype.hasOwnProperty.call(REASON_METADATA, code);
 
 const getReasonDisplay = (
@@ -417,7 +415,7 @@ function CorrectionsReportScreen() {
     if (rawItems.length === 0) {
       return (
         <View className="bg-paper-50 p-8 rounded-2xl border border-ink-100 items-center justify-center my-6 shadow-paper">
-          <SariMascot state="empty" size={150} />
+          <SariMascot state="empty" size={150} animated={false} />
           <StyledText
             variant="semibold"
             className="text-persimmon-600 text-xs text-center mt-2 mb-3"
@@ -513,7 +511,8 @@ function CorrectionsReportScreen() {
                 variant="regular"
                 className="text-xs text-ink-600 leading-snug"
               >
-                Tamper-evident record of all voided sales, customer refunds, and price corrections.
+                Tamper-evident record of all voided sales, customer refunds, and
+                price corrections.
               </StyledText>
               <StyledText
                 variant="semibold"
@@ -530,7 +529,7 @@ function CorrectionsReportScreen() {
                     })}
               </StyledText>
             </View>
-            <SariMascot state="reports" size={88} />
+            <SariMascot state="reports" size={88} animated={false} />
           </View>
         </View>
 
@@ -590,9 +589,7 @@ function CorrectionsReportScreen() {
             </StyledText>
             <View
               className={`px-1.5 py-0.2 rounded-full ${
-                activeFilter === 'all'
-                  ? 'bg-persimmon-700/60'
-                  : 'bg-paper-200'
+                activeFilter === 'all' ? 'bg-persimmon-700/60' : 'bg-paper-200'
               }`}
             >
               <StyledText
@@ -818,7 +815,10 @@ function CorrectionsReportScreen() {
             <SariMascot
               state="loading"
               size={96}
-              accessibilityLabel={t('sari_loading', 'Sari is pulling up the audit log...')}
+              accessibilityLabel={t(
+                'sari_loading',
+                'Sari is pulling up the audit log...',
+              )}
             />
             <StyledText
               variant="semibold"
