@@ -1,6 +1,7 @@
 import { StyledText } from '@/components/elements';
 import { ICON_COLOR } from '@/lib/theme';
 import type {
+  PriceCorrectionReasonCode,
   RefundReasonCode,
   VoidReasonCode,
 } from '@/types/corrections.types';
@@ -10,7 +11,7 @@ import { memo } from 'react';
 import { Controller, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import type { CorrectionMode } from './correctionImpact';
+import type { CorrectionUiMode } from './correctionImpact';
 import type { SaleCorrectionFormData } from './useSaleCorrection';
 
 type IconName = keyof typeof FontAwesome.glyphMap;
@@ -21,8 +22,10 @@ interface ReasonOption<T extends string> {
 
 // Static so the lists are never rebuilt per render. Labels come from the corrections namespace.
 const REASONS: Record<
-  CorrectionMode,
-  readonly ReasonOption<VoidReasonCode | RefundReasonCode>[]
+  CorrectionUiMode,
+  readonly ReasonOption<
+    VoidReasonCode | RefundReasonCode | PriceCorrectionReasonCode
+  >[]
 > = {
   void: [
     { value: 'customer_changed_mind', icon: 'user-times' },
@@ -34,16 +37,21 @@ const REASONS: Record<
     { value: 'returned_damaged', icon: 'exclamation-circle' },
     { value: 'returned_other', icon: 'refresh' },
   ],
+  price: [
+    { value: 'misprinted_price', icon: 'tag' },
+    { value: 'shelf_price_changed', icon: 'shopping-basket' },
+  ],
 };
 
 const SELECTED = {
   void: { row: 'bg-semantic-danger-50 border-semantic-danger', box: 'bg-semantic-danger', dot: 'border-semantic-danger bg-semantic-danger' },
   refund: { row: 'bg-cinnamon-50 border-cinnamon-500', box: 'bg-cinnamon-500', dot: 'border-cinnamon-500 bg-cinnamon-500' },
+  price: { row: 'bg-cinnamon-50 border-cinnamon-500', box: 'bg-cinnamon-500', dot: 'border-cinnamon-500 bg-cinnamon-500' },
 } as const;
 
 interface SaleCorrectionReasonPickerProps {
   control: Control<SaleCorrectionFormData>;
-  mode: CorrectionMode;
+  mode: CorrectionUiMode;
 }
 
 // Single-choice reason list. It owns its field via Controller, so a pick re-renders only this card.
@@ -60,7 +68,7 @@ export const SaleCorrectionReasonPicker = memo(function SaleCorrectionReasonPick
         {t('reason_label')} *
       </StyledText>
       <StyledText variant="regular" className="text-ink-500 text-xs mt-0.5 mb-3">
-        {t(mode === 'void' ? 'sc_reason_hint_void' : 'sc_reason_hint_refund')}
+        {t(`sc_reason_hint_${mode}`)}
       </StyledText>
 
       <Controller

@@ -3,6 +3,7 @@ import { useAppSetting } from '@/hooks/useAppSetting';
 import { useOwnerPinGuard } from '@/hooks/useOwnerPinGuard';
 import { parseSaleId } from '@/components/sales/sale-details';
 import type {
+  PriceCorrectionReasonCode,
   RefundReasonCode,
   VoidReasonCode,
 } from '@/types/corrections.types';
@@ -18,7 +19,10 @@ import type { CorrectionMode } from './correctionImpact';
 const DEFAULT_WINDOW_HOURS = 24;
 const MS_PER_HOUR = 36e5;
 
-export type CorrectionReason = VoidReasonCode | RefundReasonCode;
+export type CorrectionReason =
+  | VoidReasonCode
+  | RefundReasonCode
+  | PriceCorrectionReasonCode;
 
 export interface SaleCorrectionFormData {
   reason: CorrectionReason;

@@ -4,11 +4,13 @@ import { ICON_COLOR } from '@/lib/theme';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import type { CorrectionMode } from './correctionImpact';
+import type { CorrectionUiMode } from './correctionImpact';
 
 interface SaleCorrectionSubmitBarProps {
-  mode: CorrectionMode;
+  mode: CorrectionUiMode;
   amount: number;
+  /** Replaces the default amount label, e.g. an idle instruction. */
+  label?: string | undefined;
   isPending: boolean;
   /** True while the sale is still loading. */
   disabled: boolean;
@@ -19,12 +21,14 @@ interface SaleCorrectionSubmitBarProps {
 const FILL = {
   void: 'bg-semantic-danger',
   refund: 'bg-persimmon-600',
+  price: 'bg-cinnamon-600',
 } as const;
 
 // The one primary action. The label carries the amount; a save error shows right above it so it is never off-screen.
 export function SaleCorrectionSubmitBar({
   mode,
   amount,
+  label: labelOverride,
   isPending,
   disabled,
   error,
@@ -34,9 +38,9 @@ export function SaleCorrectionSubmitBar({
   const inactive = disabled || isPending;
   const label = isPending
     ? t('sc_cta_saving')
-    : t(mode === 'void' ? 'sc_cta_void' : 'sc_cta_refund', {
+    : (labelOverride ?? t(mode === 'void' ? 'sc_cta_void' : 'sc_cta_refund', {
         amount: formatPesos(amount),
-      });
+      }));
 
   return (
     <View className="gap-2">
@@ -68,7 +72,7 @@ export function SaleCorrectionSubmitBar({
           <ActivityIndicator size="small" color={ICON_COLOR.paper} />
         ) : (
           <FontAwesome
-            name={mode === 'void' ? 'ban' : 'undo'}
+            name={mode === 'void' ? 'ban' : mode === 'refund' ? 'undo' : 'check'}
             size={16}
             color={disabled ? ICON_COLOR.inkMuted : ICON_COLOR.paper}
           />

@@ -2,6 +2,8 @@ import type { FontAwesome } from '@expo/vector-icons';
 import { formatPesos } from '@/lib/money';
 
 export type CorrectionMode = 'void' | 'refund';
+// The shared correction pieces also serve the price-correction screen.
+export type CorrectionUiMode = CorrectionMode | 'price';
 
 export interface ImpactLine {
   icon: keyof typeof FontAwesome.glyphMap;
