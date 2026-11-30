@@ -1,5 +1,6 @@
 import { ReceiptHero, Skeleton } from '@/components/ui';
 import { View } from 'react-native';
+import { TICKET_MAX_WIDTH } from './layout';
 
 const LINE_ROWS = [0, 1, 2];
 
@@ -8,17 +9,22 @@ export function SaleDetailsSkeleton() {
   return (
     <View
       className="pt-4 w-full self-center"
-      style={{ maxWidth: 480 }}
+      style={{ maxWidth: TICKET_MAX_WIDTH }}
       accessible
       accessibilityLabel="Loading resibo"
       accessibilityState={{ busy: true }}
     >
-      <ReceiptHero headerLabel="OFFICIAL RESIBO">
+      <ReceiptHero>
         <View className="px-5 pt-6 pb-4">
           <View className="flex-row justify-between">
             <View>
               <Skeleton width={80} height={10} />
-              <Skeleton width={190} height={44} borderRadius={8} style={{ marginTop: 8 }} />
+              <Skeleton
+                width={190}
+                height={44}
+                borderRadius={8}
+                style={{ marginTop: 8 }}
+              />
             </View>
             <Skeleton width={72} height={34} borderRadius={6} />
           </View>

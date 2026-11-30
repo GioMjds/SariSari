@@ -1,12 +1,11 @@
 import { StyledText } from '@/components/elements';
 import { ICON_COLOR } from '@/lib/theme';
-import { formatReceiptRef } from '@/utils';
 import { FontAwesome } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
 interface SaleDetailsHeaderProps {
-  /** Numeric sale id, formatted with the same ref as the receipts list. */
-  saleId: number;
+  /** Receipt ref like SR-0012; omitted when the id is invalid, leaving a plain title. */
+  refLabel?: string | undefined;
   onBack: () => void;
   /** Omitted while loading or when the sale is missing, hiding the More button. */
   onMore?: (() => void) | undefined;
@@ -16,8 +15,8 @@ const ICON_BUTTON =
   'w-11 h-11 rounded-full bg-paper-50 items-center justify-center border border-ink-100 active:bg-paper-100';
 
 // Top bar of the resibo screen: back, centered resibo ref, more actions.
-export function SaleDetailsHeader({ saleId, onBack, onMore }: SaleDetailsHeaderProps) {
-  const label = Number.isFinite(saleId) ? `Resibo ${formatReceiptRef(saleId)}` : 'Resibo';
+export function SaleDetailsHeader({ refLabel, onBack, onMore }: SaleDetailsHeaderProps) {
+  const label = refLabel ? `Resibo ${refLabel}` : 'Resibo';
 
   return (
     <View className="flex-row items-center justify-between px-4 pt-2 pb-2">
@@ -52,7 +51,7 @@ export function SaleDetailsHeader({ saleId, onBack, onMore }: SaleDetailsHeaderP
           <FontAwesome name="ellipsis-h" size={16} color={ICON_COLOR.ink} />
         </Pressable>
       ) : (
-        <View className="w-11 h-11" />
+        <View className="w-11 h-11" importantForAccessibility="no-hide-descendants" />
       )}
     </View>
   );

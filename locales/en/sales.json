@@ -16,5 +16,6 @@
 
   "emptyTitle": "No sales yet",
   "emptyBody": "Record your first sale to start your resibo book.",
-  "emptyCta": "New Sale"
+  "emptyCta": "New Sale",
+  "receiptThanks": "Note: Keep this receipt for your records."
 }

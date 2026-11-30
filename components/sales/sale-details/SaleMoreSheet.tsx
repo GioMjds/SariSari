@@ -6,7 +6,7 @@ interface SaleMoreSheetProps {
   visible: boolean;
   onClose: () => void;
   /** Fires once the sheet is fully gone, so a PIN prompt can follow without stacking modals. */
-  onClosed?: () => void;
+  onClosed?: (() => void) | undefined;
   refLabel: string;
   onCopyRef: () => void;
   /** False once a void, refund or price fix exists, because the correction log must keep the sale. */
@@ -27,7 +27,7 @@ export function SaleMoreSheet({
   onDelete,
 }: SaleMoreSheetProps) {
   return (
-    <Sheet visible={visible} onClose={onClose} {...(onClosed && { onClosed })} title="More">
+    <Sheet visible={visible} onClose={onClose} onClosed={onClosed} title="More">
       <SheetActionGroup>
         <SheetActionRow
           icon="clipboard"

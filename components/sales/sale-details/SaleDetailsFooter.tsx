@@ -4,6 +4,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { MotiView } from 'moti';
 import { ActivityIndicator, Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { TICKET_MAX_WIDTH } from './layout';
 
 interface SaleDetailsFooterProps {
   bottomInset: number;
@@ -12,14 +13,20 @@ interface SaleDetailsFooterProps {
   /** Omitted for cancelled sales, which hides the Fix sale button. */
   onFix?: (() => void) | undefined;
   /** Reports the bar's full height so the scroll content can clear it at any text size. */
-  onLayout?: (height: number) => void;
+  onHeightChange?: (height: number) => void;
 }
 
 // Above this font scale the two buttons stack so their labels never clip.
 const STACK_FONT_SCALE = 1.3;
 
 // Sticky bar pinned above the home indicator: share is primary, fixing the sale is secondary.
-export function SaleDetailsFooter({ bottomInset, onShare, sharing, onFix, onLayout }: SaleDetailsFooterProps) {
+export function SaleDetailsFooter({
+  bottomInset,
+  onShare,
+  sharing = false,
+  onFix,
+  onHeightChange,
+}: SaleDetailsFooterProps) {
   const reduceMotion = useReducedMotion();
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale > STACK_FONT_SCALE;
@@ -32,11 +39,11 @@ export function SaleDetailsFooter({ bottomInset, onShare, sharing, onFix, onLayo
       transition={{ type: 'timing', duration: reduceMotion ? 120 : 240, delay: 120 }}
       className="absolute bottom-0 left-0 right-0 bg-paper-200 border-t border-paper-300 px-4 pt-3"
       style={{ paddingBottom: bottomInset + 12 }}
-      onLayout={(e) => onLayout?.(e.nativeEvent.layout.height)}
+      onLayout={(e) => onHeightChange?.(e.nativeEvent.layout.height)}
     >
       <View
         className={`w-full self-center gap-2.5 ${stacked ? 'flex-col' : 'flex-row'}`}
-        style={{ maxWidth: 480 }}
+        style={{ maxWidth: TICKET_MAX_WIDTH }}
       >
         {onFix && (
           <Pressable
@@ -57,7 +64,7 @@ export function SaleDetailsFooter({ bottomInset, onShare, sharing, onFix, onLayo
           disabled={sharing}
           accessibilityRole="button"
           accessibilityLabel="Share resibo"
-          accessibilityState={{ busy: !!sharing, disabled: !!sharing }}
+          accessibilityState={{ busy: sharing, disabled: sharing }}
           className={`${onFix && !stacked ? 'flex-[1.4]' : button} min-h-12 rounded-xl bg-persimmon-600 flex-row items-center justify-center gap-2 px-3 py-2 active:bg-persimmon-700 ${
             sharing ? 'opacity-60' : ''
           }`}

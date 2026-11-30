@@ -23,7 +23,7 @@ export function SaleFixSheet({
   onRefund,
   onPriceCorrection,
 }: SaleFixSheetProps) {
-  const closedHint = `Window closed. Sales can be voided within ${windowHours}h.`;
+  const closedHint = `Window closed. Void and refund are allowed within ${windowHours}h of the sale.`;
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Fix this sale">

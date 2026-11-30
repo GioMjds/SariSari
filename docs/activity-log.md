@@ -1281,3 +1281,15 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Decision record: `obsidian-vault/03-Technical/ADR-010-payment-proof-and-channel.md`.
 - Not done: app screenshot and video (no emulator here), on-device check of the gallery picker, and deleting a customer leaves proof files behind.
 
+
+## 2026-11-30 - Sale details screen refactor
+
+- `app/(edit-forms)/sale-details/[id].tsx` now only renders. Data, derived values and actions moved to `components/sales/sale-details/useSaleDetails.ts`, same pattern as `usePriceCorrectionForm`. Not-found and error state moved to `SaleDetailsNotFound`.
+- Type safety: route param parsed by `parseSaleId` (string, string[] or undefined; positive integer only). Navigation uses typed object hrefs, so `as Href` casts are gone for the correction, price-correction and credit-details routes. `tsc` clean on touched files.
+- Behavior changes: unreadable sale timestamp now closes the void or refund window (was open). PDF share resets `sharing` in `finally`. Copy ref handles clipboard failure. Share handlers receive a non-null sale.
+- Unchanged: `/(tabs)/sales/receipts` fallback still uses `as Href`. Invalid id queries id 0 (no row) and shows not found.
+- Not done: unit test for `parseSaleId`, app screenshot and video (no emulator here).
+- Child components, step 2 and 3: added `getSaleKind` and `humanize` in `utils`, `layout.ts` (`TICKET_MAX_WIDTH`, `NOTICE_CARD_CLASS`) in `sale-details`. `SaleDetailsHero` now delegates to `saleStatus.ts` (`getSaleStatus`), `SaleCancelledNotice`, `SalePriceFixNotice` and `SaleCustomerRow`. Output is unchanged.
+- Known gap: `parseStoredTimestamp` returns an Invalid Date, not null, for an unparsable string, so `format()` would throw. It has 33 callers, so it is left for a separate change.
+- Child components, step 4: `SaleDetailsItemList` now delegates to `SaleLineRow` and `SaleProfitRow`. `TABULAR` moved to `layout.ts`; `amountClass` in `saleStatus.ts` is shared by Hero, ItemList and the line rows. Output is unchanged.
+- Child components, remaining items: `SaleDetailsHeader` takes `refLabel` (hook returns `hasValidId`); Footer `onLayout` renamed `onHeightChange` and `sharing` defaults to false; `SaleFixSheet` closed-window hint now covers void and refund; `Sheet` `onClosed` typed `| undefined` so `SaleMoreSheet` passes it directly.

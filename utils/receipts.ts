@@ -19,6 +19,12 @@ export const formatReceiptRef = (id: number) =>
 export const getCancelledKind = (sale: Pick<Sale, 'cancelled_at' | 'cancelled_by_kind'>) =>
   sale.cancelled_at ? CANCELLED_KIND[sale.cancelled_by_kind ?? 'void'] : null;
 
+export type SaleKind = 'cancelled' | 'credit' | 'cash';
+
+// One place for the cancelled, utang or cash split that drives tone, stamp and copy.
+export const getSaleKind = (sale: Pick<Sale, 'cancelled_at' | 'payment_type'>): SaleKind =>
+  sale.cancelled_at ? 'cancelled' : sale.payment_type === 'credit' ? 'credit' : 'cash';
+
 export interface ReceiptTotals {
   count: number;
   cash: number;
@@ -28,7 +34,12 @@ export interface ReceiptTotals {
 
 // Cancelled receipts are counted but never added to cash or utang.
 export const summarizeReceipts = (sales: Sale[]): ReceiptTotals => {
-  const totals: ReceiptTotals = { count: 0, cash: 0, utang: 0, cancelledCount: 0 };
+  const totals: ReceiptTotals = {
+    count: 0,
+    cash: 0,
+    utang: 0,
+    cancelledCount: 0,
+  };
   for (const sale of sales) {
     totals.count += 1;
     if (sale.cancelled_at) totals.cancelledCount += 1;

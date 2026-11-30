@@ -45,6 +45,12 @@ export const getDateRangeFromType = (
   }
 };
 
+// Turns a stored code like wrong_item_scanned into "Wrong item scanned".
+export const humanize = (code: string) => {
+  const text = code.replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 export const formatCurrency = (amount: number) => formatPesos(amount);
 
 export const formatCompactCurrency = (amount: number) =>

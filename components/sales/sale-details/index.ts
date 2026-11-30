@@ -5,3 +5,6 @@ export { SaleDetailsFooter } from './SaleDetailsFooter';
 export { SaleDetailsSkeleton } from './SaleDetailsSkeleton';
 export { SaleFixSheet } from './SaleFixSheet';
 export { SaleMoreSheet } from './SaleMoreSheet';
+export { SaleDetailsNotFound } from './SaleDetailsNotFound';
+export { useSaleDetails } from './useSaleDetails';
+export { TICKET_MAX_WIDTH } from './layout';

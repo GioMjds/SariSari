@@ -34,7 +34,7 @@ interface SheetProps {
   title?: string;
   children: React.ReactNode;
   /** Runs once the sheet has fully left the screen, so a follow-up modal can open safely. */
-  onClosed?: () => void;
+  onClosed?: (() => void) | undefined;
 }
 
 const DISMISS_DISTANCE = 96;
