@@ -17,6 +17,7 @@ import { RefreshableScrollView } from '@/components/ui';
 import { useHomeDashboardData } from '@/hooks/useHomeDashboardData';
 import { Prof, useChangeLog, withProf } from '@/utils/perf';
 import { Href, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useMemo, useRef } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -44,7 +45,7 @@ function HomeScreen() {
   const router = useRouter();
   const tabBarBottomOffset = useTabBarBottomOffset();
   const wide = useWindowDimensions().width >= WIDE_MIN_WIDTH;
-  const data = useHomeDashboardData();
+  const data = useHomeDashboardData(useIsFocused());
   const {
     stats,
     productCount,

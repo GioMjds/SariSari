@@ -18,6 +18,7 @@ import {
 } from '@/hooks';
 import { ReorderRecommendation } from '@/types/stock-intelligence.types';
 import { useRouter, Href } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/utils';
@@ -47,7 +48,7 @@ function RestockScreen() {
     data: recommendations,
     isLoading,
     refetch,
-  } = useStockRecommendations();
+  } = useStockRecommendations(useIsFocused());
   const savePlanMutation = useSaveReorderPlan();
   const deletePlanMutation = useDeleteReorderPlan();
 

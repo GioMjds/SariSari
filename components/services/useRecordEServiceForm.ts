@@ -35,6 +35,8 @@ export const TYPE_OPTIONS: {
   },
 ];
 
+export type RecordField = 'wallet' | 'amount' | 'phone' | 'proof';
+
 export function useRecordEServiceForm(initialType: DigitalTransactionType) {
   const { t } = useTranslation('eServices');
   const router = useRouter();
@@ -57,6 +59,9 @@ export function useRecordEServiceForm(initialType: DigitalTransactionType) {
   const [proofUri, setProofUri] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<RecordField | null>(null);
+  // Bumps on every failed check so the screen scrolls even when the same field fails twice.
+  const [errorTick, setErrorTick] = useState(0);
   const markSaved = useDiscardGuard(
     !!(amountStr || phone || reference || proofUri || note),
   );
@@ -70,6 +75,18 @@ export function useRecordEServiceForm(initialType: DigitalTransactionType) {
     TYPE_OPTIONS.find((o) => o.value === type)?.amountKey ?? 'amountCashIn',
   );
 
+  const fail = (field: RecordField | null, message: string) => {
+    setError(message);
+    setErrorField(field);
+    setErrorTick((n) => n + 1);
+  };
+
+  const clearField = (field: RecordField) => {
+    if (errorField !== field) return;
+    setError(null);
+    setErrorField(null);
+  };
+
   const setSuggestedFee = (next: DigitalTransactionType, value: number) => {
     if (feeTouched) return;
     const suggested = suggestServiceFee(next, value);
@@ -78,6 +95,7 @@ export function useRecordEServiceForm(initialType: DigitalTransactionType) {
 
   const changeAmount = (value: string) => {
     setAmountStr(value);
+    clearField('amount');
     setSuggestedFee(type, Math.round(tryParsePesosInput(value)));
   };
 
@@ -98,7 +116,15 @@ export function useRecordEServiceForm(initialType: DigitalTransactionType) {
       quality: 0.6,
     });
     const uri = result.canceled ? undefined : result.assets[0]?.uri;
-    if (uri) setProofUri(uri);
+    if (uri) {
+      setProofUri(uri);
+      clearField('proof');
+    }
+  };
+
+  const changePhone = (value: string) => {
+    setPhone(value);
+    clearField('phone');
   };
 
   const draft = useMemo((): NewDigitalTransaction | null => {
@@ -147,29 +173,18 @@ export function useRecordEServiceForm(initialType: DigitalTransactionType) {
   }, [draft]);
 
   const submit = async () => {
-    if (selectedWalletId === null) {
-      setError(t('addWalletFirst'));
-      return;
-    }
-    if (!draft) {
-      setError(t('modalNeedAmount'));
-      return;
-    }
-    if (showFee && !phone.trim()) {
-      setError(t('modalNeedPhone'));
-      return;
-    }
-    if (proofRequired && !proofUri) {
-      setError(t('modalNeedProof'));
-      return;
-    }
+    if (selectedWalletId === null) return fail('wallet', t('addWalletFirst'));
+    if (!draft) return fail('amount', t('modalNeedAmount'));
+    if (showFee && !phone.trim()) return fail('phone', t('modalNeedPhone'));
+    if (proofRequired && !proofUri) return fail('proof', t('modalNeedProof'));
     setError(null);
+    setErrorField(null);
     try {
       await record.mutateAsync(draft);
       markSaved();
       router.back();
     } catch (e) {
-      setError(errorMessage(e, t, 'modalSaveFailed'));
+      fail(null, errorMessage(e, t, 'modalSaveFailed'));
     }
   };
 
@@ -193,7 +208,7 @@ export function useRecordEServiceForm(initialType: DigitalTransactionType) {
     removeFloat,
     setRemoveFloat,
     phone,
-    setPhone,
+    changePhone,
     reference,
     setReference,
     proofUri,
@@ -204,6 +219,8 @@ export function useRecordEServiceForm(initialType: DigitalTransactionType) {
     setNote,
     preview,
     error,
+    errorField,
+    errorTick,
     isPending: record.isPending,
     submit,
     goBack: router.back,

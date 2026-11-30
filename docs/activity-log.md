@@ -1499,3 +1499,24 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Database errors (`ERR_NO_FLOAT`, `ERR_VOID_BELOW_ZERO` in `lib/digitalServices.ts`) are translated through `errorMessage`. Screenshot picker quality 0.6.
 - Tests: `tests/database/digital-services.test.ts` now 13 pass. `tsc` clean for touched files.
 - Not done: logo files are still large (no image tool available here to downscale them), screenshots are not resized on save (`expo-image-manipulator` is not installed), no component tests for the screens, not run on a device.
+
+## 2026-11-30 - E-Services: second audit pass (harden, adapt, clarify, optimize, polish)
+
+- Record and New Wallet screens: a failed save now scrolls to the failing field (`useScrollToField`), focuses the amount, phone or name input, and turns its border or label red. The error clears when the field is fixed. Forms expose `errorField` and `errorTick`.
+- Ledger: content is a 560 px column on tablets. While a phone search runs, the date selector is dimmed and inert, the list says "Searching all dates", and the income card notes that it still shows the selected range.
+- Service chips and provider tiles use radio semantics (`checked`). The proof viewer uses a token background. The submit bar adds error room (`ESERVICE_ERROR_HEIGHT`) only while an error shows.
+- `errorMessage` falls back to a translated generic message for unknown database errors.
+- Assets: `bank-10.png` (ShopeePay) and `bank-14.png` (China Bank) downscaled to 512 px wide, transparency kept. Both are tracked in git. `bank-6.webp` (BPI, 3840 px) is unchanged: no WebP encoder here, and swapping it for a PNG means editing `lib/payment-channels.ts`.
+- Tests: new `tests/hooks/useRecordEServiceForm.test.ts` and `tests/components/provider-grid.test.tsx`; 19 e-services tests pass.
+- Not done: screenshots are still not resized on save (`expo-image-manipulator` not installed); not run on a device.
+
+## 2026-11-30 - Performance Tier 1: stop the refetch storm after writes
+
+- `invalidateProductDependencies` (`hooks/useProducts.ts`) no longer passes `refetchType: 'all'`. Only queries a mounted screen observes refetch; unobserved cache entries (old POS and Inventory searches, product lookups, catalog lookups) are marked stale and refetch on next use. Dropped the dead `['reports']` key and the `productId` argument (`detail(id)` is already under `['products']`).
+- `invalidateSaleDependencies` (`hooks/useSales.ts`) is exported and takes `affectsCredit`. A cash sale no longer invalidates `customers`, `credit-transactions` or `credit-kpis`, since those read only `credit_transactions` and `payments`. Removed keys already covered by a prefix (`sales-stats`, `inventory`, `['sales', ...]` by id, items, recent) and the `saleId` argument.
+- `hooks/useStockMutations.ts`: removed the `refetch()` after invalidation, which ran the full products query twice. `useAdjustStock` keeps observing the list because its `mutationFn` reads quantity from that cache; the other three hooks no longer subscribe to it.
+- `hooks/usePriceHistory.ts`: removed a duplicate `['price-history']` invalidation.
+- `jest.setup.ts`: the `@/configs/sqlite` mock now exports a no-op `perfMark`.
+- Tests: new `tests/hooks/invalidation.test.ts` (3 pass). The full suite has 18 failures in 3 database suites (`no such table: digital_transactions`), caused by the in-progress E-Services migration and not by this change. `tsc` is clean for touched files.
+- Why it is safe: an invalidated query counts as stale whatever its `staleTime`, so it refetches on next mount or `fetchQuery` (checked in `query-core` `isStaleByTime`).
+- Not done: no device measurement yet. Frozen tabs still refetch because their observers stay active; that is Tier 2 (`subscribed: isFocused`).

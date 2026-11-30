@@ -111,5 +111,6 @@
   "errorVoidBelowZero": "Kapag na-void, bababa sa zero ang wallet. Magdagdag muna ng float.",
   "proofClose": "Isara ang screenshot",
   "proofZoomHint": "I-tap para i-zoom ang screenshot",
-  "searchAllDates": "Hinahanap sa lahat ng petsa"
+  "searchAllDates": "Hinahanap sa lahat ng petsa",
+  "incomeRangeNote": "Ang kita ay para sa napiling petsa, hindi sa hinahanap."
 }

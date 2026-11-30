@@ -138,6 +138,7 @@ export function useInventory() {
 export function usePaginatedInventoryTransactions(
   search: string = '',
   type: string = 'all',
+  subscribed = true,
 ) {
   return useInfiniteQuery({
     queryKey: ['inventory_transactions', 'infinite', search, type],
@@ -153,15 +154,20 @@ export function usePaginatedInventoryTransactions(
     // Keep the last results on screen while a new search or filter loads, so the list never blanks.
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    subscribed,
   });
 }
 
-export function useInventoryTransactionTypeCounts(search: string = '') {
+export function useInventoryTransactionTypeCounts(
+  search: string = '',
+  subscribed = true,
+) {
   return useQuery({
     queryKey: ['inventory_transactions', 'type-counts', search],
     queryFn: () => getInventoryTransactionTypeCounts(search),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    subscribed,
   });
 }
 

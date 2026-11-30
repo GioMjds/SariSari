@@ -1,8 +1,9 @@
 import { StyledText } from '@/components/elements';
 import { Pressable, View } from 'react-native';
 
-/** Bar height with room for a two-line error above the button. */
-export const ESERVICE_SUBMIT_BAR_HEIGHT = 120;
+export const ESERVICE_SUBMIT_BAR_HEIGHT = 76;
+/** Extra room the bar needs while it shows a two-line error. */
+export const ESERVICE_ERROR_HEIGHT = 44;
 
 interface EServiceSubmitBarProps {
   label: string;

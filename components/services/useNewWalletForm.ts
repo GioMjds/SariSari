@@ -23,6 +23,8 @@ const toOption = (p: { id: string; label: string }): ProviderOption => ({
 export const BANK_OPTIONS = PAYMENT_CHANNELS.map(toOption);
 export const LOAD_OPTIONS = E_LOAD_NETWORKS.map(toOption);
 
+export type WalletField = 'provider' | 'name';
+
 export function useNewWalletForm() {
   const { t } = useTranslation('eServices');
   const router = useRouter();
@@ -34,14 +36,23 @@ export function useNewWalletForm() {
   const [nameTouched, setNameTouched] = useState(false);
   const [balanceStr, setBalanceStr] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<WalletField | null>(null);
+  const [errorTick, setErrorTick] = useState(0);
   const markSaved = useDiscardGuard(providerId !== null || balanceStr !== '');
   const nameTaken = wallets.some(
     (w) => w.name.trim().toLowerCase() === name.trim().toLowerCase(),
   );
 
+  const fail = (field: WalletField | null, message: string) => {
+    setError(message);
+    setErrorField(field);
+    setErrorTick((n) => n + 1);
+  };
+
   const selectProvider = (option: ProviderOption) => {
     setProviderId(option.id);
     setError(null);
+    setErrorField(null);
     if (!nameTouched) {
       setName(option.id === WALLET_OTHER ? '' : option.label);
     }
@@ -50,17 +61,15 @@ export function useNewWalletForm() {
   const changeName = (value: string) => {
     setNameTouched(true);
     setName(value);
+    if (errorField === 'name') {
+      setError(null);
+      setErrorField(null);
+    }
   };
 
   const submit = async () => {
-    if (!providerId) {
-      setError(t('walletNeedProvider'));
-      return;
-    }
-    if (!name.trim()) {
-      setError(t('walletNeedName'));
-      return;
-    }
+    if (!providerId) return fail('provider', t('walletNeedProvider'));
+    if (!name.trim()) return fail('name', t('walletNeedName'));
     const isOther = providerId === WALLET_OTHER;
     const wallet: NewDigitalWallet = {
       name,
@@ -75,7 +84,7 @@ export function useNewWalletForm() {
       markSaved();
       router.back();
     } catch (e) {
-      setError(errorMessage(e, t, 'modalSaveFailed'));
+      fail(null, errorMessage(e, t, 'modalSaveFailed'));
     }
   };
 
@@ -86,6 +95,8 @@ export function useNewWalletForm() {
     balanceStr,
     setBalanceStr,
     error,
+    errorField,
+    errorTick,
     isPending: createWallet.isPending,
     selectProvider,
     changeName,

@@ -224,9 +224,7 @@ describe('errorMessage', () => {
     expect(errorMessage(new Error(ERR_VOID_BELOW_ZERO), t, 'f')).toBe(
       't:errorVoidBelowZero',
     );
-    expect(errorMessage(new Error('Wallet not found'), t, 'f')).toBe(
-      'Wallet not found',
-    );
+    expect(errorMessage(new Error('Wallet not found'), t, 'f')).toBe('t:f');
     expect(errorMessage('boom', t, 'f')).toBe('t:f');
   });
 

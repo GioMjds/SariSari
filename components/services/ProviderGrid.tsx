@@ -32,9 +32,9 @@ export function ProviderGrid({
           <View key={option.id} className="w-1/3 p-1">
             <Pressable
               onPress={() => onSelect(option)}
-              accessibilityRole="button"
+              accessibilityRole="radio"
               accessibilityLabel={option.label}
-              accessibilityState={{ selected }}
+              accessibilityState={{ checked: selected }}
               style={{ minHeight: 96 }}
               className={`items-center justify-center rounded-xl border px-1 py-2 active:opacity-70 ${
                 selected

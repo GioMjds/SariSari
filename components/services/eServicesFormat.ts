@@ -33,14 +33,15 @@ export const expectsProof = (type: DigitalTransactionType): boolean =>
 export const proofUri = (item: DigitalTransaction): string | null =>
   item.proofPath ? new File(Paths.document, item.proofPath).uri : null;
 
-/** Turns a thrown database error into a translated message. */
+/** Turns a thrown database error into a translated message; unknown errors get the fallback. */
 export const errorMessage = (
   e: unknown,
   t: (key: string) => string,
   fallbackKey: string,
 ): string => {
-  if (!(e instanceof Error)) return t(fallbackKey);
-  if (e.message === ERR_NO_FLOAT) return t('errorNoFloat');
-  if (e.message === ERR_VOID_BELOW_ZERO) return t('errorVoidBelowZero');
-  return e.message || t(fallbackKey);
+  if (e instanceof Error && e.message === ERR_NO_FLOAT) return t('errorNoFloat');
+  if (e instanceof Error && e.message === ERR_VOID_BELOW_ZERO) {
+    return t('errorVoidBelowZero');
+  }
+  return t(fallbackKey);
 };

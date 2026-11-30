@@ -36,13 +36,14 @@ import {
 import { useCallback } from 'react';
 
 // KPI
-export const useReportKPIs = (dateRange: DateRange) =>
+export const useReportKPIs = (dateRange: DateRange, subscribed = true) =>
   useQuery<ReportKPIs>({
     queryKey: ['report-kpis', dateRange.startDate, dateRange.endDate],
     queryFn: () => getReportKPIs(dateRange),
     enabled: !!dateRange,
     placeholderData: keepPreviousData,
     staleTime: 2 * 60 * 1000,
+    subscribed,
   });
 
 // Sales

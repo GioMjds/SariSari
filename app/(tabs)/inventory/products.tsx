@@ -25,6 +25,7 @@ import {
 import { type InventoryEventType } from '@/types/inventory.types';
 import type { Product } from '@/types/products.types';
 import { withProf } from '@/utils/perf';
+import { useIsFocused } from '@react-navigation/native';
 import {
   useFocusEffect,
   useLocalSearchParams,
@@ -119,7 +120,12 @@ function ProductsScreen() {
     return opts;
   }, [category, supplier, alert]);
 
-  const productsQuery = usePaginatedProducts(searchTerm, filter, filterOptions);
+  const productsQuery = usePaginatedProducts(
+    searchTerm,
+    filter,
+    filterOptions,
+    useIsFocused(),
+  );
 
   const {
     refetch: refetchProducts,

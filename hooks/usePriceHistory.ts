@@ -24,10 +24,11 @@ export const priceHistoryKeys = {
     [...priceHistoryKeys.all, 'history', productId] as const,
 };
 
-export function useRepriceFlags() {
+export function useRepriceFlags(subscribed = true) {
   return useQuery({
     queryKey: priceHistoryKeys.flags(),
     queryFn: () => getRepriceFlags(),
+    subscribed,
   });
 }
 

@@ -23,10 +23,11 @@ export const stockIntelligenceKeys = {
     [...stockIntelligenceKeys.all, 'palengke', filter] as const,
 };
 
-export function useStockRecommendations() {
+export function useStockRecommendations(subscribed = true) {
   return useQuery({
     queryKey: stockIntelligenceKeys.recommendations(),
     queryFn: () => listReorderRecommendations(),
+    subscribed,
   });
 }
 

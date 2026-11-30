@@ -2,6 +2,7 @@ import { StyledText } from '@/components/elements';
 import { MoreDetailHeader } from '@/components/more';
 import {
   EServiceSubmitBar,
+  ESERVICE_ERROR_HEIGHT,
   ESERVICE_SUBMIT_BAR_HEIGHT,
 } from '@/components/services/EServiceSubmitBar';
 import { ProviderGrid } from '@/components/services/ProviderGrid';
@@ -10,9 +11,12 @@ import {
   LOAD_OPTIONS,
   useNewWalletForm,
   WALLET_OTHER,
+  type WalletField,
 } from '@/components/services/useNewWalletForm';
+import { useScrollToField } from '@/components/services/useScrollToField';
 import { KEYBOARD_TOOLBAR_THEME } from '@/lib/theme';
 import { withProf } from '@/utils/perf';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, TextInput, View } from 'react-native';
 import {
@@ -45,6 +49,15 @@ function NewWalletScreen() {
   const { t: tc } = useTranslation('common');
   const insets = useSafeAreaInsets();
   const form = useNewWalletForm();
+  const { scrollRef, onField, scrollTo } = useScrollToField<WalletField>(0);
+  const nameRef = useRef<TextInput>(null);
+
+  // Bring the failed section into view, and open the keyboard on the name.
+  useEffect(() => {
+    if (!form.errorField) return;
+    scrollTo(form.errorField);
+    if (form.errorField === 'name') nameRef.current?.focus();
+  }, [form.errorTick, form.errorField, scrollTo]);
   const otherOptions = [{ id: WALLET_OTHER, label: t('walletOther') }];
 
   return (
@@ -57,6 +70,7 @@ function NewWalletScreen() {
       />
 
       <KeyboardAwareScrollView
+        ref={scrollRef}
         className="flex-1"
         showsVerticalScrollIndicator={false}
         bottomOffset={ESERVICE_SUBMIT_BAR_HEIGHT + 16}
@@ -64,10 +78,15 @@ function NewWalletScreen() {
         keyboardDismissMode="interactive"
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingBottom: ESERVICE_SUBMIT_BAR_HEIGHT + insets.bottom + 24,
+          paddingBottom:
+            ESERVICE_SUBMIT_BAR_HEIGHT +
+            (form.error ? ESERVICE_ERROR_HEIGHT : 0) +
+            insets.bottom +
+            24,
         }}
       >
         <View className={CONTENT}>
+        <View onLayout={onField('provider')}>
         <SectionTitle>{t('walletSectionBanks')}</SectionTitle>
         <ProviderGrid
           options={BANK_OPTIONS}
@@ -88,7 +107,9 @@ function NewWalletScreen() {
           selectedId={form.providerId}
           onSelect={form.selectProvider}
         />
+        </View>
 
+        <View onLayout={onField('name')}>
         <StyledText
           variant="semibold"
           className="text-sm text-ink-700 mt-5"
@@ -96,10 +117,11 @@ function NewWalletScreen() {
           {t('walletNameLabel')}
         </StyledText>
         <TextInput
+          ref={nameRef}
           value={form.name}
           onChangeText={form.changeName}
           accessibilityLabel={t('walletNameLabel')}
-          className="mt-2 bg-paper-50 border border-paper-300 rounded-xl px-4 text-base text-ink-900"
+          className={`mt-2 bg-paper-50 border rounded-xl px-4 text-base text-ink-900 ${form.errorField === 'name' ? 'border-semantic-danger' : 'border-paper-300'}`}
           style={{ minHeight: 52 }}
         />
         <StyledText
@@ -108,6 +130,7 @@ function NewWalletScreen() {
         >
           {form.nameTaken ? t('walletNameTaken') : t('walletNameHelp')}
         </StyledText>
+        </View>
 
         <StyledText
           variant="semibold"

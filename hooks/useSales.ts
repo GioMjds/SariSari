@@ -147,10 +147,11 @@ export function useSaleCorrections(saleId: number | null) {
   });
 }
 
-export function useRecentSales(limit: number) {
+export function useRecentSales(limit: number, subscribed = true) {
   return useQuery({
     queryKey: salesKeys.byDateRange('recent', limit.toString()),
     queryFn: () => getRecentSales(limit),
+    subscribed,
   });
 }
 
@@ -184,7 +185,7 @@ export function useTodayStats() {
 }
 
 // Midnight to this time yesterday, so mid-day "vs yesterday" compares like with like.
-export function useYesterdaySoFarStats() {
+export function useYesterdaySoFarStats(subscribed = true) {
   return useQuery({
     queryKey: [...salesKeys.salesStats, 'yesterday-so-far'],
     queryFn: () => {
@@ -194,6 +195,7 @@ export function useYesterdaySoFarStats() {
       start.setHours(0, 0, 0, 0);
       return getSaleStatsBetween(start, end);
     },
+    subscribed,
   });
 }
 
@@ -238,10 +240,11 @@ export function useInsertSale() {
   });
 }
 
-export function useAllSales() {
+export function useAllSales(subscribed = true) {
   return useQuery({
     queryKey: salesKeys.all,
     queryFn: () => getAllSales(),
+    subscribed,
   });
 }
 

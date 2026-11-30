@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useTabBarBottomOffset } from '@/components/layout';
 import {
   useFinancialTotals,
@@ -79,7 +80,7 @@ export function MoreHomeScreen() {
   const today = getTodayDateString();
   const financialTotals = useFinancialTotals(today, today);
   const snapshots = useLocalSnapshots();
-  const repriceFlags = useRepriceFlags();
+  const repriceFlags = useRepriceFlags(useIsFocused());
   const navigate = useMoreDestinationNavigation();
   const bottomOffset = useTabBarBottomOffset();
   const { width } = useWindowDimensions();

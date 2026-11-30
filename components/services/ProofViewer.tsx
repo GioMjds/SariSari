@@ -4,7 +4,7 @@ import { FontAwesome } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
 import {
   Gesture,
   GestureDetector,
@@ -109,7 +109,8 @@ export function ProofViewer({ uri, onClose }: ProofViewerProps) {
       animationType="fade"
       onRequestClose={onClose}
     >
-      <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#0E0C0A' }}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <View className="flex-1 bg-ink-900">
         <GestureDetector gesture={gesture}>
           <Animated.View style={[{ flex: 1 }, imageStyle]}>
             {uri ? (
@@ -132,6 +133,7 @@ export function ProofViewer({ uri, onClose }: ProofViewerProps) {
         >
           <FontAwesome name="times" size={18} color={ICON_COLOR.paper} />
         </Pressable>
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );

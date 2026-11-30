@@ -78,14 +78,15 @@ function useLocalDay(): string {
   return day;
 }
 
-export function useHomeDashboardData() {
+// subscribed=false pauses the Home-only queries a sale invalidates while Home is hidden; the rest are shared with POS or the tab bar.
+export function useHomeDashboardData(subscribed = true) {
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
 
   const stockSummaryQuery = useProductStockSummary();
   const todayStatsQuery = useTodayStats();
   // Only 3 recent sales are rendered, so fetch only what we need.
-  const { data: recentSalesData } = useRecentSales(3);
+  const { data: recentSalesData } = useRecentSales(3, subscribed);
   const {
     data: creditKpis,
     error: creditKpisError,
@@ -114,14 +115,14 @@ export function useHomeDashboardData() {
     data: todayKpisData,
     error: todayKpisError,
     isLoading: kpisLoading,
-  } = useReportKPIs(todayRange);
+  } = useReportKPIs(todayRange, subscribed);
   const { data: topSellingToday } = useTopSellingProducts(todayRange, 3);
   const {
     data: weekPoints,
     isError: weekFailed,
     isLoading: weekLoading,
   } = useSalesOverTime(weekRange);
-  const { data: yesterdaySoFar } = useYesterdaySoFarStats();
+  const { data: yesterdaySoFar } = useYesterdaySoFarStats(subscribed);
   // Supplier debt is a soft reminder like stocktake, so it never blocks the first render.
   const { data: supplierDue } = usePayablesDueSummary(today);
 

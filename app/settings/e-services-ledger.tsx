@@ -38,6 +38,9 @@ import { Alert, getDateRangeFromType } from '@/utils';
 const ALL_START = '1970-01-01';
 const ALL_END = '9999-12-31';
 
+/** Keeps the list a readable column on tablets. */
+const CONTENT = 'w-full max-w-[560px]';
+
 const keyOf = (item: DigitalTransaction) => String(item.id);
 
 function EServicesLedger() {
@@ -116,7 +119,7 @@ function EServicesLedger() {
 
   const renderItem = useCallback(
     ({ item }: { item: DigitalTransaction }) => (
-      <View className="px-5">
+      <View className={`${CONTENT} px-5`}>
         <TransactionCard item={item} onPress={setSelected} />
       </View>
     ),
@@ -127,7 +130,7 @@ function EServicesLedger() {
   const isError = walletsQuery.isError || transactionsQuery.isError;
 
   const header = (
-    <>
+    <View className={CONTENT}>
       <View className="px-5 mt-5">
         <SearchBar
           value={search}
@@ -181,7 +184,12 @@ function EServicesLedger() {
         ))}
       </View>
 
-      <View className="px-5 mt-5">
+      <View
+        className={`px-5 mt-5 ${query ? 'opacity-40' : ''}`}
+        pointerEvents={query ? 'none' : 'auto'}
+        accessibilityElementsHidden={!!query}
+        importantForAccessibility={query ? 'no-hide-descendants' : 'auto'}
+      >
         <DateRangeSelector activeRange={preset} onRangeChange={setPreset} />
       </View>
 
@@ -199,11 +207,12 @@ function EServicesLedger() {
           </StyledText>
         ) : null}
       </View>
-    </>
+    </View>
   );
 
   const empty = (
-    <View className="mx-5 items-center rounded-2xl border border-dashed border-ink-200 bg-paper-50 px-6 py-8">
+    <View className={`${CONTENT} px-5`}>
+    <View className="items-center rounded-2xl border border-dashed border-ink-200 bg-paper-50 px-6 py-8">
       <SariMascot state="empty" size={96} style={{ marginBottom: 12 }} />
       <StyledText
         variant="extrabold"
@@ -218,9 +227,11 @@ function EServicesLedger() {
         {query ? t('noResultsBody') : t('emptyBody')}
       </StyledText>
     </View>
+    </View>
   );
 
   const footer = (
+    <View className={CONTENT}>
     <SettingsSection title={t('incomeTitle')}>
       <View className="px-4 py-4">
         <StyledText variant="extrabold" className="text-2xl text-ink-900">
@@ -232,8 +243,14 @@ function EServicesLedger() {
             drawer: signedPesos(summary?.cashDrawerNet ?? 0),
           })}
         </StyledText>
+        {query ? (
+          <StyledText variant="regular" className="text-xs text-ink-600 mt-1">
+            {t('incomeRangeNote')}
+          </StyledText>
+        ) : null}
       </View>
     </SettingsSection>
+    </View>
   );
 
   return (
@@ -282,7 +299,10 @@ function EServicesLedger() {
           initialNumToRender={8}
           windowSize={7}
           removeClippedSubviews
-          contentContainerStyle={{ paddingBottom: bottomOffset + 24 }}
+          contentContainerStyle={{
+            alignItems: 'center',
+            paddingBottom: bottomOffset + 24,
+          }}
         />
       )}
 

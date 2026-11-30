@@ -134,6 +134,7 @@ export function usePaginatedProducts(
     supplier?: string | undefined;
     alert?: string | undefined;
   },
+  subscribed = true,
 ) {
   return useInfiniteQuery({
     queryKey: productKeys.infinite(
@@ -170,6 +171,7 @@ export function usePaginatedProducts(
     },
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     staleTime: 60_000,
+    subscribed,
   });
 }
 

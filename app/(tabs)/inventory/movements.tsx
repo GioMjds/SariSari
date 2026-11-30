@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import {
   useInventoryTransactionTypeCounts,
   usePaginatedInventoryTransactions,
@@ -37,8 +38,13 @@ function MovementsScreen() {
   const [selectedType, setSelectedType] = useState<LedgerTypeFilter>('all');
   const hasFilters = searchQuery !== '' || selectedType !== 'all';
 
-  const txQuery = usePaginatedInventoryTransactions(searchQuery, selectedType);
-  const countsQuery = useInventoryTransactionTypeCounts(searchQuery);
+  const isFocused = useIsFocused();
+  const txQuery = usePaginatedInventoryTransactions(
+    searchQuery,
+    selectedType,
+    isFocused,
+  );
+  const countsQuery = useInventoryTransactionTypeCounts(searchQuery, isFocused);
   const counts = countsQuery.data ?? EMPTY_COUNTS;
   const { fetchNextPage, refetch, error } = txQuery;
   const refetchCounts = countsQuery.refetch;

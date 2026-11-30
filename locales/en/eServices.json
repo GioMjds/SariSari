@@ -111,5 +111,6 @@
   "errorVoidBelowZero": "Voiding would leave this wallet below zero. Add float first.",
   "proofClose": "Close screenshot",
   "proofZoomHint": "Tap to zoom the screenshot",
-  "searchAllDates": "Searching all dates"
+  "searchAllDates": "Searching all dates",
+  "incomeRangeNote": "Income shows the selected date range, not the search."
 }

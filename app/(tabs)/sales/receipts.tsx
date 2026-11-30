@@ -24,6 +24,7 @@ import {
   summarizeReceipts,
 } from '@/utils';
 import { Href, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import {
   useCallback,
   useDeferredValue,
@@ -63,7 +64,7 @@ function Receipts() {
     refetch: refetchSales,
     isLoading,
     isError,
-  } = useAllSales();
+  } = useAllSales(useIsFocused());
   // Typing stays responsive while the ledger re-filters at lower priority.
   const deferredQuery = useDeferredValue(searchQuery);
 

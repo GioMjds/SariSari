@@ -2,6 +2,7 @@ import { StyledText } from '@/components/elements';
 import { MoreDetailHeader } from '@/components/more';
 import {
   EServiceSubmitBar,
+  ESERVICE_ERROR_HEIGHT,
   ESERVICE_SUBMIT_BAR_HEIGHT,
 } from '@/components/services/EServiceSubmitBar';
 import {
@@ -9,9 +10,11 @@ import {
   type ProviderOption,
 } from '@/components/services/ProviderGrid';
 import {
+  type RecordField,
   TYPE_OPTIONS,
   useRecordEServiceForm,
 } from '@/components/services/useRecordEServiceForm';
+import { useScrollToField } from '@/components/services/useScrollToField';
 import { E_LOAD_NETWORKS } from '@/lib/eload-networks';
 import { formatPesos } from '@/lib/money';
 import { KEYBOARD_TOOLBAR_THEME } from '@/lib/theme';
@@ -19,6 +22,7 @@ import type { DigitalTransactionType } from '@/types/digitalServices.types';
 import { withProf } from '@/utils/perf';
 import { Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import {
@@ -61,8 +65,8 @@ function Chip({
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
       style={{ minHeight: 48 }}
       className={`px-4 rounded-xl border justify-center mr-2 mb-2 ${
         selected
@@ -89,6 +93,19 @@ function RecordEServiceScreen() {
     type?: DigitalTransactionType;
   }>();
   const form = useRecordEServiceForm(typeParam ?? 'cash_in');
+  const { scrollRef, onField, scrollTo } = useScrollToField<RecordField>(16);
+  const amountRef = useRef<TextInput>(null);
+  const phoneRef = useRef<TextInput>(null);
+  const inputClass = (field: RecordField, extra = '') =>
+    `${form.errorField === field ? INPUT.replace('border-paper-300', 'border-semantic-danger') : INPUT} ${extra}`;
+
+  // Bring the field that failed into view, and open the keyboard on text fields.
+  useEffect(() => {
+    if (!form.errorField) return;
+    scrollTo(form.errorField);
+    if (form.errorField === 'amount') amountRef.current?.focus();
+    if (form.errorField === 'phone') phoneRef.current?.focus();
+  }, [form.errorTick, form.errorField, scrollTo]);
 
   const walletOptions: ProviderOption[] = form.wallets.map((w) => ({
     id: String(w.id),
@@ -106,6 +123,7 @@ function RecordEServiceScreen() {
       />
 
       <KeyboardAwareScrollView
+        ref={scrollRef}
         className="flex-1"
         showsVerticalScrollIndicator={false}
         bottomOffset={ESERVICE_SUBMIT_BAR_HEIGHT + 16}
@@ -114,7 +132,11 @@ function RecordEServiceScreen() {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 16,
-          paddingBottom: ESERVICE_SUBMIT_BAR_HEIGHT + insets.bottom + 24,
+          paddingBottom:
+            ESERVICE_SUBMIT_BAR_HEIGHT +
+            (form.error ? ESERVICE_ERROR_HEIGHT : 0) +
+            insets.bottom +
+            24,
         }}
       >
         <View className={CONTENT}>
@@ -129,6 +151,7 @@ function RecordEServiceScreen() {
           ))}
         </View>
 
+        <View onLayout={onField('wallet')}>
         <Label>{t('modalWallet')}</Label>
         <View className="mt-2">
           {walletOptions.length === 0 ? (
@@ -156,6 +179,7 @@ function RecordEServiceScreen() {
             />
           )}
         </View>
+        </View>
 
         {form.type === 'eload' ? (
           <>
@@ -173,16 +197,19 @@ function RecordEServiceScreen() {
           </>
         ) : null}
 
-        <Label>{form.amountLabel}</Label>
-        <TextInput
-          value={form.amountStr}
-          onChangeText={form.changeAmount}
-          keyboardType="decimal-pad"
-          placeholder="0"
-          accessibilityLabel={form.amountLabel}
-          className={`${INPUT} text-lg`}
-          style={{ minHeight: 52 }}
-        />
+        <View onLayout={onField('amount')}>
+          <Label>{form.amountLabel}</Label>
+          <TextInput
+            ref={amountRef}
+            value={form.amountStr}
+            onChangeText={form.changeAmount}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            accessibilityLabel={form.amountLabel}
+            className={inputClass('amount', 'text-lg')}
+            style={{ minHeight: 52 }}
+          />
+        </View>
 
         {form.showFee ? (
           <>
@@ -231,21 +258,28 @@ function RecordEServiceScreen() {
 
         {form.showFee ? (
           <>
-            <Label>{t('modalPhone')}</Label>
-            <TextInput
-              value={form.phone}
-              onChangeText={form.setPhone}
-              keyboardType="phone-pad"
-              accessibilityLabel={t('modalPhone')}
-              className={INPUT}
-              style={{ minHeight: 52 }}
-            />
-            <StyledText variant="regular" className="text-xs text-ink-600 mt-1">
-              {t('modalPhoneHelp')}
-            </StyledText>
+            <View onLayout={onField('phone')}>
+              <Label>{t('modalPhone')}</Label>
+              <TextInput
+                ref={phoneRef}
+                value={form.phone}
+                onChangeText={form.changePhone}
+                keyboardType="phone-pad"
+                accessibilityLabel={t('modalPhone')}
+                className={inputClass('phone')}
+                style={{ minHeight: 52 }}
+              />
+              <StyledText variant="regular" className="text-xs text-ink-600 mt-1">
+                {t('modalPhoneHelp')}
+              </StyledText>
+            </View>
 
+            <View onLayout={onField('proof')}>
             <View className="flex-row items-center justify-between mt-4">
-              <StyledText variant="semibold" className="text-sm text-ink-700">
+              <StyledText
+                variant="semibold"
+                className={`text-sm ${form.errorField === 'proof' ? 'text-semantic-danger' : 'text-ink-700'}`}
+              >
                 {t('proofLabel')}
               </StyledText>
               <StyledText
@@ -294,6 +328,7 @@ function RecordEServiceScreen() {
                   </StyledText>
                 </Pressable>
               ) : null}
+            </View>
             </View>
 
             <Label>{t('modalReference')}</Label>
