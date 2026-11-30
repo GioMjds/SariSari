@@ -30,6 +30,7 @@ export const PIN_ACTIONS = [
   action('supplier_payment', 'high'),
   action('supplier_opening_balance', 'high'),
   action('product_delete', 'high'),
+  action('supplier_delete', 'high'),
   action('sale_delete', 'high'),
   action('credit_limit_override', 'high'),
   action('backup_restore', 'locked'),

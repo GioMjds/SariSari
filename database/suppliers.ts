@@ -8,6 +8,7 @@ export const initSuppliersTable = async () => {
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       contact TEXT,
+      email TEXT,
       notes TEXT,
       created_at INTEGER NOT NULL,
       payment_terms_days INTEGER
@@ -20,6 +21,7 @@ interface SupplierRow {
   id: string;
   name: string;
   contact: string | null;
+  email: string | null;
   notes: string | null;
   created_at: number;
   payment_terms_days: number | null;
@@ -30,6 +32,7 @@ function rowToSupplier(row: SupplierRow): Supplier {
     id: row.id,
     name: row.name,
     contact: row.contact,
+    email: row.email ?? null,
     notes: row.notes,
     createdAt: row.created_at,
     paymentTermsDays: row.payment_terms_days ?? null,
@@ -55,10 +58,10 @@ export const createSupplier = async (input: NewSupplier): Promise<Supplier> => {
   const id = Crypto.randomUUID();
   const createdAt = Date.now();
   await db.runAsync(
-    'INSERT INTO suppliers (id, name, contact, notes, created_at, payment_terms_days) VALUES (?, ?, ?, ?, ?, ?)',
-    [id, input.name, input.contact ?? null, input.notes ?? null, createdAt, input.paymentTermsDays ?? null],
+    'INSERT INTO suppliers (id, name, contact, email, notes, created_at, payment_terms_days) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [id, input.name, input.contact ?? null, input.email ?? null, input.notes ?? null, createdAt, input.paymentTermsDays ?? null],
   );
-  return { id, createdAt, ...input, paymentTermsDays: input.paymentTermsDays ?? null };
+  return { id, createdAt, ...input, email: input.email ?? null, paymentTermsDays: input.paymentTermsDays ?? null };
 };
 
 export const updateSupplier = async (
@@ -75,17 +78,30 @@ export const updateSupplier = async (
 
   const name = patch.name !== undefined ? patch.name : current.name;
   const contact = patch.contact !== undefined ? patch.contact : current.contact;
+  const email = patch.email !== undefined ? patch.email : current.email;
   const notes = patch.notes !== undefined ? patch.notes : current.notes;
   const terms = patch.paymentTermsDays !== undefined ? patch.paymentTermsDays : current.payment_terms_days;
 
   await db.runAsync(
-    'UPDATE suppliers SET name = ?, contact = ?, notes = ?, payment_terms_days = ? WHERE id = ?',
-    [name, contact ?? null, notes ?? null, terms ?? null, id],
+    'UPDATE suppliers SET name = ?, contact = ?, email = ?, notes = ?, payment_terms_days = ? WHERE id = ?',
+    [name, contact ?? null, email ?? null, notes ?? null, terms ?? null, id],
   );
 };
 
 export const deleteSupplier = async (id: string): Promise<void> => {
   await db.runAsync('DELETE FROM suppliers WHERE id = ?', [id]);
+};
+
+/** True when money or empties records point at the supplier; their FKs block delete. */
+export const supplierHasHistory = async (id: string): Promise<boolean> => {
+  const row = await db.getFirstAsync<{ found: number }>(
+    `SELECT EXISTS (SELECT 1 FROM delivery_receipts WHERE supplier_id = ?)
+         OR EXISTS (SELECT 1 FROM supplier_payables WHERE supplier_id = ?)
+         OR EXISTS (SELECT 1 FROM supplier_payments WHERE supplier_id = ?)
+         OR EXISTS (SELECT 1 FROM supplier_empties WHERE supplier_id = ?) AS found`,
+    [id, id, id, id],
+  );
+  return !!row?.found;
 };
 
 export const updateSupplierWithProducts = async (
@@ -104,12 +120,13 @@ export const updateSupplierWithProducts = async (
 
     const name = patch.name !== undefined ? patch.name : current.name;
     const contact = patch.contact !== undefined ? patch.contact : current.contact;
+    const email = patch.email !== undefined ? patch.email : current.email;
     const notes = patch.notes !== undefined ? patch.notes : current.notes;
     const terms = patch.paymentTermsDays !== undefined ? patch.paymentTermsDays : current.payment_terms_days;
 
     await db.runAsync(
-      'UPDATE suppliers SET name = ?, contact = ?, notes = ?, payment_terms_days = ? WHERE id = ?',
-      [name, contact ?? null, notes ?? null, terms ?? null, id],
+      'UPDATE suppliers SET name = ?, contact = ?, email = ?, notes = ?, payment_terms_days = ? WHERE id = ?',
+      [name, contact ?? null, email ?? null, notes ?? null, terms ?? null, id],
     );
 
     // Detach all products currently linked to this supplier.
@@ -138,8 +155,8 @@ export const createSupplierWithProducts = async (
     const id = Crypto.randomUUID();
     const createdAt = Date.now();
     await db.runAsync(
-      'INSERT INTO suppliers (id, name, contact, notes, created_at, payment_terms_days) VALUES (?, ?, ?, ?, ?, ?)',
-      [id, input.name, input.contact ?? null, input.notes ?? null, createdAt, input.paymentTermsDays ?? null],
+      'INSERT INTO suppliers (id, name, contact, email, notes, created_at, payment_terms_days) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [id, input.name, input.contact ?? null, input.email ?? null, input.notes ?? null, createdAt, input.paymentTermsDays ?? null],
     );
     if (productIds.length > 0) {
       const placeholders = productIds.map(() => '?').join(',');
@@ -148,7 +165,7 @@ export const createSupplierWithProducts = async (
         [id, ...productIds],
       );
     }
-    inserted = { id, createdAt, ...input, paymentTermsDays: input.paymentTermsDays ?? null };
+    inserted = { id, createdAt, ...input, email: input.email ?? null, paymentTermsDays: input.paymentTermsDays ?? null };
   });
   if (!inserted) {
     throw new Error('createSupplierWithProducts: transaction did not complete');

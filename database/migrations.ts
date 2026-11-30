@@ -1357,4 +1357,19 @@ export async function runMigrations() {
     });
     console.log('Database migrated to v32.');
   }
+
+  if (currentVersion < 33) {
+    console.log('Running migration to v33 (Supplier email)...');
+    await db.withTransactionAsync(async () => {
+      const cols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(suppliers)',
+      );
+      if (!cols.some((c) => c.name === 'email')) {
+        await db.execAsync('ALTER TABLE suppliers ADD COLUMN email TEXT;');
+      }
+
+      await db.execAsync('PRAGMA user_version = 33;');
+    });
+    console.log('Database migrated to v33.');
+  }
 }

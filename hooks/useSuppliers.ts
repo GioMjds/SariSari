@@ -3,6 +3,7 @@ import {
   deleteSupplier,
   listSuppliers,
   getSupplier,
+  supplierHasHistory,
   updateSupplier,
   updateSupplierWithProducts,
 } from '@/database/suppliers';
@@ -13,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 export interface InsertSupplierParams {
   name: string;
   contact?: string | null;
+  email?: string | null;
   notes?: string | null;
   paymentTermsDays?: number | null;
   productIds?: number[];
@@ -22,12 +24,22 @@ export const supplierKeys = {
   all: ['suppliers'] as const,
   list: () => [...supplierKeys.all, 'list'] as const,
   detail: (id: string) => [...supplierKeys.all, 'detail', id] as const,
+  history: (id: string) => [...supplierKeys.all, 'history', id] as const,
 };
 
 export function useGetSupplier(id: string) {
   return useQuery({
     queryKey: supplierKeys.detail(id),
     queryFn: () => getSupplier(id),
+    enabled: !!id,
+  });
+}
+
+/** Whether receipts, payables, payments or empties block deleting the supplier. */
+export function useSupplierHasHistory(id: string) {
+  return useQuery({
+    queryKey: supplierKeys.history(id),
+    queryFn: () => supplierHasHistory(id),
     enabled: !!id,
   });
 }
@@ -44,9 +56,15 @@ export function useSuppliers() {
 
   // Mutation: Insert a new supplier
   const insertSupplierMutation = useMutation({
-    mutationFn: ({ name, contact, notes, paymentTermsDays, productIds }: InsertSupplierParams) =>
+    mutationFn: ({ name, contact, email, notes, paymentTermsDays, productIds }: InsertSupplierParams) =>
       createSupplierWithProducts(
-        { name, contact: contact ?? null, notes: notes ?? null, paymentTermsDays: paymentTermsDays ?? null },
+        {
+          name,
+          contact: contact ?? null,
+          email: email ?? null,
+          notes: notes ?? null,
+          paymentTermsDays: paymentTermsDays ?? null,
+        },
         productIds ?? []
       ),
     onSuccess: () => {

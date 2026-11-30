@@ -107,6 +107,7 @@
       "supplier_payment": "Magtala o magbawi ng bayad sa supplier",
       "supplier_opening_balance": "Itakda ang panimulang utang sa supplier",
       "product_delete": "Burahin ang produkto",
+      "supplier_delete": "Burahin ang supplier",
       "sale_delete": "Burahin ang benta",
       "credit_limit_override": "Lampasan ang credit limit",
       "backup_restore": "I-restore ang backup",

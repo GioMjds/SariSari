@@ -6,6 +6,7 @@ const sup = (id: string, name: string, contact: string | null = null): Supplier 
   id,
   name,
   contact,
+  email: null,
   notes: null,
   createdAt: 0,
   paymentTermsDays: null,
