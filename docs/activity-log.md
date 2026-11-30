@@ -1520,3 +1520,22 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Tests: new `tests/hooks/invalidation.test.ts` (3 pass). The full suite has 18 failures in 3 database suites (`no such table: digital_transactions`), caused by the in-progress E-Services migration and not by this change. `tsc` is clean for touched files.
 - Why it is safe: an invalidated query counts as stale whatever its `staleTime`, so it refetches on next mount or `fetchQuery` (checked in `query-core` `isStaleByTime`).
 - Not done: no device measurement yet. Frozen tabs still refetch because their observers stay active; that is Tier 2 (`subscribed: isFocused`).
+
+## 2026-11-30 - Performance Tier 2: pause hidden-tab queries
+
+- Hooks take a trailing `subscribed = true` argument: `useRecentSales`, `useYesterdaySoFarStats`, `useAllSales`, `useReportKPIs`, `usePaginatedProducts`, `usePaginatedInventoryTransactions`, `useInventoryTransactionTypeCounts`, `useStockRecommendations`, `useRepriceFlags`, and `useHomeDashboardData` (which passes it on).
+- Screens pass `useIsFocused()` from `@react-navigation/native`: Home, Sales > Receipts, Inventory > Products, Movements and Restock, and `MoreHomeScreen`. A hidden screen no longer refetches or re-renders when a sale or stock change invalidates its data. On return, a stale query refetches once.
+- Scope decision: only keys that a sale or stock write invalidates and that only a hidden screen observes. Keys also observed by POS (`useCart`: `sales-stats`, `products/list`, `customers`) or by the always-mounted header and tab bar (`stockSummary`, `lowStock`, `credit-kpis`, `collection-queue`) stay active through those observers, so gating them would change nothing. That is why the Customers tab is untouched.
+- Checked: `react-native-screens` `DelayedFreeze` allows one render after blur before freezing, so `useIsFocused` reaches `false` on frozen tabs. Nested top-tab screens report false when their parent tab is blurred.
+- Trade-off: work that ran in the background after a sale now runs when you return to that tab. Repeated sales on POS no longer pay for Home, Receipts or Inventory each time.
+- Tests: no new test (the change only passes a flag through to React Query). Full suite unchanged: the same 3 database suites fail on `no such table: digital_transactions`. `tsc` shows only the existing `utils/formatters.ts:65` error.
+- Not done: no device measurement. Category queries stay subscribed through always-mounted Inventory modals (Tier 4).
+
+## 2026-11-30 - Performance: MotiView to View in inventory sub-tabs
+
+- Replaced every `MotiView` in `components/inventory` (the domain the inventory sub-tabs render) with `View`: InventoryAlertPills, InventoryHeroCard, CategoryStickyBar, LedgerHero, LogTransactionForm, BulkMoveCategoryModal, ProductDetailsHero, ProductDetailsTabs, RestockCards, SuppliersTab. Layout and accessibility props unchanged.
+- Removed the Moti-only `useReducedMotion` reads and the `reduceMotion` listener in InventoryAlertPills.
+- Behavior lost: entrance fades and slides, the bulk-move sheet slide-up, the ledger form error shake (`shakeTrigger` is still set by the hook but no longer rendered), and the product details tab pill now jumps instead of sliding. The pill keeps its position via `transform: translateX`.
+- Not changed: shared `components/ui` pieces (Modal, Toast, SearchBar, Pagination, MoneyText, StatusStamp) still use Moti. They render on every tab, so they are outside the inventory scope.
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. Component tests pass (10 suites, 49 tests).
+- Not done: no device measurement; no screenshot or video.
