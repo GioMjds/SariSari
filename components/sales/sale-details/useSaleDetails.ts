@@ -103,6 +103,7 @@ export function useSaleDetails(rawId: string | string[] | undefined) {
 
   const openCorrection = (href: Href) => {
     tap();
+    console.log('[FIXDBG] openCorrection push', JSON.stringify(href));
     setFixOpen(false);
     router.push(href);
   };

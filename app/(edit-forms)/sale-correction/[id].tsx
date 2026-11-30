@@ -91,6 +91,7 @@ function SaleCorrectionScreen() {
       title: isVoid ? 'Authorize Void Sale' : 'Authorize Refund',
       actionDescription: `${isVoid ? 'Void' : 'Refund'} for Sale #${id}`,
       onApproved: async () => {
+        console.log('[FIXDBG] sale-correction onApproved', mode, numericId);
         const actorUser = profile?.ownerName?.trim() || 'owner';
         const noteTrimmed = data.note.trim();
         const notePayload = noteTrimmed ? { note: noteTrimmed } : {};
@@ -114,11 +115,13 @@ function SaleCorrectionScreen() {
             });
           }
 
+          console.log('[FIXDBG] sale-correction saved, going back');
           Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Success,
           ).catch(() => {});
           router.back();
         } catch (err: unknown) {
+          console.log('[FIXDBG] sale-correction failed', String(err));
           Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Error,
           ).catch(() => {});

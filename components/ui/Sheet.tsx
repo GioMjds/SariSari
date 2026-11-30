@@ -54,6 +54,7 @@ export function Sheet({ visible, onClose, title, children, onClosed }: SheetProp
   // iOS reports the native dismissal through Modal.onDismiss; Android has no such event.
   const wasMounted = useRef(mounted);
   useEffect(() => {
+    console.log('[FIXDBG] Sheet', title, 'visible', visible, 'mounted', mounted);
     if (wasMounted.current && !mounted && Platform.OS !== 'ios') onClosed?.();
     wasMounted.current = mounted;
   }, [mounted, onClosed]);

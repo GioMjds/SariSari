@@ -216,6 +216,7 @@ export function usePriceCorrectionForm(saleId: number) {
       title: 'Authorize Price Correction',
       actionDescription: `Correct prices for Sale #${saleId}`,
       onApproved: async () => {
+        console.log('[FIXDBG] price-correction onApproved', saleId);
         try {
           await correctSalePriceMutation.mutateAsync({
             saleId,
@@ -226,11 +227,13 @@ export function usePriceCorrectionForm(saleId: number) {
             ...(noteTrimmed ? { note: noteTrimmed } : {}),
           });
 
+          console.log('[FIXDBG] price-correction saved, going back');
           Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Success,
           ).catch(() => {});
           router.back();
         } catch (err: any) {
+          console.log('[FIXDBG] price-correction failed', String(err));
           Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Error,
           ).catch(() => {});

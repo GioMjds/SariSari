@@ -1426,3 +1426,12 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Decisions that differ from the plan: aging was left bucketing by sale age (the usual receivables meaning, not a bug). Loyalty fixes skipped (not in the confirmed scope, touches many screens). No new risk badge: the detail screen already has trust tags, so I fixed the list tag to follow due dates instead.
 - Not done: no screenshots or video (no emulator here); not run on a device; payments already made on a voided credit sale are not refunded; a trusted suki over the limit needs the PIN each time; row 1 in `docs/store-owner-challenges.md` stays Partial until a pilot owner confirms.
 - Known: `npm run typecheck` shows `utils/formatters.ts(65,31)` (existing) and `CategoryProductsSection.tsx` (another in-progress edit), neither from this change.
+
+## 2026-11-30 - Challenge 1 (utang): close the open items
+
+- Void or refund of a credit sale that was already paid now takes the paid slices out of `payments` and records a cash refund for the cash part in the open cash session (`refundCreditPayments` in `database/sales.ts`). Bank or other payments are removed with no cash entry. Refused if a payment sits in a closed cash session. Proof images of removed payments are deleted after the commit. Commit `0a0008b`.
+- Aging buckets now count days past `due_date` (sale date when none): Not due yet, 1-15, 16-30, over 30 days late. Labels updated in en and tl.
+- Loyalty tier, top spenders, frequent buyers, average order and recovery rate use real non-cancelled credit count and total. The fixed 185 average and the divide-by-150 order guess are gone.
+- Assumption: refund as cash, chosen by the owner. A credit with no due date counts as due on its sale date, so it shows as late from day one.
+- Tests: new `tests/database/credit-void-aging-loyalty.test.ts`; 282 pass.
+- Not done: no screenshots or video; row 1 stays Partial until a pilot owner confirms. Open by choice: risk profile beyond the list tag, per-suki no-limit.
