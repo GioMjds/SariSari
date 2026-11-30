@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  TextInput,
+  View,
+} from 'react-native';
 import { StyledText } from '@/components/elements';
 import { useOwnerPinGuard } from '@/hooks/useOwnerPinGuard';
 import type { OverrideReasonCode } from '@/types/credits.types';
@@ -62,8 +69,6 @@ export function OverrideReasonModal({
   const { runWithPinGuard } = useOwnerPinGuard();
   const [note, setNote] = useState('');
 
-  if (!visible) return null;
-
   const handleSelect = (code: OverrideReasonCode) => {
     if (code !== 'other') {
       runWithPinGuard({
@@ -96,10 +101,22 @@ export function OverrideReasonModal({
     });
   };
 
+  // A native Modal, so it draws above the checkout Modal instead of behind it.
   return (
-    <View style={StyleSheet.absoluteFillObject} className="z-50">
-      <View className="flex-1 bg-black/50 justify-end">
-        <View className="bg-paper-50 rounded-t-2xl p-4 gap-4">
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1 bg-black/50 justify-end"
+      >
+        <View
+          accessibilityViewIsModal
+          className="bg-paper-50 rounded-t-2xl p-4 gap-4"
+        >
           <View className="flex-row items-center justify-between">
             <StyledText variant="extrabold" className="text-ink-900 text-base">
               Override Reason
@@ -155,7 +172,7 @@ export function OverrideReasonModal({
             </View>
           )}
         </View>
-      </View>
-    </View>
+      </KeyboardAvoidingView>
+    </Modal>
   );
 }
