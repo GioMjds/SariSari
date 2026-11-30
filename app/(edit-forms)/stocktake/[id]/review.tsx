@@ -1,5 +1,5 @@
 import { withProf } from '@/utils/perf';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,17 +13,19 @@ import {
   useStocktakeCounts,
   useStocktakeSession,
 } from '@/hooks/useStocktake';
-import { useProducts } from '@/hooks/useProducts';
+import { useProductList } from '@/hooks/useProducts';
 import {
   StocktakeClosedState,
+  StocktakeListSkeleton,
   StocktakeScreenHeader,
-  StocktakeSkeleton,
   StocktakeVarianceRow,
   StocktakeVarianceSummary,
 } from '@/components/inventory/stocktake';
+import type { StocktakeReason } from '@/configs/stocktakeReasons';
 
 const HUB = '/(tabs)/inventory/stocktake' as Href;
 const NO_REASONS: Record<number, StocktakeReasonLine> = {};
+const CONTENT_STYLE = { padding: 16 };
 
 function StocktakeReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,23 +34,25 @@ function StocktakeReviewScreen() {
   const { t } = useTranslation('stocktake');
   const addToast = useToastStore((s) => s.addToast);
 
-  const { data: session, isLoading } = useStocktakeSession(id ?? null);
-  const { data: counts = [] } = useStocktakeCounts(id ?? null);
-  const { getAllProductsQuery } = useProducts();
+  const sessionQuery = useStocktakeSession(id ?? null);
+  const countsQuery = useStocktakeCounts(id ?? null);
+  const productsQuery = useProductList();
   const commitMut = useCommitStocktake();
   const reasonsMap = useStocktakeReasons((s) =>
     s.sessionId === id ? s.reasons : NO_REASONS,
   );
   const setLine = useStocktakeReasons((s) => s.setLine);
+  const isLoading = sessionQuery.isLoading || countsQuery.isLoading || productsQuery.isLoading;
+  const counts = countsQuery.data;
 
   const productsById = useMemo(
-    () => new Map((getAllProductsQuery?.data ?? []).map((p) => [p.id, p])),
-    [getAllProductsQuery?.data],
+    () => new Map((productsQuery.data ?? []).map((p) => [p.id, p])),
+    [productsQuery.data],
   );
   const totalProducts = productsById.size;
 
   const varianceRows = useMemo(
-    () => counts.filter((c) => c.countedQty !== c.expectedQty),
+    () => (counts ?? []).filter((c) => c.countedQty !== c.expectedQty),
     [counts],
   );
 
@@ -56,7 +60,7 @@ function StocktakeReviewScreen() {
   const { shortPesos, extraPesos, netVariancePesos } = useMemo(() => {
     let short = 0;
     let extra = 0;
-    for (const c of counts) {
+    for (const c of counts ?? []) {
       const cost = productsById.get(c.productId)?.cost_price ?? 0;
       const value = (c.countedQty - c.expectedQty) * cost;
       if (value < 0) short += value;
@@ -70,19 +74,32 @@ function StocktakeReviewScreen() {
     };
   }, [counts, productsById]);
 
+  // Stable callbacks keyed by product so memoized rows skip re-render on other rows' edits.
+  const onReasonChange = useCallback(
+    (productId: number, reasonCode: StocktakeReason) => {
+      if (id) setLine(id, productId, { reasonCode });
+    },
+    [id, setLine],
+  );
+  const onNoteChange = useCallback(
+    (productId: number, note: string) => {
+      if (id) setLine(id, productId, { note });
+    },
+    [id, setLine],
+  );
+
   const reasonsPicked = varianceRows.filter((v) =>
     Boolean(reasonsMap[v.productId]?.reasonCode),
   ).length;
   const allVariancesHaveReasons = reasonsPicked === varianceRows.length;
 
-  if (isLoading) return <StocktakeSkeleton />;
   // Skip the closed state right after commit so it does not flash during the exit.
-  if (!id || (!commitMut.isSuccess && session?.status !== 'in_progress')) {
+  if (!isLoading && (!id || (!commitMut.isSuccess && sessionQuery.data?.status !== 'in_progress'))) {
     return <StocktakeClosedState />;
   }
 
   const handleCommit = () => {
-    if (!allVariancesHaveReasons) return;
+    if (!id || !allVariancesHaveReasons) return;
     Alert.alert(
       t('commitConfirmTitle'),
       t('commitConfirmBody', { count: varianceRows.length }),
@@ -104,60 +121,67 @@ function StocktakeReviewScreen() {
     );
   };
 
-  const commitDisabled = !allVariancesHaveReasons || commitMut.isPending;
+  const canCommit = !isLoading && allVariancesHaveReasons;
+  const commitDisabled = !canCommit || commitMut.isPending;
 
   return (
     <SafeAreaView className="flex-1 bg-paper-200" edges={['top']}>
       <StocktakeScreenHeader title={t('varianceReview')} step={t('stepOfTwo', { step: 2 })} />
 
-      <KeyboardAwareScrollView
-        bottomOffset={64}
-        keyboardShouldPersistTaps="handled"
-        className="flex-1"
-        contentContainerStyle={{ padding: 16 }}
-      >
-        <StocktakeVarianceSummary
-          totalProducts={totalProducts}
-          varianceCount={varianceRows.length}
-          reasonsPicked={reasonsPicked}
-          shortPesos={shortPesos}
-          extraPesos={extraPesos}
-          netVariancePesos={netVariancePesos}
-        />
+      {isLoading ? (
+        <StocktakeListSkeleton variant="review" />
+      ) : (
+        <KeyboardAwareScrollView
+          bottomOffset={64}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          className="flex-1"
+          contentContainerStyle={CONTENT_STYLE}
+        >
+          <StocktakeVarianceSummary
+            totalProducts={totalProducts}
+            varianceCount={varianceRows.length}
+            reasonsPicked={reasonsPicked}
+            shortPesos={shortPesos}
+            extraPesos={extraPesos}
+            netVariancePesos={netVariancePesos}
+          />
 
-        {varianceRows.length === 0 ? (
-          <View className="items-center py-6 gap-y-1">
-            <StyledText variant="extrabold" className="text-ink-900 text-lg text-center">
-              {t('allMatchTitle')}
-            </StyledText>
-            <StyledText variant="regular" className="text-ink-700 text-sm text-center">
-              {t('allMatchBody')}
-            </StyledText>
-          </View>
-        ) : null}
+          {varianceRows.length === 0 ? (
+            <View className="items-center py-6 gap-y-1">
+              <StyledText variant="extrabold" className="text-ink-900 text-lg text-center">
+                {t('allMatchTitle')}
+              </StyledText>
+              <StyledText variant="regular" className="text-ink-700 text-sm text-center">
+                {t('allMatchBody')}
+              </StyledText>
+            </View>
+          ) : null}
 
-        {varianceRows.map((c) => {
-          const product = productsById.get(c.productId);
-          if (!product) return null;
-          return (
-            <StocktakeVarianceRow
-              key={c.id}
-              product={product}
-              count={c}
-              reasonCode={reasonsMap[c.productId]?.reasonCode ?? null}
-              note={reasonsMap[c.productId]?.note ?? ''}
-              onReasonChange={(reasonCode) => setLine(id, c.productId, { reasonCode })}
-              onNoteChange={(note) => setLine(id, c.productId, { note })}
-            />
-          );
-        })}
-      </KeyboardAwareScrollView>
+          {/* shortcut: mapped, not virtualized; switch to FlatList if variance lists reach hundreds. */}
+          {varianceRows.map((c) => {
+            const product = productsById.get(c.productId);
+            if (!product) return null;
+            return (
+              <StocktakeVarianceRow
+                key={c.id}
+                product={product}
+                count={c}
+                reasonCode={reasonsMap[c.productId]?.reasonCode ?? null}
+                note={reasonsMap[c.productId]?.note ?? ''}
+                onReasonChange={onReasonChange}
+                onNoteChange={onNoteChange}
+              />
+            );
+          })}
+        </KeyboardAwareScrollView>
+      )}
 
       <View
         className="bg-paper-50 px-4 pt-3 border-t border-paper-300 gap-y-2"
         style={{ paddingBottom: Math.max(insets.bottom, 12) }}
       >
-        {!allVariancesHaveReasons ? (
+        {!isLoading && !allVariancesHaveReasons ? (
           <StyledText
             variant="semibold"
             accessibilityLiveRegion="polite"
@@ -182,12 +206,12 @@ function StocktakeReviewScreen() {
             accessibilityRole="button"
             accessibilityState={{ disabled: commitDisabled, busy: commitMut.isPending }}
             className={`flex-1 min-h-[48px] rounded-xl items-center justify-center ${
-              allVariancesHaveReasons ? 'bg-persimmon-500 active:bg-persimmon-600' : 'bg-paper-300'
+              canCommit ? 'bg-persimmon-500 active:bg-persimmon-600' : 'bg-paper-300'
             }`}
           >
             <StyledText
               variant="extrabold"
-              className={allVariancesHaveReasons ? 'text-paper-50' : 'text-ink-600'}
+              className={canCommit ? 'text-paper-50' : 'text-ink-600'}
             >
               {t('commitCta')}
             </StyledText>

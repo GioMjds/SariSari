@@ -236,6 +236,11 @@ export function useToggleFavorite() {
   })
 }
 
+// Read-only product list sharing the useProducts cache, without its mutations.
+export function useProductList() {
+  return useQuery({ queryKey: productKeys.list(), queryFn: getAllProducts });
+}
+
 export function useProducts() {
   const queryClient = useQueryClient();
   const addToast = useToastStore((state) => state.addToast);

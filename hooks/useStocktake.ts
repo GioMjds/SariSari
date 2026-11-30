@@ -73,9 +73,9 @@ export function useUpsertStocktakeCount() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: UpsertCountInput) => upsertCount(input),
-    onMutate: async (input) => {
+    // Synchronous optimistic write with no refetch: one cache update per tap, no full re-read.
+    onMutate: (input) => {
       const key = stocktakeKeys.counts(input.sessionId);
-      await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<StocktakeCount[]>(key);
 
       if (previous) {
@@ -87,7 +87,7 @@ export function useUpsertStocktakeCount() {
             countedQty: input.countedQty,
           };
         } else {
-          // First count for this item; temporary row until the refetch returns the real one.
+          // First count for this item; the temp id is only a React key, commit reads the DB.
           updated.push({
             id: `temp-${input.productId}`,
             sessionId: input.sessionId,
@@ -106,17 +106,9 @@ export function useUpsertStocktakeCount() {
       return { previous };
     },
     onError: (_err, input, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(
-          stocktakeKeys.counts(input.sessionId),
-          context.previous,
-        );
-      }
-    },
-    onSettled: (_data, _error, input) => {
-      queryClient.invalidateQueries({
-        queryKey: stocktakeKeys.counts(input.sessionId),
-      });
+      const key = stocktakeKeys.counts(input.sessionId);
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

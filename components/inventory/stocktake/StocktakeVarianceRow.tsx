@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, TextInput, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
@@ -11,11 +12,12 @@ interface StocktakeVarianceRowProps {
   count: StocktakeCount;
   reasonCode: StocktakeReason | null;
   note: string;
-  onReasonChange: (reason: StocktakeReason) => void;
-  onNoteChange: (note: string) => void;
+  onReasonChange: (productId: number, reason: StocktakeReason) => void;
+  onNoteChange: (productId: number, note: string) => void;
 }
 
-export function StocktakeVarianceRow({
+// Memoized with stable productId-keyed callbacks so a note keystroke re-renders one row.
+export const StocktakeVarianceRow = memo(function StocktakeVarianceRow({
   product,
   count,
   reasonCode,
@@ -80,7 +82,7 @@ export function StocktakeVarianceRow({
               return (
                 <Pressable
                   key={r}
-                  onPress={() => onReasonChange(r)}
+                  onPress={() => onReasonChange(product.id, r)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   className={`px-3 py-2 rounded-lg border min-h-[44px] justify-center ${
@@ -105,7 +107,7 @@ export function StocktakeVarianceRow({
           <TextInput
             placeholder={t('lineNote')}
             value={note}
-            onChangeText={onNoteChange}
+            onChangeText={(text) => onNoteChange(product.id, text)}
             placeholderTextColor="#7A7165"
             accessibilityLabel={`${product.name}, ${t('lineNote')}`}
             className="bg-paper-100 border border-paper-300 rounded-lg px-3 min-h-[44px] text-sm text-ink-900"
@@ -114,4 +116,4 @@ export function StocktakeVarianceRow({
       ) : null}
     </View>
   );
-}
+});

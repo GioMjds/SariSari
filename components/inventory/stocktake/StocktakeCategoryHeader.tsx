@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -8,11 +9,11 @@ interface StocktakeCategoryHeaderProps {
   productCount: number;
   countedCount: number;
   expanded: boolean;
-  onToggle: () => void;
+  onToggle: (categoryName: string) => void;
 }
 
 // Tappable category header; the rows themselves are rendered by the screen's SectionList.
-export function StocktakeCategoryHeader({
+export const StocktakeCategoryHeader = memo(function StocktakeCategoryHeader({
   categoryName,
   productCount,
   countedCount,
@@ -25,7 +26,7 @@ export function StocktakeCategoryHeader({
 
   return (
     <TouchableOpacity
-      onPress={onToggle}
+      onPress={() => onToggle(categoryName)}
       accessibilityRole="button"
       accessibilityState={{ expanded }}
       accessibilityLabel={`${categoryName}, ${progress}`}
@@ -56,4 +57,4 @@ export function StocktakeCategoryHeader({
       />
     </TouchableOpacity>
   );
-}
+});
