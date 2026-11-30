@@ -1310,3 +1310,32 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Facts were checked against `app/_layout.tsx`, `hooks/useAppBootstrap.ts`, `configs/startup.ts` and `hooks/useCategories.ts`. Import counts were measured 2026-11-30 with grep.
 - All five diagrams were rendered in a browser with Mermaid 10.9.1 with no parse errors. Screenshot: `docs/screenshots/architecture-flowchart.png`.
 - Not done: the `hooks` -> `components` (2 imports) and `database` -> `stores` (1 import) gaps were counted, not inspected file by file. GitHub's own Mermaid version was not tested. No video.
+
+## 2026-11-30 - Supplier form redesign (add and edit)
+
+- `add-supplier/index.tsx` and `edit-supplier/[id].tsx` are now thin routes (about 70 and 120 lines, were about 635 each). Both render shared sections from `components/inventory/suppliers/supplier-form/` in the edit-product style: `ProductFormHeader`, `SectionCard`/`Field` primitives, the centered `FORM_CONTENT_STYLE` column, and the sticky `ProductFormFooter` with a blocker message.
+- `useSupplierForm(id?)` drives both modes. Name is required and unique (case-insensitive, self excluded on edit); both modes now validate it. Linked products seed once, so a refetch no longer resets the picks. `usePreventRemove` guards header back, Android back and the iOS swipe.
+- Edit gains a delete button (`EditDangerZone` with `label` and `blockedReason` props). Flow: confirm modal, then the owner PIN with the new `supplier_delete` action (high risk, on by default, listed in Settings PIN policy), then `deleteSupplierMutation`.
+- Delete is blocked, with a reason under the button, when `supplierHasHistory` finds delivery receipts, payables, payments or empties. Those tables reference `suppliers(id)` with no `ON DELETE`, so SQLite would otherwise fail with a raw FOREIGN KEY error. Products still detach through `ON DELETE SET NULL`.
+- Phone and email are now separate. Migration v33 adds `suppliers.email TEXT` (idempotent `PRAGMA table_info` check), and `initSuppliersTable` has it for new installs. `contact` keeps meaning the phone number, so existing values stay in the phone field. Email is optional and validated on blur and in the footer blocker.
+- A missing supplier now shows `ProductNotFound` (new `title`, `body`, `backLabel` props) instead of an endless loader.
+- `PaymentTermsCard` was re-skinned onto `SectionCard` and `inputClass`; its API is unchanged.
+- All new strings are in `inventory.json` (en and tl, key sets identical). Tests: `supplierFormRules.test.ts`, `tests/database/suppliers.test.ts`. `tsc` is clean and the full jest suite passes (233).
+- Not done: screenshots and video (no emulator here), a "show selected only" filter in the product picker. The mutation toasts in `useSuppliers.ts` are still hardcoded English. Old contacts that hold an email stay in the phone field until edited. The suppliers list and its search do not show or match email yet.
+
+## 2026-11-30 - Stocktake start and discard performance pass
+
+- Hub (`app/(tabs)/inventory/stocktake.tsx`) now reads the product total from `useProductStockSummary()` instead of loading the whole products table through `useProducts()`.
+- `useStartStocktake` no longer awaits a refetch of every stocktake query. It invalidates only `active` and `history`, so the push to the count screen is not blocked.
+- `startSession` is one conditional INSERT (`WHERE NOT EXISTS` an open session) followed by a read, replacing a transaction around one statement. A double tap on Start now returns the same open session instead of creating a second one. Test: `tests/database/stocktake.test.ts`.
+- `useAbandonStocktake` no longer calls `removeQueries` on the counts of a mounted screen. It marks `session(id)` stale with `refetchType: 'none'`, so the count screen does not flash "not counted" or the closed state while navigating back.
+- `StocktakeCountRow` is memoized and takes a stable `onCountChange(productId, expectedQty, qty)`, so one count change re-renders one row.
+- `StocktakeSkeleton` matches `StocktakeStartCard` (p-4, 64 px circle, steps block, no shadow). Resume card warning icon uses `#8F5A0A`.
+- Not done: narrowing the count screen's `SELECT *`, debouncing text entry, tablet max width on hub cards, profiling on a device. No screenshot or video (no emulator here).
+
+## 2026-11-30 - Supplier form: category filter and validation
+
+- Product picker in the supplier forms has category chips (`FilterPill`, "All" plus each category) that pass `category` to `usePaginatedProducts`. They combine with the search box.
+- Validation (add and edit): phone optional, 7 to 15 digits, only digits, spaces and `+ - ( )`; payment terms max 365 days, and 0 now means pay on delivery (`parseTermsDays` and `isValidTerms` moved to `components/payables/paymentTerms.ts`); name max 80 and notes max 500 through `maxLength`; email lowercased on save; a phone shared with another supplier shows a warning only.
+- Tests: phone, duplicate phone and terms cases added to `supplierFormRules.test.ts`. `tsc` clean, 240 tests pass.
+- Not done: existing records over the new limits show an error until fixed on edit. No counts on the category chips and no "show selected only" view. No screenshot or video (no emulator).
