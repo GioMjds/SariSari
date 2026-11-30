@@ -104,7 +104,7 @@ export function useCategories() {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       addToast({
         message: i18n.t('toastCategoryDeleted', { ns: 'inventory' }),
-        variant: 'success',
+        variant: 'danger',
         duration: 5000,
       });
     },

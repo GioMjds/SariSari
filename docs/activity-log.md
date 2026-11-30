@@ -1339,3 +1339,56 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Validation (add and edit): phone optional, 7 to 15 digits, only digits, spaces and `+ - ( )`; payment terms max 365 days, and 0 now means pay on delivery (`parseTermsDays` and `isValidTerms` moved to `components/payables/paymentTerms.ts`); name max 80 and notes max 500 through `maxLength`; email lowercased on save; a phone shared with another supplier shows a warning only.
 - Tests: phone, duplicate phone and terms cases added to `supplierFormRules.test.ts`. `tsc` clean, 240 tests pass.
 - Not done: existing records over the new limits show an error until fixed on edit. No counts on the category chips and no "show selected only" view. No screenshot or video (no emulator).
+
+## 2026-11-30 - Stocktake count and review: lag fix and redesign
+
+- Root cause of the lag: each +/- tap or keystroke caused about 4-5 renders of the whole count screen. The screen owned `useMutation`, so idle, pending and success each re-rendered it. The optimistic update ran after `await cancelQueries`, and `onSettled` re-read every count with `listCounts`. That rebuilt `countsMap` and the sections again. Typing also wrote to the DB on every keystroke.
+- `useUpsertStocktakeCount` now does a single optimistic cache write and no per-tap refetch. On error it rolls back, then invalidates. Temp ids only serve as React keys; commit reads the DB.
+- `StocktakeCountRow` owns its own mutation, so save state re-renders only that row. Typed text is local and saves after 350 ms idle, on blur, or when the row unmounts. Status follows the typed value instantly.
+- Row redesign:
+  - colored left accent bar;
+  - status chip (icon plus text);
+  - "Same as app" on the left;
+  - grouped `- qty +` stepper on the right.
+  - Minus records 0 on an uncounted row and is disabled once 0 is counted.
+- New `useStocktakeCount(id)` hook makes the count route thin. New `StocktakeCountList`:
+  - mounts after data loads, so the first uncounted category opens once, with no effect and no flash;
+  - has a memoized header with a stable toggle;
+  - hoists the scroll renderer to module level;
+  - sets `windowSize` 9, `maxToRenderPerBatch` 8 and `initialNumToRender` 12;
+  - dismisses the keyboard on drag.
+- Pure helpers in `stocktakeSections.ts` (`groupByCategory`, `buildSections`, `firstUncountedCategory`), tested in `__tests__/stocktakeSections.test.ts`. Grouping runs once per product list; a tap only recounts.
+- Review:
+  - `StocktakeVarianceRow` is memoized with productId-keyed callbacks, so a note keystroke re-renders one row instead of all of them.
+  - Summary leads with the net peso figure, then short and extra tiles with icons, then a reasons progress bar. The duplicate "Review differences" heading was removed.
+- Skeleton:
+  - New `StocktakeListSkeleton` (`count` and `review` variants) draws the list body only.
+  - Both screens render the real header and footer at once inside the same safe area, so nothing shifts.
+  - Loading now waits for session, counts and products together, which removes the `0 / 0` flash.
+  - The hub keeps `StocktakeSkeleton`.
+- `useProductList()` was added to `hooks/useProducts.ts`. It is a read-only query on the same `productKeys.list()` key, so these screens no longer create all product mutations.
+- No new strings. The skeleton's accessibility label uses `common:loading`.
+- Checks: `tsc` shows no errors in the touched files, the 3 new tests pass, and eslint is clean.
+- Not done:
+  - No on-device profiling or release-build feel test.
+  - No screenshot or video (no emulator here).
+  - The review list is still a mapped ScrollView, not virtualized.
+  - The N+1 cost-price read in `commitSession` is unchanged.
+  - The FlashList swap needs a new dependency.
+- Follow-up fix: `useStocktakeCounts` now uses `staleTime: Infinity`, because the app is the only writer during a session. The upsert also calls `cancelQueries` without awaiting it. Before this, mounting review after more than 5 s could refetch and overwrite optimistic counts. Full suite: `tsc` clean, 245 tests pass.
+
+## 2026-11-30 - Toast hardening pass (impeccable audit follow-up)
+
+- Audit scored `components/ui/Toast.tsx` 13/20. Fixes applied from it:
+  - Accessibility: message is its own labelled element; action and dismiss buttons are siblings, not nested inside an accessible Pressable. iOS now announces on mount via `announceForAccessibility`. Stack toggle exposes `expanded` state and a hint.
+  - Reduced motion keeps stack and expanded positions, and swaps motion for a 150 ms fade.
+  - Strings moved to `common` (`toastTone*`, `toastDismissA11y`, `toastExpandHint`, `toastCollapseHint`) in `en` and `tl`.
+  - Colors: action text and progress bar use token classes; hex only on icons. Warning icon now `#8F5A0A`. Default tone is neutral paper and ink, persimmon only on the action.
+  - Layout: expanded rows stack by measured height (`onLayout`), not a fixed 74. Only the first 5 toasts mount. `isExpanded` resets below 2 toasts.
+  - Type: message uses the `text-h3` token (no fixed leading) with `maxFontSizeMultiplier` 1.3; action uses `text-body`.
+  - Motion: the empty-queue early return was removed, so the last toast plays its exit.
+  - Touch: action min 44 pt, dismiss 44 pt with hitSlop 4.
+  - Perf: `PanResponder` is memoized instead of rebuilt each render.
+- Behavior change: `ToastStore.addToast` defaults `duration` to 8000 ms when the toast has an action (4000 ms otherwise).
+- New test: `tests/components/ui/Toast.test.tsx` (2 tests pass). `tsc` shows no Toast errors.
+- Not done: timer does not pause while the user touches the toast; drag still uses RN `Animated` beside Moti; no screenshot or video (no emulator here); iOS/Android feel and TalkBack/VoiceOver not tested on a device.

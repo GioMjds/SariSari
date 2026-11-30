@@ -36,7 +36,7 @@ type FilterDef = {
   types: HomeAlertType[];
 };
 
-const FILTERS: FilterDef[] = [
+const FILTERS = [
   { key: 'all', labelKey: 'filterAll', types: [] },
   { key: 'stock', labelKey: 'filterStock', types: ['low_stock'] },
   {
@@ -44,9 +44,9 @@ const FILTERS: FilterDef[] = [
     labelKey: 'filterUtang',
     types: ['overdue_debts', 'near_limit'],
   },
-];
+] satisfies FilterDef[];
 
-const FILTER_BY_KEY: Record<Filter, FilterDef> = Object.fromEntries(
+const FILTER_BY_KEY = Object.fromEntries(
   FILTERS.map((f) => [f.key, f]),
 ) as Record<Filter, FilterDef>;
 

@@ -34,7 +34,8 @@ export const useToastStore = create<State>((set, get) => ({
   addToast: (toast) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
     const variant = toast.variant || 'default';
-    const duration = toast.duration ?? 4000;
+    // Toasts with an action stay longer so the user can reach UNDO or RETRY.
+    const duration = toast.duration ?? (toast.action ? 8000 : 4000);
     const newToast: Toast = { id, variant, duration, ...toast };
 
     set((s) => ({ toasts: [...s.toasts, newToast] }));
