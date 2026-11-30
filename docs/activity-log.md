@@ -1293,3 +1293,20 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Known gap: `parseStoredTimestamp` returns an Invalid Date, not null, for an unparsable string, so `format()` would throw. It has 33 callers, so it is left for a separate change.
 - Child components, step 4: `SaleDetailsItemList` now delegates to `SaleLineRow` and `SaleProfitRow`. `TABULAR` moved to `layout.ts`; `amountClass` in `saleStatus.ts` is shared by Hero, ItemList and the line rows. Output is unchanged.
 - Child components, remaining items: `SaleDetailsHeader` takes `refLabel` (hook returns `hasValidId`); Footer `onLayout` renamed `onHeightChange` and `sharing` defaults to false; `SaleFixSheet` closed-window hint now covers void and refund; `Sheet` `onClosed` typed `| undefined` so `SaleMoreSheet` passes it directly.
+
+## 2026-11-30 - Per-folder CLAUDE.md rules
+
+- Added a `CLAUDE.md` to 12 root folders: `app`, `components`, `configs`, `constants`, `database`, `hooks`, `lib`, `locales`, `stores`, `tests`, `types`, `utils`. Each is 28 to 44 lines. Claude Code loads the nested file when it works in that folder.
+- Content describes what the code already does: naming, layering (who may import whom), do-not rules, and sensitive files to confirm before editing. Root `CLAUDE.md` rules are not repeated.
+- `app/CLAUDE.md` also explains Expo Router naming (`index.tsx`, `[id].tsx`, `(group)/`, `_layout.tsx`, `+not-found.tsx`).
+- Spot-checked: `app/` does import `@/database` in four files (`pos.tsx`, `owner-pin-setup.tsx`, `permit-form.tsx`, `permits.tsx`); listed as a known gap, not a rule.
+- Not done: subfolder files, `android`, `assets`, `docs`, `plugins`, `scripts`, `obsidian-vault`, `.opencode` were skipped by design. Claims about hook, store and util barrels came from a read-only survey and were only partly re-verified.
+- Noticed, not changed: `npm run verify` is `npm typecheck && npm test` (likely needs `run`).
+
+## 2026-11-30 - ARCHITECTURE.md with Mermaid flowcharts
+
+- Wrote `ARCHITECTURE.md` (about 200 lines, 5 Mermaid diagrams): layer map with known-gap edges, folder roles table, app startup chain, read and write data flow, a where-does-new-code-go decision tree, and a build-a-feature order. It also has naming conventions, sensitive areas, known gaps and a maintenance section with the import-count command.
+- Chose Mermaid over `.excalidraw`: GitHub renders it inline, it diffs cleanly, and no editor is needed to update it.
+- Facts were checked against `app/_layout.tsx`, `hooks/useAppBootstrap.ts`, `configs/startup.ts` and `hooks/useCategories.ts`. Import counts were measured 2026-11-30 with grep.
+- All five diagrams were rendered in a browser with Mermaid 10.9.1 with no parse errors. Screenshot: `docs/screenshots/architecture-flowchart.png`.
+- Not done: the `hooks` -> `components` (2 imports) and `database` -> `stores` (1 import) gaps were counted, not inspected file by file. GitHub's own Mermaid version was not tested. No video.

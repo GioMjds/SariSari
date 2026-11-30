@@ -34,12 +34,12 @@ export interface ReceiptTotals {
 
 // Cancelled receipts are counted but never added to cash or utang.
 export const summarizeReceipts = (sales: Sale[]): ReceiptTotals => {
-  const totals: ReceiptTotals = {
+  const totals = {
     count: 0,
     cash: 0,
     utang: 0,
     cancelledCount: 0,
-  };
+  } satisfies ReceiptTotals;
   for (const sale of sales) {
     totals.count += 1;
     if (sale.cancelled_at) totals.cancelledCount += 1;
