@@ -3,6 +3,7 @@
   "lastSessionSummary": "Last count: {{date}} · {{counted}} counted · {{netPesos}} net",
   "startCta": "Start new stocktake",
   "inProgressBanner": "Stocktake in progress — manual stock edits are paused.",
+  "correctionsPausedBanner": "Stocktake in progress. Adjust and Damaged are paused. Restock still works.",
   "progressLabel": "{{counted}} / {{total}} products counted",
   "finishReviewCta": "Finish & review",
   "discardCta": "Discard count",

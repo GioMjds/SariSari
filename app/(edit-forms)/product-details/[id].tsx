@@ -19,6 +19,7 @@ import { StyledText } from '@/components/elements';
 import { useGetProduct, useGetSupplier, useProducts } from '@/hooks';
 import { useInventoryTransactionsByProduct } from '@/hooks/useInventory';
 import { useOwnerPinGuard } from '@/hooks/useOwnerPinGuard';
+import { useStocktakeGuard } from '@/hooks/useStocktake';
 import { Modal } from '@/components/ui';
 import { InventoryErrorState } from '@/components/inventory';
 import { LogTransactionForm } from '@/components/inventory/ledger';
@@ -68,6 +69,7 @@ function ProductDetailsPage() {
   );
   const queryClient = useQueryClient();
   const { runWithPinGuard } = useOwnerPinGuard();
+  const { isActive: stocktakeActive } = useStocktakeGuard();
 
   const productQuery = useGetProduct(parsedProductId);
   const transactionsQuery = useInventoryTransactionsByProduct(parsedProductId);
@@ -376,6 +378,7 @@ function ProductDetailsPage() {
                 onRestock={handleRestock}
                 onAdjust={handleAdjust}
                 onDamaged={handleDamaged}
+                paused={stocktakeActive}
               />
             </View>
           </View>

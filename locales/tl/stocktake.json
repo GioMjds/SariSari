@@ -3,6 +3,7 @@
   "lastSessionSummary": "Huling bilang: {{date}} · {{counted}} nabilang · {{netPesos}} kabuuan",
   "startCta": "Magsimula ng bagong stocktake",
   "inProgressBanner": "May stocktake na nagaganap — nakahinto ang manual stock adjustments.",
+  "correctionsPausedBanner": "May stocktake na nagaganap. Nakahinto ang Adjust at Damaged. Gumagana pa rin ang Restock.",
   "progressLabel": "{{counted}} / {{total}} mga produkto ang nabilang",
   "finishReviewCta": "Tapusin at suriin",
   "discardCta": "Itapon ang bilang",
