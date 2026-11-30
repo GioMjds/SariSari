@@ -11,6 +11,7 @@ import {
 } from '@/types/sales.types';
 import { OverrideReasonCode } from '@/types';
 import { getAppSetting } from './settings';
+import { getCustomerCreditSummary } from './credits';
 
 export const initSalesTables = async () => {
   await db.execAsync(`
@@ -254,6 +255,16 @@ export const insertSale = async (
         throw new Error(
           'Credit sale requires a customer_credit_id to link the utang entry',
         );
+      }
+      // Backstop for the checkout UI: over-limit credit needs an owner override.
+      const summary = await getCustomerCreditSummary(customer_credit_id);
+      if (
+        summary?.creditLimit != null &&
+        summary.blockOnExceed &&
+        !overrideReasonCode &&
+        summary.balance + total > summary.creditLimit
+      ) {
+        throw new Error('Credit limit exceeded: owner approval required');
       }
       const creditResult = await db.runAsync(
         "INSERT INTO credit_transactions (customer_id, amount, status, date, due_date, override_reason_code, override_reason_note) VALUES (?, ?, 'unpaid', ?, ?, ?, ?)",
@@ -908,10 +919,33 @@ export const correctSalePrice = async (
       // Credit case: amount = amount + totalDelta (lowering the debt
       // means reducing amount). The customer's running balance
       // recomputes live per project convention.
-      await db.runAsync(
-        'UPDATE credit_transactions SET amount = amount + ? WHERE id = ?',
-        [totalDelta, sale.credit_transaction_id],
+      const credit = await db.getFirstAsync<{
+        amount: number;
+        amount_paid: number;
+        status: string;
+      }>(
+        'SELECT amount, amount_paid, status FROM credit_transactions WHERE id = ?',
+        [sale.credit_transaction_id],
       );
+      if (credit) {
+        const newAmount = credit.amount + totalDelta;
+        // Throwing rolls back the whole correction, so no negative balance.
+        if (newAmount < credit.amount_paid) {
+          throw new Error('New price is lower than what the suki already paid');
+        }
+        const newStatus =
+          credit.status === 'cancelled'
+            ? 'cancelled'
+            : newAmount === credit.amount_paid
+              ? 'paid'
+              : credit.amount_paid > 0
+                ? 'partial'
+                : 'unpaid';
+        await db.runAsync(
+          'UPDATE credit_transactions SET amount = ?, status = ? WHERE id = ?',
+          [newAmount, newStatus, sale.credit_transaction_id],
+        );
+      }
     }
   });
   return correctionId;

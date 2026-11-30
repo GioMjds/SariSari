@@ -129,6 +129,17 @@
     "blocked_help": "Naka-block ang notifications. I-on ito sa settings ng telepono.",
     "enabled_toast": "Naka-on na ang notifications."
   },
+  "credit_policy": {
+    "section": "Utang",
+    "limit_title": "Default na limit sa utang (piso)",
+    "limit_placeholder": "Walang limit",
+    "limit_help": "Para sa bawat suki na walang sariling limit. Iwanang blangko kung walang limit.",
+    "limit_invalid": "Maglagay ng halagang hindi bababa sa 1 piso, o iwanang blangko.",
+    "block_title": "Harangin ang utang na lampas sa limit",
+    "block_help": "Kapag naka-on, ang may-ari lang ang makakapag-apruba ng utang na lampas sa limit, gamit ang PIN.",
+    "guard_title": "Baguhin ang patakaran sa utang",
+    "guard_desc": "Baguhin ang patakaran sa limit ng utang"
+  },
   "near_expiry": {
     "section": "Expiry",
     "title": "Babala sa malapit nang mag-expire (araw)",

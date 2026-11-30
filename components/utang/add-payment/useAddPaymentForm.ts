@@ -9,6 +9,7 @@ import { parsePesosInput, tryParsePesosInput } from '@/lib/money';
 import { CreditTransaction } from '@/types/credits.types';
 import { useCustomer, useCustomerCredits, useInsertPayment } from '@/hooks';
 import { CHANNEL_OTHER } from '@/lib/payment-channels';
+import { isOpenCredit } from '@/lib/creditDetails';
 import { getCurrentLocalTimestamp } from '@/utils/timezone';
 import { capPayment, paymentReceipt } from './paymentMath';
 
@@ -116,9 +117,7 @@ export function useAddPaymentForm() {
   // date DESC, so reverse here for the live allocation walk.
   const unpaidCredits = useMemo(
     () =>
-      (allCredits as CreditTransaction[]).filter(
-        (c: CreditTransaction) => c.status !== 'paid',
-      ),
+      (allCredits as CreditTransaction[]).filter(isOpenCredit),
     [allCredits],
   );
 

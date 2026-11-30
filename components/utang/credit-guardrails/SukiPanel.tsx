@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { formatPesos } from '@/lib/money';
 import type { CustomerCreditSummary } from '@/types/credits.types';
@@ -16,6 +17,7 @@ export function SukiPanel({
   mode,
   onRequestOverride,
 }: SukiPanelProps) {
+  const { t } = useTranslation('utang');
   const pending = pendingTotal ?? 0;
 
   // Projected available: creditLimit - balance - pending
@@ -124,15 +126,17 @@ export function SukiPanel({
       {projectedWouldExceed && summary.blockOnExceed && (
         <View className="bg-red-50 border border-red-200 rounded-lg p-3 gap-2">
           <StyledText variant="semibold" className="text-red-800 text-sm">
-            Over limit \u00b7 requires owner override
+            {t('guardOverLimitBlocked', { amount: formatPesos(overAmount) })}
           </StyledText>
           {onRequestOverride && (
             <Pressable
               onPress={onRequestOverride}
+              accessibilityRole="button"
+              accessibilityLabel={t('guardOwnerApproval')}
               className="bg-red-600 rounded-lg px-3 py-2 items-center"
             >
               <StyledText variant="semibold" className="text-white text-sm">
-                Record override
+                {t('guardOwnerApproval')}
               </StyledText>
             </Pressable>
           )}

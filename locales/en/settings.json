@@ -129,6 +129,17 @@
     "blocked_help": "Notifications are blocked. Turn them on in your phone settings.",
     "enabled_toast": "Notifications are on."
   },
+  "credit_policy": {
+    "section": "Utang",
+    "limit_title": "Default credit limit (pesos)",
+    "limit_placeholder": "No limit",
+    "limit_help": "Applies to every suki who has no limit of their own. Leave blank for no limit.",
+    "limit_invalid": "Enter an amount of 1 peso or more, or leave it blank.",
+    "block_title": "Block credit over the limit",
+    "block_help": "When on, only the owner can approve credit past the limit, using the PIN.",
+    "guard_title": "Change utang rules",
+    "guard_desc": "Change the credit limit rules"
+  },
   "near_expiry": {
     "section": "Expiry",
     "title": "Near-expiry warning (days)",

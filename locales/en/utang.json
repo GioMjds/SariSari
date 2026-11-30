@@ -152,6 +152,8 @@
   "detailOfTotal": "of {{amount}}",
   "detailSettle": "Settle",
   "detailSettleA11y": "Record payment of {{amount}} for {{name}}",
+  "guardOverLimitBlocked": "Over the limit by {{amount}}. Only the owner can approve this credit.",
+  "guardOwnerApproval": "Owner approval",
   "detailPillPaid": "Paid",
   "detailPillPartial": "Partial",
   "detailPillUnpaid": "Unpaid",

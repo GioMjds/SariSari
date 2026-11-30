@@ -235,7 +235,7 @@ export function buildStatement(opts: {
   lines.push('');
   lines.push('Recent Unpaid Items:');
 
-  const active = credits.filter((c) => c.status !== 'paid');
+  const active = credits.filter(isOpenCredit);
   if (active.length === 0) {
     lines.push('- (no active credits)');
   } else {
@@ -292,16 +292,20 @@ const validDate = (date: string): Date | null => {
 };
 const timeOf = (date: string) => validDate(date)?.getTime() ?? 0;
 
+/** A credit still owed: not paid and not cancelled by a void or refund. */
+export const isOpenCredit = (c: Pick<CreditTransaction, 'status'>): boolean =>
+  c.status !== 'paid' && c.status !== 'cancelled';
+
 /**
  * Split credits into open (oldest first, the order FIFO payments settle
- * them) and settled (newest first).
+ * them) and settled (newest first). Cancelled credits are in neither.
  */
 export function splitCredits(credits: CreditTransaction[]): {
   open: CreditTransaction[];
   settled: CreditTransaction[];
 } {
   const open = credits
-    .filter((c) => c.status !== 'paid')
+    .filter(isOpenCredit)
     .sort((a, b) => timeOf(a.date) - timeOf(b.date));
   const settled = credits
     .filter((c) => c.status === 'paid')

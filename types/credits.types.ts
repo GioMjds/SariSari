@@ -18,6 +18,8 @@ export interface Customer {
   credit_limit?: number;
   tag?: 'good_payer' | 'frequent_borrower' | 'overdue' | null;
   loyalty_tier?: LoyaltyTier;
+  /** Whole days past the oldest unpaid due date; set by the customer list queries. */
+  days_overdue?: number;
   created_at: string;
   updated_at: string;
 }
@@ -39,7 +41,7 @@ export interface CreditTransaction {
   product_name?: string | null;
   quantity?: number | null;
   amount: number;
-  status: 'unpaid' | 'partial' | 'paid';
+  status: 'unpaid' | 'partial' | 'paid' | 'cancelled';
   amount_paid: number;
   date: string;
   due_date?: string | null;
@@ -95,7 +97,6 @@ export interface PaymentProof {
 export interface CustomerWithDetails extends Customer {
   credits: CreditTransaction[];
   payments: Payment[];
-  days_overdue?: number;
 }
 
 export interface CreditKPIs {

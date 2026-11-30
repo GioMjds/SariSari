@@ -476,12 +476,12 @@ export const getCreditsOverview = async (
     db.getFirstAsync<{ total: number }>(
       `SELECT COALESCE(SUM(amount - amount_paid), 0) as total
        FROM credit_transactions
-       WHERE status != 'paid'`,
+       WHERE status NOT IN ('paid', 'cancelled')`,
     ),
     db.getFirstAsync<{ count: number }>(
       `SELECT COUNT(DISTINCT customer_id) as count
        FROM credit_transactions
-       WHERE status != 'paid'`,
+       WHERE status NOT IN ('paid', 'cancelled')`,
     ),
   ]);
 
@@ -502,7 +502,7 @@ export const getAgingBuckets = async (): Promise<AgingBucket[]> => {
       COALESCE(SUM(amount - amount_paid), 0) AS amount,
       COUNT(*) AS count
     FROM credit_transactions
-    WHERE status != 'paid'
+    WHERE status NOT IN ('paid', 'cancelled')
   `;
 
   const [b0, b1, b2, b3] = await Promise.all([
@@ -634,7 +634,7 @@ export const getReportInsights = async (
         `SELECT c.name, SUM(ct.amount - ct.amount_paid) as amount
          FROM customers c
          JOIN credit_transactions ct ON c.id = ct.customer_id
-         WHERE ct.status != 'paid'
+         WHERE ct.status NOT IN ('paid', 'cancelled')
          GROUP BY c.id
          ORDER BY amount DESC
          LIMIT 1`,

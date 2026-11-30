@@ -37,6 +37,13 @@ export const useSetAppSetting = (key: AppSettingKey) => {
   });
 };
 
+/** Store-wide credit limit for suki without their own; null when none is set. */
+export const useDefaultCreditLimit = (): number | null => {
+  const { value } = useAppSetting('default_credit_limit');
+  const n = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
 /** Store-wide near-expiry window in days, defaulting until the owner sets it. */
 export const useNearExpiryDays = (): number => {
   const { value } = useAppSetting('near_expiry_days');

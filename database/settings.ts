@@ -63,6 +63,25 @@ export const setAppSetting = async (
   );
 };
 
+/**
+ * Store-wide credit policy. `defaultLimit` (whole pesos) applies to a suki with
+ * no limit of their own; null means no default. Blocking is on unless set to '0'.
+ */
+export const getCreditPolicy = async (): Promise<{
+  defaultLimit: number | null;
+  blockOverLimit: boolean;
+}> => {
+  const [limitRaw, blockRaw] = await Promise.all([
+    getAppSetting('default_credit_limit'),
+    getAppSetting('block_over_limit'),
+  ]);
+  const limit = Number.parseInt(limitRaw ?? '', 10);
+  return {
+    defaultLimit: Number.isFinite(limit) && limit > 0 ? limit : null,
+    blockOverLimit: blockRaw !== '0',
+  };
+};
+
 /** Store-wide near-expiry warning window in days; falls back to the default. */
 export const getNearExpiryDays = async (): Promise<number> => {
   const raw = await getAppSetting('near_expiry_days');

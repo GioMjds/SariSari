@@ -13,6 +13,7 @@ import { NotificationsCard } from '@/components/settings/NotificationsCard';
 import { OwnerPinSettingsCard } from '@/components/settings/OwnerPinSettingsCard';
 import { VoidWindowCard } from '@/components/settings/VoidWindowCard';
 import { NearExpiryDaysCard } from '@/components/settings/NearExpiryDaysCard';
+import { CreditPolicyCard } from '@/components/settings/CreditPolicyCard';
 import { PinPolicyCard } from '@/components/settings/PinPolicyCard';
 import {
   SettingsRow,
@@ -124,6 +125,10 @@ function Settings() {
 
         <SettingsSection title={t('common:settingsSalesSection')}>
           <VoidWindowCard />
+        </SettingsSection>
+
+        <SettingsSection title={t('settings:credit_policy.section')}>
+          <CreditPolicyCard />
         </SettingsSection>
 
         <SettingsSection title={t('settings:near_expiry.section')}>

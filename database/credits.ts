@@ -25,6 +25,7 @@ import { removeReceiptFile, saveStagedReceipt } from '@/lib/receipt-storage';
 import { getCurrentLocalTimestamp } from '@/utils/timezone';
 import * as Crypto from 'expo-crypto';
 import { db } from '../configs/sqlite';
+import { getCreditPolicy } from './settings';
 
 // Initialize all credits-related tables
 export const initCreditsTable = async () => {
@@ -118,7 +119,7 @@ export const getOutstandingBalance = async (
   const result = await db.getFirstAsync<{ balance: number | null }>(
     `SELECT COALESCE(SUM(amount - amount_paid), 0) AS balance
        FROM credit_transactions
-      WHERE customer_id = ? AND status != 'paid'`,
+      WHERE customer_id = ? AND status NOT IN ('paid', 'cancelled')`,
     [customerId],
   );
   return result?.balance ?? 0;
@@ -175,14 +176,16 @@ export const getCustomer = async (id: number): Promise<Customer | null> => {
 			COALESCE(ct.total_credits, 0) as total_credits,
 			COALESCE(p.total_payments, 0) as total_payments,
 			COALESCE(ct.outstanding_balance, 0) as outstanding_balance,
+			COALESCE(ct.days_overdue, 0) as days_overdue,
 			NULLIF(MAX(COALESCE(ct.last_credit_date, ''), COALESCE(p.last_payment_date, '')), '') as last_transaction_date
 		FROM customers c
 		LEFT JOIN (
 			SELECT 
 				customer_id,
-				SUM(CASE WHEN status != 'paid' THEN amount ELSE 0 END) as total_credits,
-				SUM(CASE WHEN status != 'paid' THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
-				MAX(date) as last_credit_date
+				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount ELSE 0 END) as total_credits,
+				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
+				MAX(date) as last_credit_date,
+				${PAST_DUE_DAYS_SQL}
 			FROM credit_transactions
 			GROUP BY customer_id
 		) ct ON c.id = ct.customer_id
@@ -213,6 +216,7 @@ export const getCustomer = async (id: number): Promise<Customer | null> => {
     tag: calculateCustomerTag(
       result.outstanding_balance,
       result.last_transaction_date,
+      result.days_overdue,
     ),
   };
 };
@@ -236,8 +240,8 @@ export const getAllCustomers = async (
       whereClause = `HAVING outstanding_balance > 0 AND EXISTS (
 				SELECT 1 FROM credit_transactions 
 				WHERE customer_id = c.id 
-				AND status != 'paid' 
-				AND due_date < date('now')
+				AND status NOT IN ('paid', 'cancelled') 
+				AND due_date < date('now', 'localtime')
 			)`;
       break;
   }
@@ -264,14 +268,16 @@ export const getAllCustomers = async (
 			COALESCE(ct.total_credits, 0) as total_credits,
 			COALESCE(p.total_payments, 0) as total_payments,
 			COALESCE(ct.outstanding_balance, 0) as outstanding_balance,
+			COALESCE(ct.days_overdue, 0) as days_overdue,
 			NULLIF(MAX(COALESCE(ct.last_credit_date, ''), COALESCE(p.last_payment_date, '')), '') as last_transaction_date
 		FROM customers c
 		LEFT JOIN (
 			SELECT 
 				customer_id,
-				SUM(CASE WHEN status != 'paid' THEN amount ELSE 0 END) as total_credits,
-				SUM(CASE WHEN status != 'paid' THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
-				MAX(date) as last_credit_date
+				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount ELSE 0 END) as total_credits,
+				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
+				MAX(date) as last_credit_date,
+				${PAST_DUE_DAYS_SQL}
 			FROM credit_transactions
 			GROUP BY customer_id
 		) ct ON c.id = ct.customer_id
@@ -297,7 +303,11 @@ export const getAllCustomers = async (
     return {
       ...r,
       loyalty_tier,
-      tag: calculateCustomerTag(r.outstanding_balance, r.last_transaction_date),
+      tag: calculateCustomerTag(
+        r.outstanding_balance,
+        r.last_transaction_date,
+        r.days_overdue,
+      ),
     };
   });
 };
@@ -321,9 +331,9 @@ export const getCustomerWithDetails = async (
   );
 
   const overdueCredit = await db.getFirstAsync<{ days_overdue: number | null }>(
-    `SELECT MIN(julianday('now') - julianday(due_date)) as days_overdue
+    `SELECT CAST(MAX(julianday(date('now', 'localtime')) - julianday(due_date)) AS INTEGER) as days_overdue
 		 FROM credit_transactions
-		 WHERE customer_id = ? AND status != 'paid' AND due_date < date('now')`,
+		 WHERE customer_id = ? AND status NOT IN ('paid', 'cancelled') AND due_date < date('now', 'localtime')`,
     [id],
   );
 
@@ -378,15 +388,17 @@ export const updateCreditStatus = async (
 
   const newAmountPaid = credit.amount_paid + amountPaid;
   const newStatus =
-    newAmountPaid >= credit.amount
-      ? 'paid'
-      : newAmountPaid > 0
-        ? 'partial'
-        : 'unpaid';
+    credit.status === 'cancelled'
+      ? 'cancelled'
+      : newAmountPaid >= credit.amount
+        ? 'paid'
+        : newAmountPaid > 0
+          ? 'partial'
+          : 'unpaid';
 
   await db.runAsync(
-    `UPDATE credit_transactions 
-     SET amount_paid = ?, status = ?, updated_at = CURRENT_TIMESTAMP 
+    `UPDATE credit_transactions
+     SET amount_paid = ?, status = ?, updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`,
     [newAmountPaid, newStatus, id],
   );
@@ -424,12 +436,15 @@ const applyPaymentAllocation = async (
   if (!credit) return;
 
   const newAmountPaid = credit.amount_paid + allocationAmount;
+  // A cancelled credit stays cancelled even when a payment on it is reversed.
   const newStatus =
-    newAmountPaid >= credit.amount
-      ? 'paid'
-      : newAmountPaid > 0
-        ? 'partial'
-        : 'unpaid';
+    credit.status === 'cancelled'
+      ? 'cancelled'
+      : newAmountPaid >= credit.amount
+        ? 'paid'
+        : newAmountPaid > 0
+          ? 'partial'
+          : 'unpaid';
 
   await db.runAsync(
     'UPDATE credit_transactions SET amount_paid = ?, status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
@@ -460,6 +475,9 @@ export const insertPayment = async (payment: NewPayment): Promise<number> => {
   if (proofUris.length > MAX_PAYMENT_PROOFS) {
     throw new Error(`At most ${MAX_PAYMENT_PROOFS} proof images per payment`);
   }
+  if (!Number.isFinite(payment.amount) || payment.amount <= 0) {
+    throw new Error('Payment amount must be greater than zero');
+  }
 
   const timestamp = payment.date || getCurrentLocalTimestamp();
   let paymentId = 0;
@@ -474,6 +492,19 @@ export const insertPayment = async (payment: NewPayment): Promise<number> => {
     }
 
     await db.withTransactionAsync(async () => {
+      // 0. Reject a payment larger than what is owed, so the payment row and
+      //    its allocations always add up.
+      const owedRow = payment.credit_transaction_id
+        ? await db.getFirstAsync<{ owed: number }>(
+            `SELECT amount - amount_paid AS owed FROM credit_transactions
+             WHERE id = ? AND status NOT IN ('paid', 'cancelled')`,
+            [payment.credit_transaction_id],
+          )
+        : { owed: await getOutstandingBalance(payment.customer_id) };
+      if (payment.amount > (owedRow?.owed ?? 0)) {
+        throw new Error('Payment is more than the balance owed');
+      }
+
       // 1. Insert the payment row.
       const result = await db.runAsync(
         `INSERT INTO payments
@@ -516,7 +547,7 @@ export const insertPayment = async (payment: NewPayment): Promise<number> => {
         let remaining = payment.amount;
         const unpaidCredits = await db.getAllAsync<CreditTransaction>(
           `SELECT * FROM credit_transactions
-           WHERE customer_id = ? AND status != 'paid'
+           WHERE customer_id = ? AND status NOT IN ('paid', 'cancelled')
            ORDER BY date ASC`,
           [payment.customer_id],
         );
@@ -648,11 +679,11 @@ export const getCreditKPIs = async (): Promise<CreditKPIs> => {
     overdue_amount: number;
   }>(
     `SELECT
-       COALESCE(SUM(CASE WHEN status != 'paid' THEN amount - amount_paid END), 0) AS total_outstanding,
-       COUNT(DISTINCT CASE WHEN status != 'paid' THEN customer_id END) AS customers_with_balance,
+       COALESCE(SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount - amount_paid END), 0) AS total_outstanding,
+       COUNT(DISTINCT CASE WHEN status NOT IN ('paid', 'cancelled') THEN customer_id END) AS customers_with_balance,
        COALESCE(SUM(CASE WHEN datetime(date) BETWEEN datetime(?) AND datetime(?) THEN amount END), 0) AS credits_today,
-       COUNT(DISTINCT CASE WHEN status != 'paid' AND due_date < date('now') THEN customer_id END) AS overdue_count,
-       COALESCE(SUM(CASE WHEN status != 'paid' AND due_date < date('now') THEN amount - amount_paid END), 0) AS overdue_amount
+       COUNT(DISTINCT CASE WHEN status NOT IN ('paid', 'cancelled') AND due_date < date('now', 'localtime') THEN customer_id END) AS overdue_count,
+       COALESCE(SUM(CASE WHEN status NOT IN ('paid', 'cancelled') AND due_date < date('now', 'localtime') THEN amount - amount_paid END), 0) AS overdue_amount
      FROM credit_transactions`,
     range,
   );
@@ -661,7 +692,7 @@ export const getCreditKPIs = async (): Promise<CreditKPIs> => {
     `SELECT c.name, SUM(ct.amount - ct.amount_paid) as amount
      FROM customers c
      JOIN credit_transactions ct ON c.id = ct.customer_id
-     WHERE ct.status != 'paid'
+     WHERE ct.status NOT IN ('paid', 'cancelled')
      GROUP BY c.id
      ORDER BY amount DESC
      LIMIT 1`,
@@ -761,7 +792,7 @@ export const markAllCreditsAsPaid = async (
       amount: number;
       amount_paid: number;
     }>(
-      `SELECT id, amount, amount_paid FROM credit_transactions WHERE customer_id = ? AND status != 'paid'`,
+      `SELECT id, amount, amount_paid FROM credit_transactions WHERE customer_id = ? AND status NOT IN ('paid', 'cancelled')`,
       [customerId],
     );
 
@@ -770,7 +801,7 @@ export const markAllCreditsAsPaid = async (
     await db.runAsync(
       `UPDATE credit_transactions 
        SET status = 'paid', amount_paid = amount, updated_at = CURRENT_TIMESTAMP 
-       WHERE customer_id = ? AND status != 'paid'`,
+       WHERE customer_id = ? AND status NOT IN ('paid', 'cancelled')`,
       [customerId],
     );
 
@@ -798,11 +829,18 @@ export const markAllCreditsAsPaid = async (
   });
 };
 
+// Oldest unpaid credit past its due date, in whole days (0 when none).
+const PAST_DUE_DAYS_SQL = `MAX(CASE WHEN status NOT IN ('paid', 'cancelled') AND due_date IS NOT NULL AND due_date < date('now', 'localtime') THEN CAST(julianday(date('now', 'localtime')) - julianday(due_date) AS INTEGER) END) AS days_overdue`;
+
 function calculateCustomerTag(
   outstandingBalance: number,
   lastTransactionDate: string | null,
+  daysOverdue: number | null | undefined,
 ): 'good_payer' | 'frequent_borrower' | 'overdue' | null {
   if (!lastTransactionDate || outstandingBalance === 0) return null;
+
+  // Past a due date, or a balance left untouched for 30 days (stopped paying).
+  if ((daysOverdue ?? 0) >= 1) return 'overdue';
 
   const daysSinceLastTransaction = Math.floor(
     (Date.now() - new Date(lastTransactionDate).getTime()) /
@@ -831,14 +869,16 @@ export const searchCustomers = async (query: string): Promise<Customer[]> => {
 			COALESCE(ct.total_credits, 0) as total_credits,
 			COALESCE(p.total_payments, 0) as total_payments,
 			COALESCE(ct.outstanding_balance, 0) as outstanding_balance,
+			COALESCE(ct.days_overdue, 0) as days_overdue,
 			NULLIF(MAX(COALESCE(ct.last_credit_date, ''), COALESCE(p.last_payment_date, '')), '') as last_transaction_date
 		FROM customers c
 		LEFT JOIN (
 			SELECT 
 				customer_id,
-				SUM(CASE WHEN status != 'paid' THEN amount ELSE 0 END) as total_credits,
-				SUM(CASE WHEN status != 'paid' THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
-				MAX(date) as last_credit_date
+				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount ELSE 0 END) as total_credits,
+				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
+				MAX(date) as last_credit_date,
+				${PAST_DUE_DAYS_SQL}
 			FROM credit_transactions
 			GROUP BY customer_id
 		) ct ON c.id = ct.customer_id
@@ -865,7 +905,11 @@ export const searchCustomers = async (query: string): Promise<Customer[]> => {
     return {
       ...r,
       loyalty_tier,
-      tag: calculateCustomerTag(r.outstanding_balance, r.last_transaction_date),
+      tag: calculateCustomerTag(
+        r.outstanding_balance,
+        r.last_transaction_date,
+        r.days_overdue,
+      ),
     };
   });
 };
@@ -1022,24 +1066,26 @@ export const getCustomerCreditSummary = async (
   const configRow = await db.getFirstAsync<{
     id: number;
     credit_limit: number | null;
-    block_on_exceed: number;
     overdue_threshold_days: number;
   }>(
-    `SELECT id, credit_limit, block_on_exceed, overdue_threshold_days
+    `SELECT id, credit_limit, overdue_threshold_days
      FROM customers WHERE id = ?`,
     [customerId],
   );
   if (!configRow) return null;
 
-  const creditLimit = configRow.credit_limit ?? null;
-  const blockOnExceed = configRow.block_on_exceed === 1;
+  // The suki's own limit wins; otherwise the store default. Blocking is a
+  // store-wide switch (the per-suki block_on_exceed column is no longer read).
+  const policy = await getCreditPolicy();
+  const creditLimit = configRow.credit_limit ?? policy.defaultLimit;
+  const blockOnExceed = policy.blockOverLimit;
   const overdueThresholdDays = configRow.overdue_threshold_days;
 
   // 2. Balance — canonical query matching getOutstandingBalance
   const balanceRow = await db.getFirstAsync<{ balance: number }>(
     `SELECT COALESCE(SUM(amount - amount_paid), 0) AS balance
      FROM credit_transactions
-     WHERE customer_id = ? AND status != 'paid'`,
+     WHERE customer_id = ? AND status NOT IN ('paid', 'cancelled')`,
     [customerId],
   );
   const balance = balanceRow?.balance ?? 0;
@@ -1049,20 +1095,19 @@ export const getCustomerCreditSummary = async (
     days_overdue: number | null;
     oldest_due_date: string | null;
   }>(
-    `SELECT MIN(julianday('now') - julianday(due_date)) AS days_overdue,
+    `SELECT CAST(MAX(julianday(date('now', 'localtime')) - julianday(due_date)) AS INTEGER) AS days_overdue,
             MIN(due_date) AS oldest_due_date
      FROM credit_transactions
-     WHERE customer_id = ? AND status != 'paid'
+     WHERE customer_id = ? AND status NOT IN ('paid', 'cancelled')
        AND due_date IS NOT NULL
-       AND due_date < date('now')`,
+       AND due_date < date('now', 'localtime')`,
     [customerId],
   );
 
-  const rawDaysOverdue = overdueRow?.days_overdue ?? null;
-  const overdueDays =
-    rawDaysOverdue !== null ? Math.floor(rawDaysOverdue) : null;
+  const overdueDays = overdueRow?.days_overdue ?? null;
   const oldestUnpaidDueDate = overdueRow?.oldest_due_date ?? null;
-  const isOverdue = overdueDays !== null && overdueDays > overdueThresholdDays;
+  // Same rule as the collection queue: any unpaid credit past its due date.
+  const isOverdue = overdueDays !== null && overdueDays >= 1;
 
   // JS derivations — no pendingTotal here (callers apply projection)
   const availableCredit = creditLimit === null ? null : creditLimit - balance;
@@ -1103,6 +1148,7 @@ export const getCollectionQueue = async (
   params: CollectionQueueParams = {},
 ): Promise<CollectionQueueRow[]> => {
   const { overdueDays = 1, nearLimitPct = 0.2 } = params;
+  const { defaultLimit } = await getCreditPolicy();
 
   type RawRow = {
     customer_id: number;
@@ -1130,22 +1176,22 @@ export const getCollectionQueue = async (
        c.photo_uri,
        c.credit_limit,
        c.overdue_threshold_days,
-       COALESCE(SUM(CASE WHEN ct.status != 'paid' THEN ct.amount - ct.amount_paid ELSE 0 END), 0) AS outstanding_balance,
-       (SELECT CAST(MAX(julianday('now') - julianday(ct2.due_date)) AS INTEGER)
+       COALESCE(SUM(CASE WHEN ct.status NOT IN ('paid', 'cancelled') THEN ct.amount - ct.amount_paid ELSE 0 END), 0) AS outstanding_balance,
+       (SELECT CAST(MAX(julianday(date('now', 'localtime')) - julianday(ct2.due_date)) AS INTEGER)
           FROM credit_transactions ct2
           WHERE ct2.customer_id = c.id
-            AND ct2.status != 'paid'
+            AND ct2.status NOT IN ('paid', 'cancelled')
             AND ct2.due_date IS NOT NULL
-            AND ct2.due_date < date('now')) AS days_overdue,
+            AND ct2.due_date < date('now', 'localtime')) AS days_overdue,
        (SELECT MIN(ct2.due_date)
           FROM credit_transactions ct2
           WHERE ct2.customer_id = c.id
-            AND ct2.status != 'paid'
+            AND ct2.status NOT IN ('paid', 'cancelled')
             AND ct2.due_date IS NOT NULL) AS oldest_due_date,
        (SELECT MAX(ct2.date)
           FROM credit_transactions ct2
           WHERE ct2.customer_id = c.id
-            AND ct2.status != 'paid') AS last_transaction_date,
+            AND ct2.status NOT IN ('paid', 'cancelled')) AS last_transaction_date,
        cf.id AS cf_id,
        cf.follow_up_by AS cf_follow_up_by,
        cf.contacts_today AS cf_contacts_today,
@@ -1159,7 +1205,7 @@ export const getCollectionQueue = async (
 
   const enriched = rows.map((r) => {
     const balance = r.outstanding_balance;
-    const creditLimit = r.credit_limit;
+    const creditLimit = r.credit_limit ?? defaultLimit;
     const nearLimitPctUsed =
       creditLimit != null && creditLimit > 0 ? balance / creditLimit : 0;
     const isNearLimit =

@@ -13,6 +13,7 @@ import {
   initSalesTables,
   initSettingsTable,
   initSuppliersTable,
+  insertCreditTransaction,
   insertCustomer,
   insertPayment,
   runMigrations,
@@ -48,6 +49,8 @@ describe('payment proofs', () => {
     resetMockDb();
     jest.clearAllMocks();
     customerId = await insertCustomer({ name: 'Test Suki' });
+    // Payments are capped at the balance owed, so give the suki some utang.
+    await insertCreditTransaction({ customer_id: customerId, amount: 1000 });
   });
 
   const pay = (extra: object) =>

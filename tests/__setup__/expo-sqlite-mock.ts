@@ -41,6 +41,7 @@ export const mockDb = {
       return result;
     } catch (err) {
       betterDb.exec('ROLLBACK TO SAVEPOINT test_savepoint');
+      betterDb.exec('RELEASE SAVEPOINT test_savepoint');
       throw err;
     }
   },

@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { CreditTransaction } from '@/types/credits.types';
 import { formatPesos } from './money';
+import { isOpenCredit } from './creditDetails';
 import { parseStoredTimestamp } from '@/utils/timezone';
 import { format } from 'date-fns';
 import { Share } from 'react-native';
@@ -27,7 +28,7 @@ function buildStatementHtml({
   const currentDateStr = format(new Date(), 'MMMM dd, yyyy - hh:mm a');
 
   // Filter only unpaid/partially paid credit items
-  const activeCredits = credits.filter((c) => c.status !== 'paid');
+  const activeCredits = credits.filter(isOpenCredit);
 
   // Sort by date descending
   const sortedCredits = [...activeCredits].sort((a, b) => {

@@ -152,6 +152,8 @@
   "detailOfTotal": "sa {{amount}}",
   "detailSettle": "Bayaran",
   "detailSettleA11y": "Itala ang bayad na {{amount}} para sa {{name}}",
+  "guardOverLimitBlocked": "Lampas sa limit ng {{amount}}. Ang may-ari lang ang puwedeng mag-apruba ng utang na ito.",
+  "guardOwnerApproval": "Apruba ng may-ari",
   "detailPillPaid": "Bayad na",
   "detailPillPartial": "May bayad na",
   "detailPillUnpaid": "Hindi pa bayad",

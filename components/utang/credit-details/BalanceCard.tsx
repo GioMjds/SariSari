@@ -11,6 +11,7 @@ import {
   paymentStats,
 } from '@/lib/creditDetails';
 import { formatPesos } from '@/lib/money';
+import { useDefaultCreditLimit } from '@/hooks/useAppSetting';
 import { parseStoredTimestamp } from '@/utils/timezone';
 import type {
   CreditTransaction,
@@ -38,6 +39,8 @@ export const BalanceCard = memo(function BalanceCard({
   const { t } = useTranslation('utang');
   const balance = customer.outstanding_balance;
   const owes = balance > 0;
+  const defaultLimit = useDefaultCreditLimit();
+  const creditLimit = customer.credit_limit ?? defaultLimit;
 
   const view = useMemo(() => {
     const { totalPaid, lastPaymentDate } = paymentStats(customer.payments);
@@ -69,9 +72,9 @@ export const BalanceCard = memo(function BalanceCard({
       overdueDays,
       oldest: oldest && !Number.isNaN(oldest.getTime()) ? oldest : null,
       lifetime: lifetimeCreditVolume(customer.credits),
-      limitState: classifyDebtLimit(balance, customer.credit_limit ?? null),
+      limitState: classifyDebtLimit(balance, creditLimit),
     };
-  }, [customer, openCredits, balance]);
+  }, [customer, openCredits, balance, creditLimit]);
 
   const status = !owes
     ? { variant: 'success' as const, label: t('detailStatusSettled') }
@@ -149,7 +152,7 @@ export const BalanceCard = memo(function BalanceCard({
             <DebtLimitBar
               state={view.limitState}
               balance={balance}
-              limit={customer.credit_limit ?? 0}
+              limit={creditLimit ?? 0}
             />
           </View>
         )}
