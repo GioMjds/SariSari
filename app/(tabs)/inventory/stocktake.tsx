@@ -13,7 +13,7 @@ import {
   useStartStocktake,
   useAbandonStocktake,
 } from '@/hooks/useStocktake';
-import { useProducts } from '@/hooks/useProducts';
+import { useProductStockSummary } from '@/hooks/useProducts';
 import {
   StocktakeStartCard,
   StocktakeResumeCard,
@@ -34,7 +34,7 @@ function StocktakeScreen() {
   const { data: activeSession, isLoading } = useActiveStocktakeSession();
   const { data: counts = [] } = useStocktakeCounts(activeSession?.id ?? null);
   const { data: recentSessions = [] } = useRecentStocktakeSessions();
-  const { getAllProductsQuery } = useProducts();
+  const { data: stockSummary } = useProductStockSummary();
   const startMut = useStartStocktake();
   const abandonMut = useAbandonStocktake();
 
@@ -71,7 +71,7 @@ function StocktakeScreen() {
       {activeSession ? (
         <StocktakeResumeCard
           counted={counts.length}
-          total={getAllProductsQuery?.data?.length ?? 0}
+          total={stockSummary?.total ?? 0}
           startedAt={activeSession.startedAt}
           onResume={() => router.push(countRoute(activeSession.id))}
           onDiscard={() => handleDiscard(activeSession.id)}

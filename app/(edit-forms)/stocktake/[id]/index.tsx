@@ -1,5 +1,5 @@
 import { withProf } from '@/utils/perf';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SectionList, TouchableOpacity, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +39,13 @@ function StocktakeCountScreen() {
   );
   const upsertMut = useUpsertStocktakeCount();
   const abandonMut = useAbandonStocktake();
+  const { mutate: upsertCount } = upsertMut;
+  const handleCount = useCallback(
+    (productId: number, expectedQty: number, countedQty: number) => {
+      if (id) upsertCount({ sessionId: id, productId, expectedQty, countedQty });
+    },
+    [id, upsertCount],
+  );
 
   const countsMap = useMemo(() => {
     const map: Record<number, StocktakeCount> = {};
@@ -178,14 +185,7 @@ function StocktakeCountScreen() {
                 product={item}
                 expectedQty={expected}
                 countedQty={count ? count.countedQty : null}
-                onCountChange={(qty) =>
-                  upsertMut.mutate({
-                    sessionId: id,
-                    productId: item.id,
-                    expectedQty: expected,
-                    countedQty: qty,
-                  })
-                }
+                onCountChange={handleCount}
               />
             </View>
           );

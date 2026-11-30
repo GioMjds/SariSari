@@ -60,22 +60,22 @@ function mapCountRow(row: RawCountRow): StocktakeCount {
 }
 
 export async function startSession(note?: string): Promise<string> {
-  const sessionId = Crypto.randomUUID();
   const nowIso = new Date().toISOString();
   const nowMs = Date.now();
 
   // Counts are created only when the owner counts an item, so untouched items stay "not counted".
-  await db.withTransactionAsync(async () => {
-    // 1. Insert session
-    await db.runAsync(
-      `INSERT INTO stocktake_sessions (
-        id, started_at, status, note, total_products_counted, total_variance_pesos, created_at, updated_at
-      ) VALUES (?, ?, 'in_progress', ?, 0, 0, ?, ?)`,
-      [sessionId, nowIso, note ?? null, nowMs, nowMs],
-    );
-  });
+  // Conditional insert keeps a single open count when Start is tapped twice.
+  await db.runAsync(
+    `INSERT INTO stocktake_sessions (
+      id, started_at, status, note, total_products_counted, total_variance_pesos, created_at, updated_at
+    ) SELECT ?, ?, 'in_progress', ?, 0, 0, ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM stocktake_sessions WHERE status = 'in_progress')`,
+    [Crypto.randomUUID(), nowIso, note ?? null, nowMs, nowMs],
+  );
 
-  return sessionId;
+  const active = await getActiveSession();
+  if (!active) throw new Error('Stocktake session was not created');
+  return active.id;
 }
 
 export async function getActiveSession(): Promise<StocktakeSession | null> {

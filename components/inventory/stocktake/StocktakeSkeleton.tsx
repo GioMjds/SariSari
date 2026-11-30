@@ -11,13 +11,25 @@ export function StocktakeSkeleton() {
   return (
     <View className="flex-1 bg-paper-200 p-4">
       {/* Start card placeholder (matches StocktakeStartCard layout) */}
-      <View className="bg-paper-50 rounded-2xl p-5 border border-paper-300 shadow-sm gap-y-4">
+      <View className="bg-paper-50 rounded-2xl p-4 border border-paper-300 gap-y-4">
         <View className="flex-row items-center gap-x-3">
-          <Skeleton width={40} height={40} circle />
+          <Skeleton width={64} height={64} circle />
           <View className="flex-1 gap-y-1.5">
             <Skeleton width="45%" height={18} />
             <Skeleton width="65%" height={11} />
           </View>
+        </View>
+
+        <View className="gap-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <View key={i} className="flex-row items-start gap-x-3">
+              <Skeleton width={28} height={28} circle />
+              <View className="flex-1 gap-y-1.5">
+                <Skeleton width="40%" height={14} />
+                <Skeleton width="75%" height={11} />
+              </View>
+            </View>
+          ))}
         </View>
 
         <View className="bg-paper-100 rounded-xl p-3 flex-row items-center justify-between border border-paper-200">

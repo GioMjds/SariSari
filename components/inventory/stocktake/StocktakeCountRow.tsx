@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, TextInput, TouchableOpacity } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -10,16 +11,18 @@ interface StocktakeCountRowProps {
   product: Product;
   expectedQty: number;
   countedQty: number | null;
-  onCountChange: (qty: number) => void;
+  onCountChange: (productId: number, expectedQty: number, qty: number) => void;
 }
 
-export function StocktakeCountRow({
+// Memoized with a stable parent callback so one count change re-renders one row.
+export const StocktakeCountRow = memo(function StocktakeCountRow({
   product,
   expectedQty,
   countedQty,
-  onCountChange,
+  onCountChange: onChange,
 }: StocktakeCountRowProps) {
   const { t } = useTranslation('stocktake');
+  const onCountChange = (qty: number) => onChange(product.id, expectedQty, qty);
   const unit = product.retail_unit_name || 'Pc';
   const base = countedQty ?? 0;
   const delta = countedQty === null ? null : countedQty - expectedQty;
@@ -106,4 +109,4 @@ export function StocktakeCountRow({
       </View>
     </View>
   );
-}
+});

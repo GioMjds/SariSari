@@ -66,7 +66,7 @@ export function StocktakeResumeCard({
         <FontAwesome
           name="pause-circle"
           size={14}
-          color="#8A5208"
+          color="#8F5A0A"
           style={{ marginTop: 2 }}
         />
         <StyledText variant="medium" className="text-ink-800 text-sm flex-1">

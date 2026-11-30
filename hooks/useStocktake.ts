@@ -61,9 +61,11 @@ export function useStartStocktake() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (note?: string) => startSession(note),
-    // Return the promise so the mutation stays pending until the active session is refetched.
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: stocktakeKeys.all }),
+    // Not awaited: the count screen loads its own session, so the push must not wait on refetches.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: stocktakeKeys.active() });
+      queryClient.invalidateQueries({ queryKey: stocktakeKeys.history() });
+    },
   });
 }
 
@@ -145,7 +147,11 @@ export function useAbandonStocktake() {
     // Clear the session locally so the screen leaves counting mode without waiting for refetch.
     onSuccess: (_data, sessionId) => {
       queryClient.setQueryData(stocktakeKeys.active(), null);
-      queryClient.removeQueries({ queryKey: stocktakeKeys.counts(sessionId) });
+      // Mark stale without refetching: a mounted count screen must not flip to closed mid-transition.
+      queryClient.invalidateQueries({
+        queryKey: stocktakeKeys.session(sessionId),
+        refetchType: 'none',
+      });
       queryClient.invalidateQueries({ queryKey: stocktakeKeys.history() });
     },
   });
