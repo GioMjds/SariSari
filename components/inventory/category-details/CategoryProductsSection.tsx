@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,19 @@ import type {
   CategorySummary,
 } from './categoryInsights';
 
+type SortOption = {
+  key: CategorySort;
+  labelKey: string;
+};
+
+type FilterOption = {
+  key: CategoryFilter;
+  labelKey: string;
+  count: (summary: CategorySummary) => number;
+};
+
+type FilterWithCount = FilterOption & { n: number };
+
 interface CategoryProductsSectionProps {
   rows: CategoryRow[];
   summary: CategorySummary;
@@ -27,41 +40,71 @@ interface CategoryProductsSectionProps {
 }
 
 const TABULAR = { fontVariant: ['tabular-nums' as const] };
-// Two extra points above and below reach the 48dp Android target on 44pt controls.
-const LINK_SLOP = { top: 2, bottom: 2, left: 10, right: 10 };
+const LINK_HIT_SLOP = { top: 2, bottom: 2, left: 10, right: 10 };
+const CHIP_HIT_SLOP = { top: 4, bottom: 4 };
 
-const SORTS: { key: CategorySort; labelKey: string }[] = [
+const SORTS = [
   { key: 'priority', labelKey: 'category_sortPriority' },
   { key: 'sales', labelKey: 'category_sortSales' },
   { key: 'value', labelKey: 'category_sortValue' },
   { key: 'name', labelKey: 'category_sortName' },
-];
+] satisfies readonly SortOption[];
 
-const FILTERS: {
-  key: CategoryFilter;
-  labelKey: string;
-  count: (s: CategorySummary) => number;
-}[] = [
-  { key: 'all', labelKey: 'category_filterAll', count: (s) => s.productCount },
-  { key: 'out', labelKey: 'category_filterOut', count: (s) => s.out },
-  { key: 'low', labelKey: 'category_filterLow', count: (s) => s.low },
-  { key: 'slow', labelKey: 'category_filterSlow', count: (s) => s.slow },
+const FILTERS = [
+  {
+    key: 'all',
+    labelKey: 'category_filterAll',
+    count: (s: CategorySummary) => s.productCount,
+  },
+  {
+    key: 'out',
+    labelKey: 'category_filterOut',
+    count: (s: CategorySummary) => s.out,
+  },
+  {
+    key: 'low',
+    labelKey: 'category_filterLow',
+    count: (s: CategorySummary) => s.low,
+  },
+  {
+    key: 'slow',
+    labelKey: 'category_filterSlow',
+    count: (s: CategorySummary) => s.slow,
+  },
   {
     key: 'nocost',
     labelKey: 'category_filterNoCost',
-    count: (s) => s.missingCost,
+    count: (s: CategorySummary) => s.missingCost,
   },
-];
+] satisfies readonly FilterOption[];
+
+function classNames(...values: (string | false | null | undefined)[]) {
+  return values.filter(Boolean).join(' ');
+}
 
 function movementLabel(row: CategoryRow, t: TFunction): string {
-  if (row.soldUnits > 0)
+  if (row.soldUnits > 0) {
     return t('category_moveSold', { count: row.soldUnits });
-  if (row.utangUnits > 0)
+  }
+  if (row.utangUnits > 0) {
     return t('category_moveUtang', { count: row.utangUnits });
-  // In stock with no movement and not slow can only mean the product is under a week old.
+  }
   return row.isSlow || row.tone === 'out'
     ? t('category_moveNone')
     : t('category_moveNew');
+}
+
+function getVisibleFilters(
+  summary: CategorySummary,
+  activeFilter: CategoryFilter,
+): FilterWithCount[] {
+  return FILTERS.map((filter) => ({
+    ...filter,
+    n: filter.count(summary),
+  })).filter(
+    (filter) =>
+      filter.key === 'all' || filter.n > 0 || filter.key === activeFilter,
+  );
 }
 
 function Chip({
@@ -84,19 +127,220 @@ function Chip({
       accessibilityLabel={a11yLabel}
       accessibilityState={{ selected }}
       accessibilityHint={hint}
-      hitSlop={{ top: 4, bottom: 4 }}
-      className={`rounded-pill px-3.5 min-h-[40px] justify-center border active:opacity-80 ${
-        selected ? 'bg-ink-900 border-ink-900' : 'bg-paper-50 border-ink-200'
-      }`}
+      hitSlop={CHIP_HIT_SLOP}
+      className={classNames(
+        'rounded-pill px-3.5 min-h-[40px] justify-center border active:opacity-80',
+        selected ? 'bg-ink-900 border-ink-900' : 'bg-paper-50 border-ink-200',
+      )}
     >
       <StyledText
         variant="semibold"
-        className={`text-sm ${selected ? 'text-paper-50' : 'text-ink-700'}`}
+        className={classNames(
+          'text-sm',
+          selected ? 'text-paper-50' : 'text-ink-700',
+        )}
         style={TABULAR}
       >
         {label}
       </StyledText>
     </Pressable>
+  );
+}
+
+function FilterChips({
+  filters,
+  activeFilter,
+  onFilter,
+}: {
+  filters: FilterWithCount[];
+  activeFilter: CategoryFilter;
+  onFilter: (filter: CategoryFilter) => void;
+}) {
+  const { t } = useTranslation('inventory');
+
+  return (
+    <View
+      className="flex-row flex-wrap gap-2 px-1"
+      accessibilityLabel={t('category_filterGroup')}
+    >
+      {filters.map((filter) => {
+        const label = t(filter.labelKey);
+        return (
+          <Chip
+            key={filter.key}
+            label={`${label} ${filter.n}`}
+            a11yLabel={t('category_filterChipA11y', {
+              label,
+              count: filter.n,
+            })}
+            selected={activeFilter === filter.key}
+            onPress={() => onFilter(filter.key)}
+            hint={t('category_filterChipHint')}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+function SortToggle({
+  sort,
+  onSort,
+}: {
+  sort: CategorySort;
+  onSort: (sort: CategorySort) => void;
+}) {
+  const { t } = useTranslation('inventory');
+
+  return (
+    <View
+      className="flex-row items-center mt-3 mb-2 px-1"
+      accessibilityLabel={t('category_sortGroup')}
+    >
+      <Ionicons
+        name="swap-vertical"
+        size={16}
+        className="text-ink-600"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+      <View className="flex-row ml-2 bg-paper-200 rounded-pill p-0.5 flex-1">
+        {SORTS.map((option) => {
+          const selected = sort === option.key;
+          const label = t(option.labelKey);
+
+          return (
+            <Pressable
+              key={option.key}
+              onPress={() => onSort(option.key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={t('category_sortA11y', { label })}
+              hitSlop={CHIP_HIT_SLOP}
+              className={classNames(
+                'flex-1 rounded-pill min-h-[40px] px-1 items-center justify-center',
+                selected
+                  ? 'bg-persimmon-700 shadow-paper'
+                  : 'bg-transparent shadow-none',
+              )}
+            >
+              <StyledText
+                variant={selected ? 'extrabold' : 'medium'}
+                className={classNames(
+                  'text-md',
+                  selected ? 'text-paper-50' : 'text-ink-600',
+                )}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {label}
+              </StyledText>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function SectionHeader({ onOpenInProducts }: { onOpenInProducts: () => void }) {
+  const { t } = useTranslation('inventory');
+
+  return (
+    <View className="flex-row flex-wrap items-center justify-between mb-2 px-1 gap-x-3">
+      <StyledText
+        variant="extrabold"
+        accessibilityRole="header"
+        className="text-ink-900 text-base"
+      >
+        {t('category_productsTitle')}
+      </StyledText>
+      <Pressable
+        onPress={onOpenInProducts}
+        accessibilityRole="link"
+        accessibilityHint={t('category_openInProductsHint')}
+        hitSlop={LINK_HIT_SLOP}
+        className="flex-row items-center min-h-[44px] active:opacity-70"
+      >
+        <StyledText
+          variant="semibold"
+          className="text-persimmon-700 text-sm mr-1"
+        >
+          {t('category_openInProducts')}
+        </StyledText>
+        <Ionicons
+          name="open-outline"
+          size={14}
+          className="text-persimmon-700"
+        />
+      </Pressable>
+    </View>
+  );
+}
+
+function EmptyState({ onAddProduct }: { onAddProduct: () => void }) {
+  const { t } = useTranslation('inventory');
+
+  return (
+    <View className="mx-4 mt-6 rounded-2xl bg-paper-50 border border-ink-100 items-center px-6 pt-6 pb-7">
+      <SariMascot state="empty" size={140} />
+      <StyledText
+        variant="black"
+        className="text-ink-900 text-xl mt-4 text-center"
+      >
+        {t('category_emptyTitle')}
+      </StyledText>
+      <StyledText
+        variant="regular"
+        className="text-ink-500 text-sm mt-1.5 text-center"
+      >
+        {t('category_emptyBody')}
+      </StyledText>
+      <Pressable
+        onPress={onAddProduct}
+        accessibilityRole="button"
+        accessibilityLabel={t('category_addProductA11y')}
+        className="mt-5 bg-persimmon-600 rounded-pill px-7 min-h-[48px] flex-row items-center active:bg-persimmon-700"
+      >
+        <Ionicons name="add" size={18} className="text-paper-50" />
+        <StyledText
+          variant="extrabold"
+          className="text-paper-50 text-sm ml-1.5"
+        >
+          {t('category_addProduct')}
+        </StyledText>
+      </Pressable>
+    </View>
+  );
+}
+
+function NoMatchState({
+  onFilter,
+}: {
+  onFilter: (filter: CategoryFilter) => void;
+}) {
+  const { t } = useTranslation('inventory');
+
+  return (
+    <View className="items-center px-6 py-6">
+      <StyledText
+        variant="semibold"
+        className="text-ink-700 text-sm text-center"
+      >
+        {t('category_noMatch')}
+      </StyledText>
+      <Pressable
+        onPress={() => onFilter('all')}
+        accessibilityRole="button"
+        hitSlop={LINK_HIT_SLOP}
+        className="mt-1 min-h-[44px] justify-center active:opacity-70"
+      >
+        <StyledText variant="extrabold" className="text-persimmon-700 text-sm">
+          {t('category_showAll')}
+        </StyledText>
+      </Pressable>
+    </View>
   );
 }
 
@@ -123,9 +367,10 @@ const ProductRow = memo(function ProductRow({
         movement,
       })}
       accessibilityHint={t('category_openProfileHint')}
-      className={`flex-row items-center px-4 py-3.5 active:bg-paper-100 ${
-        isLast ? '' : 'border-b border-dashed border-ink-200'
-      }`}
+      className={classNames(
+        'flex-row items-center px-4 py-3.5 active:bg-paper-100',
+        !isLast && 'border-b border-dashed border-ink-200',
+      )}
     >
       <ProductThumb
         name={product.name}
@@ -145,7 +390,10 @@ const ProductRow = memo(function ProductRow({
           <StockBadge quantity={product.quantity} />
           <StyledText
             variant="medium"
-            className={`text-[12px] ${row.isSlow ? 'text-cinnamon-600' : 'text-ink-500'}`}
+            className={classNames(
+              'text-[12px]',
+              row.isSlow ? 'text-cinnamon-600' : 'text-ink-500',
+            )}
             style={TABULAR}
           >
             {movement}
@@ -171,6 +419,27 @@ const ProductRow = memo(function ProductRow({
   );
 });
 
+function ProductList({
+  rows,
+  onOpenProduct,
+}: {
+  rows: CategoryRow[];
+  onOpenProduct: (productId: number) => void;
+}) {
+  return (
+    <>
+      {rows.map((row, index) => (
+        <ProductRow
+          key={row.product.id}
+          row={row}
+          isLast={index === rows.length - 1}
+          onPress={onOpenProduct}
+        />
+      ))}
+    </>
+  );
+}
+
 export function CategoryProductsSection({
   rows,
   summary,
@@ -182,173 +451,30 @@ export function CategoryProductsSection({
   onOpenProduct,
   onOpenInProducts,
 }: CategoryProductsSectionProps) {
-  const { t } = useTranslation('inventory');
+  const visibleFilters = useMemo(
+    () => getVisibleFilters(summary, filter),
+    [summary, filter],
+  );
 
   if (summary.productCount === 0) {
-    return (
-      <View className="mx-4 mt-6 rounded-2xl bg-paper-50 border border-ink-100 items-center px-6 pt-6 pb-7">
-        <SariMascot state="empty" size={140} />
-        <StyledText
-          variant="black"
-          className="text-ink-900 text-xl mt-4 text-center"
-        >
-          {t('category_emptyTitle')}
-        </StyledText>
-        <StyledText
-          variant="regular"
-          className="text-ink-500 text-sm mt-1.5 text-center"
-        >
-          {t('category_emptyBody')}
-        </StyledText>
-        <Pressable
-          onPress={onAddProduct}
-          accessibilityRole="button"
-          accessibilityLabel={t('category_addProductA11y')}
-          className="mt-5 bg-persimmon-600 rounded-pill px-7 min-h-[48px] flex-row items-center active:bg-persimmon-700"
-        >
-          <Ionicons name="add" size={18} className="text-paper-50" />
-          <StyledText
-            variant="extrabold"
-            className="text-paper-50 text-sm ml-1.5"
-          >
-            {t('category_addProduct')}
-          </StyledText>
-        </Pressable>
-      </View>
-    );
+    return <EmptyState onAddProduct={onAddProduct} />;
   }
 
   return (
     <View className="mx-4 mt-6">
-      <View className="flex-row flex-wrap items-center justify-between mb-2 px-1 gap-x-3">
-        <StyledText
-          variant="extrabold"
-          accessibilityRole="header"
-          className="text-ink-900 text-base"
-        >
-          {t('category_productsTitle')}
-        </StyledText>
-        <Pressable
-          onPress={onOpenInProducts}
-          accessibilityRole="link"
-          accessibilityHint={t('category_openInProductsHint')}
-          hitSlop={LINK_SLOP}
-          className="flex-row items-center min-h-[44px] active:opacity-70"
-        >
-          <StyledText
-            variant="semibold"
-            className="text-persimmon-700 text-sm mr-1"
-          >
-            {t('category_openInProducts')}
-          </StyledText>
-          <Ionicons
-            name="open-outline"
-            size={14}
-            className="text-persimmon-700"
-          />
-        </Pressable>
-      </View>
-
-      {/* Filters: only issues that exist, so every chip leads somewhere. */}
-      <View
-        className="flex-row flex-wrap gap-2 px-1"
-        accessibilityLabel={t('category_filterGroup')}
-      >
-        {FILTERS.map((f) => ({ ...f, n: f.count(summary) }))
-          .filter((f) => f.key === 'all' || f.n > 0 || f.key === filter)
-          .map((f) => {
-            const label = t(f.labelKey);
-            return (
-              <Chip
-                key={f.key}
-                label={`${label} ${f.n}`}
-                a11yLabel={t('category_filterChipA11y', { label, count: f.n })}
-                selected={filter === f.key}
-                onPress={() => onFilter(f.key)}
-                hint={t('category_filterChipHint')}
-              />
-            );
-          })}
-      </View>
-
-      <View
-        className="flex-row items-center mt-3 mb-2 px-1"
-        accessibilityLabel={t('category_sortGroup')}
-      >
-        <Ionicons
-          name="swap-vertical"
-          size={16}
-          className="text-ink-600"
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        />
-        <View className="flex-row ml-2 bg-paper-200 rounded-pill p-0.5 flex-1">
-          {SORTS.map((s) => {
-            const selected = sort === s.key;
-            const label = t(s.labelKey);
-            return (
-              <Pressable
-                key={s.key}
-                onPress={() => onSort(s.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={t('category_sortA11y', { label })}
-                hitSlop={{ top: 4, bottom: 4 }}
-                className={`flex-1 rounded-pill min-h-[40px] px-1 items-center justify-center ${
-                  // shadow-none keeps the shadow CSS variables set from first render, or css-interop crashes on toggle.
-                  selected
-                    ? 'bg-paper-50 shadow-paper'
-                    : 'bg-transparent shadow-none'
-                }`}
-              >
-                <StyledText
-                  variant={selected ? 'extrabold' : 'medium'}
-                  className={`text-[12px] ${selected ? 'text-ink-900' : 'text-ink-600'}`}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                >
-                  {label}
-                </StyledText>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <SectionHeader onOpenInProducts={onOpenInProducts} />
+      <FilterChips
+        filters={visibleFilters}
+        activeFilter={filter}
+        onFilter={onFilter}
+      />
+      <SortToggle sort={sort} onSort={onSort} />
 
       <View className="bg-paper-50 rounded-2xl border border-ink-100 overflow-hidden">
         {rows.length === 0 ? (
-          <View className="items-center px-6 py-6">
-            <StyledText
-              variant="semibold"
-              className="text-ink-700 text-sm text-center"
-            >
-              {t('category_noMatch')}
-            </StyledText>
-            <Pressable
-              onPress={() => onFilter('all')}
-              accessibilityRole="button"
-              hitSlop={LINK_SLOP}
-              className="mt-1 min-h-[44px] justify-center active:opacity-70"
-            >
-              <StyledText
-                variant="extrabold"
-                className="text-persimmon-700 text-sm"
-              >
-                {t('category_showAll')}
-              </StyledText>
-            </Pressable>
-          </View>
+          <NoMatchState onFilter={onFilter} />
         ) : (
-          // shortcut: renders every row in a ScrollView, switch to a FlatList if a category passes ~100 products.
-          rows.map((row, index) => (
-            <ProductRow
-              key={row.product.id}
-              row={row}
-              isLast={index === rows.length - 1}
-              onPress={onOpenProduct}
-            />
-          ))
+          <ProductList rows={rows} onOpenProduct={onOpenProduct} />
         )}
       </View>
     </View>

@@ -32,9 +32,7 @@ import {
 } from '@/components/inventory/category-details';
 import type { CategoryFilter } from '@/components/inventory/category-details/categoryInsights';
 
-// Scroll distance after which the hero's category name has left the screen.
 const TITLE_SWAP_OFFSET = 96;
-// Used until the sticky bar reports its real height.
 const FALLBACK_BAR_HEIGHT = 130;
 
 function IconButton({

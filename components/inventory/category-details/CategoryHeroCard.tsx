@@ -16,28 +16,78 @@ interface CategoryHeroCardProps {
   salesLoading: boolean;
 }
 
+type StampTone = 'ink' | 'cinnamon' | 'sage';
+
+interface Stamp {
+  label: string;
+  tone: StampTone;
+  rotate: number;
+}
+
 const TABULAR = { fontVariant: ['tabular-nums' as const] };
 
-function stampFor(summary: CategorySummary, t: TFunction) {
-  if (summary.productCount === 0)
-    return {
-      label: t('category_stampEmpty'),
-      tone: 'ink' as const,
-      rotate: -4,
-    };
-  if (summary.out > 0)
+function classNames(...values: (string | false | null | undefined)[]) {
+  return values.filter(Boolean).join(' ');
+}
+
+function stampFor(summary: CategorySummary, t: TFunction): Stamp {
+  if (summary.productCount === 0) {
+    return { label: t('category_stampEmpty'), tone: 'ink', rotate: -4 };
+  }
+  if (summary.out > 0) {
     return {
       label: t('category_stampOut', { count: summary.out }),
-      tone: 'cinnamon' as const,
+      tone: 'cinnamon',
       rotate: -8,
     };
-  if (summary.low > 0)
+  }
+  if (summary.low > 0) {
     return {
       label: t('category_stampLow', { count: summary.low }),
-      tone: 'cinnamon' as const,
+      tone: 'cinnamon',
       rotate: -8,
     };
-  return { label: t('category_stampGood'), tone: 'sage' as const, rotate: 6 };
+  }
+  return { label: t('category_stampGood'), tone: 'sage', rotate: 6 };
+}
+
+function catalogCaption(
+  summary: CategorySummary,
+  catalogShare: number,
+  t: TFunction,
+): string {
+  if (summary.productCount === 0) return t('category_noProducts');
+  return t('category_catalogShare', {
+    products: t('category_productCount', { count: summary.productCount }),
+    share: catalogShare,
+  });
+}
+
+function profitHint(summary: CategorySummary, t: TFunction): string {
+  if (summary.pricedCount === 0) return t('category_statProfitNone');
+  if (summary.missingCost === 0) return t('category_statProfitAll');
+  return t('category_statProfitPartial', {
+    priced: summary.pricedCount,
+    total: summary.productCount,
+  });
+}
+
+function shelfHint(summary: CategorySummary, t: TFunction): string {
+  return summary.out > 0
+    ? t('category_statShelfOut', { count: summary.out })
+    : t('category_statShelfHint');
+}
+
+function soldHint(
+  summary: CategorySummary,
+  salesLoading: boolean,
+  t: TFunction,
+): string {
+  if (salesLoading) return t('category_statSoldCounting');
+  if (summary.utangUnits > 0) {
+    return t('category_statSoldUtang', { count: summary.utangUnits });
+  }
+  return t('category_statSoldCash');
 }
 
 function Stat({
@@ -60,7 +110,7 @@ function Stat({
       {hint ? (
         <StyledText
           variant="medium"
-          className={`text-[12px] mt-0.5 ${hintTone}`}
+          className={classNames('text-[12px] mt-0.5', hintTone)}
           style={TABULAR}
         >
           {hint}
@@ -70,12 +120,11 @@ function Stat({
   );
 }
 
-// Half-width cells are narrow, so big totals shrink to fit instead of ellipsizing.
 function FitMoney({ value, tone }: { value: number; tone: string }) {
   return (
     <StyledText
       variant="black"
-      className={`text-xl ${tone}`}
+      className={classNames('text-xl', tone)}
       style={TABULAR}
       numberOfLines={1}
       adjustsFontSizeToFit
@@ -103,6 +152,124 @@ function Count({ value, unit }: { value: number; unit: string }) {
   );
 }
 
+function StatDivider() {
+  return <View className="w-px bg-ink-200" />;
+}
+
+function CategoryIdentity({
+  category,
+  summary,
+  catalogShare,
+}: {
+  category: Category;
+  summary: CategorySummary;
+  catalogShare: number;
+}) {
+  const { t } = useTranslation('inventory');
+  const tint = CATEGORY_TINTS[category.id % CATEGORY_TINTS.length]!;
+  const stamp = stampFor(summary, t);
+  const initial = category.name.trim().charAt(0).toUpperCase();
+
+  return (
+    <View className="px-5 pt-5 pb-4 flex-row items-center">
+      <View
+        className={classNames(
+          'w-14 h-14 rounded-xl items-center justify-center mr-3',
+          tint.tile,
+        )}
+      >
+        <StyledText
+          variant="black"
+          className={classNames('text-2xl', tint.text)}
+        >
+          {initial}
+        </StyledText>
+      </View>
+      <View className="flex-1 pr-2 min-w-0">
+        <StyledText
+          variant="black"
+          accessibilityRole="header"
+          className="text-ink-900 text-2xl"
+          style={{ letterSpacing: -0.4 }}
+          numberOfLines={2}
+        >
+          {category.name}
+        </StyledText>
+        <StyledText
+          variant="medium"
+          className="text-ink-500 text-sm mt-0.5"
+          style={TABULAR}
+        >
+          {catalogCaption(summary, catalogShare, t)}
+        </StyledText>
+      </View>
+      <StatusStamp
+        label={stamp.label}
+        tone={stamp.tone}
+        size="sm"
+        rotate={stamp.rotate}
+      />
+    </View>
+  );
+}
+
+function StatsGrid({
+  summary,
+  salesLoading,
+}: {
+  summary: CategorySummary;
+  salesLoading: boolean;
+}) {
+  const { t } = useTranslation('inventory');
+  const unit = t('category_unitPcs');
+  const allPriced = summary.missingCost === 0;
+
+  return (
+    <View className="mx-4 mb-4 rounded-2xl bg-paper-100 border border-dashed border-ink-200">
+      <View className="flex-row border-b border-dashed border-ink-200">
+        <Stat
+          label={t('category_statStockValue')}
+          hint={t('category_statStockValueHint')}
+        >
+          <FitMoney value={summary.stockValue} tone="text-ink-900" />
+        </Stat>
+        <StatDivider />
+        <Stat
+          label={t('category_statProfit')}
+          hint={profitHint(summary, t)}
+          hintTone={allPriced ? 'text-ink-500' : 'text-semantic-warning-700'}
+        >
+          {summary.pricedCount === 0 ? (
+            <StyledText variant="black" className="text-ink-400 text-xl">
+              —
+            </StyledText>
+          ) : (
+            <FitMoney value={summary.potentialProfit} tone="text-sage-700" />
+          )}
+        </Stat>
+      </View>
+      <View className="flex-row">
+        <Stat label={t('category_statShelf')} hint={shelfHint(summary, t)}>
+          <Count value={summary.units} unit={unit} />
+        </Stat>
+        <StatDivider />
+        <Stat
+          label={t('category_statSold')}
+          hint={soldHint(summary, salesLoading, t)}
+        >
+          <Count value={summary.soldUnits} unit={unit} />
+          {summary.revenue > 0 ? (
+            <MoneyText
+              value={summary.revenue}
+              className="text-ink-700 text-sm"
+            />
+          ) : null}
+        </Stat>
+      </View>
+    </View>
+  );
+}
+
 export function CategoryHeroCard({
   category,
   summary,
@@ -110,119 +277,15 @@ export function CategoryHeroCard({
   salesLoading,
 }: CategoryHeroCardProps) {
   const { t } = useTranslation('inventory');
-  const tint = CATEGORY_TINTS[category.id % CATEGORY_TINTS.length]!;
-  const stamp = stampFor(summary, t);
-  const count = summary.productCount;
-  const allPriced = summary.missingCost === 0;
-  const pcs = t('category_unitPcs');
 
   return (
     <ReceiptHero tone="cinnamon" headerLabel={t('category_heroHeader')}>
-      {/* Identity */}
-      <View className="px-5 pt-5 pb-4 flex-row items-center">
-        <View
-          className={`w-14 h-14 rounded-xl items-center justify-center mr-3 ${tint.tile}`}
-        >
-          <StyledText variant="black" className={`text-2xl ${tint.text}`}>
-            {category.name.trim().charAt(0).toUpperCase()}
-          </StyledText>
-        </View>
-        <View className="flex-1 pr-2 min-w-0">
-          <StyledText
-            variant="black"
-            accessibilityRole="header"
-            className="text-ink-900 text-2xl"
-            style={{ letterSpacing: -0.4 }}
-            numberOfLines={2}
-          >
-            {category.name}
-          </StyledText>
-          <StyledText
-            variant="medium"
-            className="text-ink-500 text-sm mt-0.5"
-            style={TABULAR}
-          >
-            {count === 0
-              ? t('category_noProducts')
-              : t('category_catalogShare', {
-                  products: t('category_productCount', { count }),
-                  share: catalogShare,
-                })}
-          </StyledText>
-        </View>
-        <StatusStamp
-          label={stamp.label}
-          tone={stamp.tone}
-          size="sm"
-          rotate={stamp.rotate}
-        />
-      </View>
-
-      {/* Key numbers, 2 x 2 */}
-      <View className="mx-4 mb-4 rounded-2xl bg-paper-100 border border-dashed border-ink-200">
-        <View className="flex-row border-b border-dashed border-ink-200">
-          <Stat
-            label={t('category_statStockValue')}
-            hint={t('category_statStockValueHint')}
-          >
-            <FitMoney value={summary.stockValue} tone="text-ink-900" />
-          </Stat>
-          <View className="w-px bg-ink-200" />
-          <Stat
-            label={t('category_statProfit')}
-            hint={
-              summary.pricedCount === 0
-                ? t('category_statProfitNone')
-                : allPriced
-                  ? t('category_statProfitAll')
-                  : t('category_statProfitPartial', {
-                      priced: summary.pricedCount,
-                      total: count,
-                    })
-            }
-            hintTone={allPriced ? 'text-ink-500' : 'text-semantic-warning-700'}
-          >
-            {summary.pricedCount === 0 ? (
-              <StyledText variant="black" className="text-ink-400 text-xl">
-                —
-              </StyledText>
-            ) : (
-              <FitMoney value={summary.potentialProfit} tone="text-sage-700" />
-            )}
-          </Stat>
-        </View>
-        <View className="flex-row">
-          <Stat
-            label={t('category_statShelf')}
-            hint={
-              summary.out > 0
-                ? t('category_statShelfOut', { count: summary.out })
-                : t('category_statShelfHint')
-            }
-          >
-            <Count value={summary.units} unit={pcs} />
-          </Stat>
-          <View className="w-px bg-ink-200" />
-          <Stat
-            label={t('category_statSold')}
-            hint={
-              salesLoading
-                ? t('category_statSoldCounting')
-                : summary.utangUnits > 0
-                  ? t('category_statSoldUtang', { count: summary.utangUnits })
-                  : t('category_statSoldCash')
-            }
-          >
-            <Count value={summary.soldUnits} unit={pcs} />
-            {summary.revenue > 0 ? (
-              <MoneyText
-                value={summary.revenue}
-                className="text-ink-700 text-sm"
-              />
-            ) : null}
-          </Stat>
-        </View>
-      </View>
+      <CategoryIdentity
+        category={category}
+        summary={summary}
+        catalogShare={catalogShare}
+      />
+      <StatsGrid summary={summary} salesLoading={salesLoading} />
     </ReceiptHero>
   );
 }

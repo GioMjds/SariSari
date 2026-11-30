@@ -4,6 +4,14 @@ import { StyledText } from '@/components/elements';
 import { LOW_STOCK_THRESHOLD } from '@/constants/stocks';
 
 type StockTone = 'out' | 'low' | 'ok';
+type Tones = {
+  [key in StockTone]: {
+    chip: string;
+    text: string;
+    icon: keyof typeof FontAwesome.glyphMap;
+    color: string;
+  };
+}
 
 const TONES = {
   out: {
@@ -24,7 +32,7 @@ const TONES = {
     icon: 'check-circle',
     color: '#4F7A24',
   },
-} as const;
+} satisfies Tones;
 
 export function getStockTone(quantity: number): StockTone {
   if (quantity <= 0) return 'out';
@@ -40,16 +48,14 @@ export function getStockLabel(quantity: number): string {
 
 interface StockBadgeProps {
   quantity: number;
-  /** Positioning or overrides, e.g. "absolute bottom-2 left-2" for photo overlays. */
   className?: string;
 }
 
-/** Stock status chip with icon, text and color so status never relies on color alone. */
 export function StockBadge({ quantity, className = '' }: StockBadgeProps) {
   const tone = TONES[getStockTone(quantity)];
   return (
     <View
-      className={`flex-row items-center self-start border rounded-full px-2 py-0.5 ${tone.chip} ${className}`}
+      className={`flex-row items-center self-start border rounded-full px-2 py-1.5 ${tone.chip} ${className}`}
     >
       <FontAwesome name={tone.icon} size={10} color={tone.color} />
       <StyledText
