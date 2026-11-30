@@ -154,6 +154,7 @@
   "detailSettleA11y": "Record payment of {{amount}} for {{name}}",
   "guardOverLimitBlocked": "Over the limit by {{amount}}. Only the owner can approve this credit.",
   "guardOwnerApproval": "Owner approval",
+  "reminderSms": "Hi {{name}}, a friendly reminder about your utang of {{amount}}. Thank you!",
   "detailPillPaid": "Paid",
   "detailPillPartial": "Partial",
   "detailPillUnpaid": "Unpaid",

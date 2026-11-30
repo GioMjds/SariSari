@@ -192,7 +192,15 @@ export const BalanceCard = memo(function BalanceCard({
               label={t('detailSms')}
               accessibilityLabel={t('detailSmsA11y', { name: customer.name })}
               tone="persimmon"
-              onPress={() => smsPhone(customer.phone!, customer.name)}
+              onPress={() =>
+                smsPhone(
+                  customer.phone!,
+                  t('reminderSms', {
+                    name: customer.name,
+                    amount: formatPesos(balance),
+                  }),
+                )
+              }
             />
           </View>
         ) : null}

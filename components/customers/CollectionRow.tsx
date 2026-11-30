@@ -7,6 +7,7 @@ import { StyledText } from '@/components/elements';
 import { GuideTarget } from '@/components/guides';
 import { CustomerAvatar } from '@/components/customers/CustomerAvatar';
 import { formatPesos } from '@/lib';
+import { dialPhone, smsPhone } from '@/utils';
 import type { CollectionQueueRow } from '@/types/credits.types';
 
 interface CollectionRowProps {
@@ -260,6 +261,57 @@ function CollectionRowComponent({
             style={{ marginLeft: 8, opacity: 0.6 }}
           />
         </Pressable>
+
+        {/* Reach the suki: call, or text a reminder with the balance. */}
+        {row.phone ? (
+          <View className="flex-row gap-2 mt-2">
+            <Pressable
+              onPress={() => dialPhone(row.phone!)}
+              accessibilityRole="button"
+              accessibilityLabel={t('detailCallA11y', { name: row.name })}
+              className="flex-1 min-h-11 px-2 py-2 rounded-xl border border-paper-300 bg-paper-50 active:bg-paper-100 flex-row items-center justify-center"
+            >
+              <FontAwesome
+                name="phone"
+                size={14}
+                color="#28231D"
+                style={{ marginRight: 6 }}
+              />
+              <StyledText
+                variant="extrabold"
+                maxFontSizeMultiplier={1.4}
+                className="shrink text-center text-sm text-ink-700"
+              >
+                {t('detailCall')}
+              </StyledText>
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                smsPhone(
+                  row.phone!,
+                  t('reminderSms', { name: row.name, amount: balance }),
+                )
+              }
+              accessibilityRole="button"
+              accessibilityLabel={t('detailSmsA11y', { name: row.name })}
+              className="flex-1 min-h-11 px-2 py-2 rounded-xl border border-paper-300 bg-paper-50 active:bg-paper-100 flex-row items-center justify-center"
+            >
+              <FontAwesome
+                name="comment"
+                size={14}
+                color="#28231D"
+                style={{ marginRight: 6 }}
+              />
+              <StyledText
+                variant="extrabold"
+                maxFontSizeMultiplier={1.4}
+                className="shrink text-center text-sm text-ink-700"
+              >
+                {t('detailSms')}
+              </StyledText>
+            </Pressable>
+          </View>
+        ) : null}
 
         {/* Actions: secondary left, primary right. Labels wrap, never clip. */}
         <View className="flex-row gap-2 mt-2">

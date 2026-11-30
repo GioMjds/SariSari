@@ -167,9 +167,8 @@ export function dialPhone(phone: string) {
   Linking.openURL(url).catch(() => {});
 }
 
-export function smsPhone(phone: string, name: string) {
+export function smsPhone(phone: string, body: string) {
   Haptics.selectionAsync().catch(() => {});
-  const body = `Hi ${name}, this is a quick reminder from the sari-sari store about your outstanding balance. Maraming salamat!`;
   const url = `sms:${phone}?body=${encodeURIComponent(body)}`;
   Linking.openURL(url).catch(() => {});
 }
