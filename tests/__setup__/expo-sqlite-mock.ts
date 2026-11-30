@@ -80,6 +80,8 @@ export const resetMockDb = () => {
     'stocktake_counts',
     'stocktake_sessions',
     'store_permits',
+    'digital_transactions',
+    'digital_wallets',
   ];
   for (const table of tables) {
     try {

@@ -2,19 +2,22 @@ import { StyledText } from '@/components/elements';
 import { computeDigitalEffect, suggestServiceFee } from '@/lib/digitalServices';
 import { formatPesos, tryParsePesosInput } from '@/lib/money';
 import type {
-    DigitalTransactionType,
-    DigitalWallet,
-    NewDigitalTransaction,
+  DigitalTransactionType,
+  DigitalWallet,
+  NewDigitalTransaction,
 } from '@/types/digitalServices.types';
+import * as ImagePicker from 'expo-image-picker';
 import { FC, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    Pressable,
-    ScrollView,
-    TextInput,
-    View,
+  Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
 } from 'react-native';
 
 interface Props {
@@ -25,21 +28,25 @@ interface Props {
   onSubmit: (data: NewDigitalTransaction) => Promise<void>;
 }
 
-const TYPE_OPTIONS: { value: DigitalTransactionType; label: string }[] = [
-  { value: 'cash_in', label: 'Cash-in' },
-  { value: 'cash_out', label: 'Cash-out' },
-  { value: 'eload', label: 'E-load' },
-  { value: 'replenish', label: 'Add float' },
-  { value: 'adjustment', label: 'Adjust' },
+const TYPE_OPTIONS: {
+  value: DigitalTransactionType;
+  labelKey: string;
+  amountKey: string;
+}[] = [
+  { value: 'cash_in', labelKey: 'typeCashIn', amountKey: 'amountCashIn' },
+  { value: 'cash_out', labelKey: 'typeCashOut', amountKey: 'amountCashOut' },
+  { value: 'eload', labelKey: 'typeEload', amountKey: 'amountEload' },
+  {
+    value: 'replenish',
+    labelKey: 'typeReplenishShort',
+    amountKey: 'amountReplenish',
+  },
+  {
+    value: 'adjustment',
+    labelKey: 'typeAdjustShort',
+    amountKey: 'amountAdjustment',
+  },
 ];
-
-const AMOUNT_LABEL: Record<DigitalTransactionType, string> = {
-  cash_in: 'Amount sent to customer',
-  cash_out: 'Amount customer sent',
-  eload: 'Load amount',
-  replenish: 'Float to add',
-  adjustment: 'Amount to correct',
-};
 
 const Chip: FC<{
   label: string;
@@ -73,6 +80,7 @@ export const DigitalTransactionModal: FC<Props> = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useTranslation('eServices');
   const [type, setType] = useState<DigitalTransactionType>(initialType);
   const [walletId, setWalletId] = useState<number | null>(null);
   const [amountStr, setAmountStr] = useState('');
@@ -82,6 +90,7 @@ export const DigitalTransactionModal: FC<Props> = ({
   const [removeFloat, setRemoveFloat] = useState(false);
   const [phone, setPhone] = useState('');
   const [reference, setReference] = useState('');
+  const [proofUri, setProofUri] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +106,7 @@ export const DigitalTransactionModal: FC<Props> = ({
     setRemoveFloat(false);
     setPhone('');
     setReference('');
+    setProofUri(null);
     setNote('');
     setError(null);
     setLoading(false);
@@ -104,6 +114,10 @@ export const DigitalTransactionModal: FC<Props> = ({
 
   const amount = Math.round(tryParsePesosInput(amountStr));
   const showFee = type !== 'replenish' && type !== 'adjustment';
+  const proofRequired = type === 'cash_in' || type === 'cash_out';
+  const amountLabel = t(
+    TYPE_OPTIONS.find((o) => o.value === type)?.amountKey ?? 'amountCashIn',
+  );
 
   const handleAmountChange = (value: string) => {
     setAmountStr(value);
@@ -125,6 +139,15 @@ export const DigitalTransactionModal: FC<Props> = ({
     }
   };
 
+  const pickProof = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    const uri = result.canceled ? undefined : result.assets[0]?.uri;
+    if (uri) setProofUri(uri);
+  };
+
   const draft = useMemo((): NewDigitalTransaction | null => {
     if (walletId === null || amount <= 0) return null;
     const base: NewDigitalTransaction = {
@@ -133,6 +156,7 @@ export const DigitalTransactionModal: FC<Props> = ({
       principalAmount: amount as NewDigitalTransaction['principalAmount'],
       referenceNumber: reference,
       customerPhone: phone,
+      proofUri,
       note,
     };
     if (type === 'adjustment') {
@@ -151,6 +175,7 @@ export const DigitalTransactionModal: FC<Props> = ({
     type,
     reference,
     phone,
+    proofUri,
     note,
     removeFloat,
     fromDrawer,
@@ -168,11 +193,19 @@ export const DigitalTransactionModal: FC<Props> = ({
 
   const handleSubmit = async () => {
     if (walletId === null) {
-      setError('Add a wallet first.');
+      setError(t('addWalletFirst'));
       return;
     }
     if (!draft) {
-      setError('Enter an amount greater than zero.');
+      setError(t('modalNeedAmount'));
+      return;
+    }
+    if (showFee && !phone.trim()) {
+      setError(t('modalNeedPhone'));
+      return;
+    }
+    if (proofRequired && !proofUri) {
+      setError(t('modalNeedProof'));
       return;
     }
     setLoading(true);
@@ -181,7 +214,7 @@ export const DigitalTransactionModal: FC<Props> = ({
       await onSubmit(draft);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save. Try again.');
+      setError(e instanceof Error ? e.message : t('modalSaveFailed'));
     } finally {
       setLoading(false);
     }
@@ -189,8 +222,13 @@ export const DigitalTransactionModal: FC<Props> = ({
 
   const drawerLine = preview
     ? preview.cashDrawerDelta === 0
-      ? 'No change to drawer cash'
-      : `${preview.cashDrawerDelta > 0 ? 'Drawer gets' : 'Drawer gives'} ${formatPesos(Math.abs(preview.cashDrawerDelta))}`
+      ? t('previewDrawerNone')
+      : t(
+          preview.cashDrawerDelta > 0
+            ? 'previewDrawerGets'
+            : 'previewDrawerGives',
+          { amount: formatPesos(Math.abs(preview.cashDrawerDelta)) },
+        )
     : null;
 
   return (
@@ -210,14 +248,14 @@ export const DigitalTransactionModal: FC<Props> = ({
             contentContainerStyle={{ padding: 20, paddingBottom: 32 }}
           >
             <StyledText variant="extrabold" className="text-xl text-ink-900">
-              Record e-service
+              {t('modalTitle')}
             </StyledText>
 
             <View className="flex-row flex-wrap mt-4">
               {TYPE_OPTIONS.map((o) => (
                 <Chip
                   key={o.value}
-                  label={o.label}
+                  label={t(o.labelKey)}
                   selected={type === o.value}
                   onPress={() => handleTypeChange(o.value)}
                 />
@@ -228,7 +266,7 @@ export const DigitalTransactionModal: FC<Props> = ({
               variant="semibold"
               className="text-sm text-ink-700 mt-3"
             >
-              Wallet
+              {t('modalWallet')}
             </StyledText>
             <View className="flex-row flex-wrap mt-2">
               {wallets.map((w) => (
@@ -245,14 +283,14 @@ export const DigitalTransactionModal: FC<Props> = ({
               variant="semibold"
               className="text-sm text-ink-700 mt-3"
             >
-              {AMOUNT_LABEL[type]}
+              {amountLabel}
             </StyledText>
             <TextInput
               value={amountStr}
               onChangeText={handleAmountChange}
               keyboardType="decimal-pad"
               placeholder="0"
-              accessibilityLabel={AMOUNT_LABEL[type]}
+              accessibilityLabel={amountLabel}
               className="mt-2 bg-paper-50 border border-paper-300 rounded-xl px-4 text-lg text-ink-900"
               style={{ minHeight: 52 }}
             />
@@ -263,7 +301,7 @@ export const DigitalTransactionModal: FC<Props> = ({
                   variant="semibold"
                   className="text-sm text-ink-700 mt-3"
                 >
-                  Service fee (patong)
+                  {t('modalFee')}
                 </StyledText>
                 <TextInput
                   value={feeStr}
@@ -273,7 +311,7 @@ export const DigitalTransactionModal: FC<Props> = ({
                   }}
                   keyboardType="decimal-pad"
                   placeholder="0"
-                  accessibilityLabel="Service fee"
+                  accessibilityLabel={t('modalFeeLabel')}
                   className="mt-2 bg-paper-50 border border-paper-300 rounded-xl px-4 text-lg text-ink-900"
                   style={{ minHeight: 52 }}
                 />
@@ -283,12 +321,12 @@ export const DigitalTransactionModal: FC<Props> = ({
             {type === 'replenish' ? (
               <View className="flex-row flex-wrap mt-3">
                 <Chip
-                  label="From drawer cash"
+                  label={t('modalFromDrawer')}
                   selected={fromDrawer}
                   onPress={() => setFromDrawer(true)}
                 />
                 <Chip
-                  label="From bank or other"
+                  label={t('modalFromOther')}
                   selected={!fromDrawer}
                   onPress={() => setFromDrawer(false)}
                 />
@@ -298,12 +336,12 @@ export const DigitalTransactionModal: FC<Props> = ({
             {type === 'adjustment' ? (
               <View className="flex-row flex-wrap mt-3">
                 <Chip
-                  label="Add to balance"
+                  label={t('modalAddToBalance')}
                   selected={!removeFloat}
                   onPress={() => setRemoveFloat(false)}
                 />
                 <Chip
-                  label="Remove from balance"
+                  label={t('modalRemoveFromBalance')}
                   selected={removeFloat}
                   onPress={() => setRemoveFloat(true)}
                 />
@@ -316,25 +354,80 @@ export const DigitalTransactionModal: FC<Props> = ({
                   variant="semibold"
                   className="text-sm text-ink-700 mt-3"
                 >
-                  Customer phone (optional)
+                  {t('modalPhone')}
                 </StyledText>
                 <TextInput
                   value={phone}
                   onChangeText={setPhone}
                   keyboardType="phone-pad"
+                  accessibilityLabel={t('modalPhone')}
                   className="mt-2 bg-paper-50 border border-paper-300 rounded-xl px-4 text-base text-ink-900"
                   style={{ minHeight: 48 }}
                 />
+
+                <View className="flex-row items-center justify-between mt-3">
+                  <StyledText
+                    variant="semibold"
+                    className="text-sm text-ink-700"
+                  >
+                    {t('proofLabel')}
+                  </StyledText>
+                  <StyledText
+                    variant="extrabold"
+                    className={`text-xs ${proofRequired ? 'text-persimmon-700' : 'text-ink-500'}`}
+                  >
+                    {proofRequired ? t('proofRequired') : t('proofOptional')}
+                  </StyledText>
+                </View>
+                <StyledText variant="medium" className="text-xs text-ink-500">
+                  {t('proofHint')}
+                </StyledText>
+                <View className="flex-row items-center mt-2">
+                  {proofUri ? (
+                    <Image
+                      source={{ uri: proofUri }}
+                      className="w-16 h-16 rounded-xl border border-paper-300 mr-3"
+                      accessibilityLabel={t('proofImageLabel')}
+                    />
+                  ) : null}
+                  <Pressable
+                    onPress={pickProof}
+                    accessibilityRole="button"
+                    style={{ minHeight: 48 }}
+                    className="px-4 rounded-xl border border-dashed border-ink-300 bg-paper-50 justify-center active:opacity-70"
+                  >
+                    <StyledText variant="semibold" className="text-ink-900">
+                      {proofUri ? t('proofChange') : t('proofAdd')}
+                    </StyledText>
+                  </Pressable>
+                  {proofUri ? (
+                    <Pressable
+                      onPress={() => setProofUri(null)}
+                      accessibilityRole="button"
+                      style={{ minHeight: 48 }}
+                      className="px-3 justify-center active:opacity-70"
+                    >
+                      <StyledText
+                        variant="semibold"
+                        className="text-persimmon-700"
+                      >
+                        {t('proofRemove')}
+                      </StyledText>
+                    </Pressable>
+                  ) : null}
+                </View>
+
                 <StyledText
                   variant="semibold"
                   className="text-sm text-ink-700 mt-3"
                 >
-                  Reference number (optional)
+                  {t('modalReference')}
                 </StyledText>
                 <TextInput
                   value={reference}
                   onChangeText={setReference}
                   autoCapitalize="characters"
+                  accessibilityLabel={t('modalReference')}
                   className="mt-2 bg-paper-50 border border-paper-300 rounded-xl px-4 text-base text-ink-900"
                   style={{ minHeight: 48 }}
                 />
@@ -345,11 +438,12 @@ export const DigitalTransactionModal: FC<Props> = ({
               variant="semibold"
               className="text-sm text-ink-700 mt-3"
             >
-              Note (optional)
+              {t('modalNote')}
             </StyledText>
             <TextInput
               value={note}
               onChangeText={setNote}
+              accessibilityLabel={t('modalNote')}
               className="mt-2 bg-paper-50 border border-paper-300 rounded-xl px-4 text-base text-ink-900"
               style={{ minHeight: 48 }}
             />
@@ -357,8 +451,10 @@ export const DigitalTransactionModal: FC<Props> = ({
             {preview ? (
               <View className="mt-4 bg-paper-50 border border-paper-300 rounded-xl p-3">
                 <StyledText variant="regular" className="text-sm text-ink-700">
-                  Wallet {preview.walletDelta >= 0 ? '+' : '-'}
-                  {formatPesos(Math.abs(preview.walletDelta))}
+                  {t('previewWallet', {
+                    sign: preview.walletDelta >= 0 ? '+' : '-',
+                    amount: formatPesos(Math.abs(preview.walletDelta)),
+                  })}
                 </StyledText>
                 <StyledText variant="regular" className="text-sm text-ink-700">
                   {drawerLine}
@@ -368,7 +464,9 @@ export const DigitalTransactionModal: FC<Props> = ({
                     variant="semibold"
                     className="text-sm text-ink-900"
                   >
-                    Your income: {formatPesos(preview.serviceFee)}
+                    {t('previewIncome', {
+                      amount: formatPesos(preview.serviceFee),
+                    })}
                   </StyledText>
                 ) : null}
               </View>
@@ -377,7 +475,7 @@ export const DigitalTransactionModal: FC<Props> = ({
             {error ? (
               <StyledText
                 variant="semibold"
-                className="text-sm text-red-700 mt-3"
+                className="text-sm text-semantic-danger mt-3"
               >
                 {error}
               </StyledText>
@@ -391,7 +489,7 @@ export const DigitalTransactionModal: FC<Props> = ({
                 className="flex-1 items-center justify-center rounded-xl bg-paper-50 border border-paper-300 active:opacity-70"
               >
                 <StyledText variant="extrabold" className="text-ink-900">
-                  Cancel
+                  {t('modalCancel')}
                 </StyledText>
               </Pressable>
               <Pressable
@@ -402,7 +500,7 @@ export const DigitalTransactionModal: FC<Props> = ({
                 className="flex-1 items-center justify-center rounded-xl bg-persimmon-600 active:opacity-80"
               >
                 <StyledText variant="extrabold" className="text-paper-50">
-                  {loading ? 'Saving...' : 'Save'}
+                  {loading ? t('modalSaving') : t('modalSave')}
                 </StyledText>
               </Pressable>
             </View>

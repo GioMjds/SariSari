@@ -45,6 +45,8 @@ export interface DigitalTransaction {
   cashDrawerDelta: number;
   referenceNumber: string | null;
   customerPhone: string | null;
+  /** Relative path under receipts/ of the transaction screenshot. */
+  proofPath: string | null;
   note: string | null;
   createdAt: string;
   voidedAt: string | null;
@@ -61,6 +63,8 @@ export interface NewDigitalTransaction {
   adjustmentDelta?: number;
   referenceNumber?: string | null;
   customerPhone?: string | null;
+  /** Local image URI of the screenshot; copied into receipts/ on save. */
+  proofUri?: string | null;
   note?: string | null;
 }
 

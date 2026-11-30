@@ -1435,3 +1435,47 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Assumption: refund as cash, chosen by the owner. A credit with no due date counts as due on its sale date, so it shows as late from day one.
 - Tests: new `tests/database/credit-void-aging-loyalty.test.ts`; 282 pass.
 - Not done: no screenshots or video; row 1 stays Partial until a pilot owner confirms. Open by choice: risk profile beyond the list tag, per-suki no-limit.
+
+## 2026-11-30 - Sale correction (void / refund) screen redesign
+
+- `app/(edit-forms)/sale-correction/[id].tsx` is now a thin route. Logic moved to `components/sales/sale-correction/useSaleCorrection.ts`; UI split into Summary, ReasonPicker, AuditFields, SubmitBar, Blocked, Skeleton.
+- Layout matches `add-payment/[id].tsx`: `ProductFormHeader`, width cap, `KeyboardStickyView` submit bar with the amount in the label, discard-changes modal.
+- Impact copy now depends on mode and payment type (`correctionImpact.ts`); paid utang says payments are taken back.
+- Deep links to an already-cancelled sale or one past the void window show a blocked state instead of a live form.
+- Note is required when the reason is Other. Strings are in the `corrections` namespace (en, tl).
+- The three `[FIXDBG]` logs moved into the hook unchanged. `runWithPinGuard` call unchanged.
+- Tests: new `components/sales/sale-correction/__tests__/correctionImpact.test.ts`; 286 pass. `tsc` clean for touched files.
+- Assumptions: no `mode` param still means refund (as before). No per-item refunds.
+- Not done: no screenshot or video; not run on a device. Price-correction screen untouched.
+
+## 2026-11-30 - Price correction screen redesign
+
+- `app/(edit-forms)/price-correction/[id].tsx` now matches the sale-correction screen: `ProductFormHeader` with resibo subtitle, sticky submit bar, skeleton, blocked state for cancelled or missing sales, discard modal.
+- Reuses `SaleCorrectionReasonPicker` (new `price` mode), `SaleCorrectionAuditFields` and `SaleCorrectionSubmitBar`. Old Header, InfoBanner, ReasonCard, AuditCard and ActionBar files removed.
+- Price rows are memoized with primitive props, so typing re-renders one row. Form fields use `Controller`; no top-level `watch`.
+- Save button is disabled with "Change a price to continue" until a price is edited, then shows the new total. Strings in `corrections` (en, tl).
+- `usePriceCorrectionForm(rawId)` now takes the raw route param. `[FIXDBG]` logs and the `runWithPinGuard` call are unchanged.
+- Not done: no screenshot or video; not run on a device.
+
+## 2026-11-30 - Tab bar audit fixes (StyledTab)
+
+- `components/layout/StyledTab.tsx`: label caps font scaling at 1.3x and shrinks to fit (min 0.75) instead of clipping long names such as "Imbentaryo". Badge text is 11px with its own 1.2x cap in a 20px circle. The rail height stays fixed because 10 screens read it through `useTabBarBottomOffset`.
+- Pill is `width: 100%` up to 64, so it no longer overlaps neighbours on 320dp phones. The bar honors left and right safe-area insets and is centered with a 480dp max width on tablets. The outer wrapper is `box-none`, so the empty strip beside the bar does not block touches.
+- While the keyboard is up the bar is hidden from screen readers (`accessibilityElementsHidden`, `no-hide-descendants`).
+- Tabs get an `accessibilityHint` and a badge description with plurals: "Inventory, 3 items low or out of stock", "Customers, 2 suki overdue". New keys `tabHint`, `tabBadgeInventory_one/_other` in `common` (en, tl). The overdue text reuses `dashboard.attention.overdue`.
+- Colors moved to tokens: `bg-persimmon-500`, `bg-semantic-danger`, `border-cinnamon-900`, `text-ink-200`, `rounded-card`. The badge red is now `#C13030` (was `#C62828`). The inactive icon and label are `ink-200` `#D2CCC1` (was `#C8C0B2`), a slightly lighter warm grey.
+- Removed dead exports `TAB_BAR_TOTAL_OFFSET` and `TAB_BAR_ACTION_OVERHANG`; `TAB_BAR_MARGIN` is no longer exported.
+- Skipped on purpose: stable `onPress` (handlePress depends on pathname, so memo would not help) and shared-value keyboard handling (state is needed for the a11y flags).
+- Not done: not run on a device, no screenshot or video; the tablet rail layout is not built (the bar is only centered and capped).
+- Restyle (same day, user picked "slim dark rail"): rail 96 to 64, active pill 56x32 behind a 24px icon, badge moved to the pill corner. Label color now set through `style` (the `text-ink-200` className rendered near-invisible on device), same `#D2CCC1` as the icon. Screens using `useTabBarBottomOffset` get 32 less bottom padding automatically.
+
+## 2026-11-30 - E-Services ledger: dispute-proof records
+
+- `app/settings/e-services-ledger.tsx` rebuilt: phone search bar, wallet chips, record buttons, date range, record cards, income summary lower. Skeleton replaces the spinner. All strings in new `eServices` namespace (en, tl).
+- New `components/services/`: `TransactionCard` (thumbnail, phone, amount, time, green or red proof mark), `TransactionDetailSheet` (full screenshot, details, Void), `WalletChips`, `eServicesFormat.ts`. Void moved from long press to the detail sheet.
+- `DigitalTransactionModal`: phone required for cash-in, cash-out, e-load; screenshot required for cash-in and cash-out (library picker, one image). Strings moved to i18n.
+- Schema: migration v34 adds `digital_transactions.proof_path`. `createDigitalTransaction` enforces the rules via `assertProofRequirements`, copies the image to `receipts/` first and removes it if the insert fails. `listDigitalTransactions` takes a phone `search` (`phoneSearchTail`: 0917, +63917 and 917 match alike). Void keeps the file.
+- Decision recorded in `obsidian-vault/03-Technical/ADR-012-e-service-proof-screenshot.md`. The repo has no `docs/decisions` folder; ADRs live in the vault.
+- Tests: new `tests/database/digital-services.test.ts` (8 pass); `digital_transactions` and `digital_wallets` added to `resetMockDb`. `tsc` clean for touched files.
+- Assumptions: e-load needs phone but not screenshot; float and adjustment need neither. Search combines with the selected date range. Old records show "No proof".
+- Not done: not run on a device, no screenshot or video, `WalletModal` strings still hardcoded, `expo-image-picker` plugin not added to `app.json`.

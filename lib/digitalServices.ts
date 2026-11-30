@@ -67,6 +67,30 @@ export function computeDigitalEffect(input: NewDigitalTransaction): DigitalEffec
   }
 }
 
+/** Dispute proof rules: cash-in/out need phone and screenshot, e-load needs phone. */
+export function assertProofRequirements(input: NewDigitalTransaction): void {
+  const type = input.transactionType;
+  const needsPhone =
+    type === 'cash_in' || type === 'cash_out' || type === 'eload';
+  if (needsPhone && !input.customerPhone?.trim()) {
+    throw new Error('Customer phone number is required');
+  }
+  if ((type === 'cash_in' || type === 'cash_out') && !input.proofUri) {
+    throw new Error('A transaction screenshot is required');
+  }
+}
+
+/**
+ * Digits of a phone query without the 0 or 63 prefix, so 0917..., +63917... and
+ * 917... all match the same stored numbers. Returns null when nothing is left.
+ */
+export function phoneSearchTail(query: string): string | null {
+  let digits = query.replace(/\D/g, '');
+  if (digits.startsWith('63') && digits.length > 2) digits = digits.slice(2);
+  else if (digits.startsWith('0')) digits = digits.slice(1);
+  return digits ? digits.slice(-10) : null;
+}
+
 /** Common GCash-style tier: PHP 10 per PHP 500 (or part of it), minimum 10. */
 export function suggestServiceFee(
   type: DigitalTransactionType,

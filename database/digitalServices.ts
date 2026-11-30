@@ -1,10 +1,14 @@
 import { db } from '../configs/sqlite';
 import { Pesos } from '../lib/money';
 import {
+  assertProofRequirements,
   computeDigitalEffect,
+  phoneSearchTail,
   walletWouldGoNegative,
 } from '../lib/digitalServices';
+import { removeReceiptFile, saveStagedReceipt } from '@/lib/receipt-storage';
 import { getCurrentLocalTimestamp } from '../utils/timezone';
+import * as Crypto from 'expo-crypto';
 import type {
   CashMovement,
   DigitalServicesSummary,
@@ -37,6 +41,7 @@ interface TransactionRow {
   cash_drawer_delta: number;
   reference_number: string | null;
   customer_phone: string | null;
+  proof_path: string | null;
   note: string | null;
   created_at: string;
   voided_at: string | null;
@@ -62,6 +67,7 @@ const mapTransaction = (row: TransactionRow): DigitalTransaction => ({
   cashDrawerDelta: row.cash_drawer_delta,
   referenceNumber: row.reference_number,
   customerPhone: row.customer_phone,
+  proofPath: row.proof_path,
   note: row.note,
   createdAt: row.created_at,
   voidedAt: row.voided_at,
@@ -138,6 +144,7 @@ export const initDigitalServicesTables = async (): Promise<void> => {
       cash_drawer_delta INTEGER NOT NULL,
       reference_number TEXT,
       customer_phone TEXT,
+      proof_path TEXT,
       note TEXT,
       created_at TEXT NOT NULL,
       voided_at TEXT
@@ -213,46 +220,62 @@ export const updateWallet = async (
 export const createDigitalTransaction = async (
   input: NewDigitalTransaction,
 ): Promise<number> => {
+  assertProofRequirements(input);
   const effect = computeDigitalEffect(input);
   let insertedId = 0;
 
-  await db.withTransactionAsync(async () => {
-    const wallet = await db.getFirstAsync<WalletRow>(
-      'SELECT * FROM digital_wallets WHERE id = ?',
-      [input.walletId],
-    );
-    if (!wallet) throw new Error('Wallet not found');
-    if (wallet.is_active !== 1) throw new Error('Wallet is inactive');
-    if (walletWouldGoNegative(wallet.current_balance, effect.walletDelta)) {
-      throw new Error('Not enough float in this wallet');
+  // Copy the screenshot first; it is removed again if the insert fails.
+  let proofPath: string | null = null;
+  try {
+    if (input.proofUri) {
+      proofPath = await saveStagedReceipt(
+        input.proofUri,
+        `proof-${Crypto.randomUUID()}.jpg`,
+      );
     }
 
-    const result = await db.runAsync(
-      `INSERT INTO digital_transactions (
-         wallet_id, transaction_type, principal_amount, service_fee,
-         wallet_delta, cash_drawer_delta, reference_number, customer_phone,
-         note, created_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        input.walletId,
-        input.transactionType,
-        effect.principalAmount,
-        effect.serviceFee,
-        effect.walletDelta,
-        effect.cashDrawerDelta,
-        input.referenceNumber?.trim() || null,
-        input.customerPhone?.trim() || null,
-        input.note?.trim() || null,
-        getCurrentLocalTimestamp(),
-      ],
-    );
-    insertedId = result.lastInsertRowId;
+    await db.withTransactionAsync(async () => {
+      const wallet = await db.getFirstAsync<WalletRow>(
+        'SELECT * FROM digital_wallets WHERE id = ?',
+        [input.walletId],
+      );
+      if (!wallet) throw new Error('Wallet not found');
+      if (wallet.is_active !== 1) throw new Error('Wallet is inactive');
+      if (walletWouldGoNegative(wallet.current_balance, effect.walletDelta)) {
+        throw new Error('Not enough float in this wallet');
+      }
 
-    await db.runAsync(
-      'UPDATE digital_wallets SET current_balance = current_balance + ? WHERE id = ?',
-      [effect.walletDelta, input.walletId],
-    );
-  });
+      const result = await db.runAsync(
+        `INSERT INTO digital_transactions (
+           wallet_id, transaction_type, principal_amount, service_fee,
+           wallet_delta, cash_drawer_delta, reference_number, customer_phone,
+           proof_path, note, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          input.walletId,
+          input.transactionType,
+          effect.principalAmount,
+          effect.serviceFee,
+          effect.walletDelta,
+          effect.cashDrawerDelta,
+          input.referenceNumber?.trim() || null,
+          input.customerPhone?.trim() || null,
+          proofPath,
+          input.note?.trim() || null,
+          getCurrentLocalTimestamp(),
+        ],
+      );
+      insertedId = result.lastInsertRowId;
+
+      await db.runAsync(
+        'UPDATE digital_wallets SET current_balance = current_balance + ? WHERE id = ?',
+        [effect.walletDelta, input.walletId],
+      );
+    });
+  } catch (error) {
+    if (proofPath) await removeReceiptFile(proofPath).catch(() => {});
+    throw error;
+  }
 
   return insertedId;
 };
@@ -291,13 +314,23 @@ export const listDigitalTransactions = async (
   startDate: string,
   endDate: string,
   walletId?: number,
+  search?: string,
 ): Promise<DigitalTransaction[]> => {
+  const tail = phoneSearchTail(search ?? '');
   const rows = await db.getAllAsync<TransactionRow>(
     `${TRANSACTION_SELECT}
      WHERE substr(t.created_at, 1, 10) BETWEEN ? AND ?
        AND (? IS NULL OR t.wallet_id = ?)
+       AND (? IS NULL OR REPLACE(REPLACE(REPLACE(COALESCE(t.customer_phone, ''), ' ', ''), '-', ''), '+', '') LIKE ?)
      ORDER BY t.created_at DESC, t.id DESC`,
-    [startDate, endDate, walletId ?? null, walletId ?? null],
+    [
+      startDate,
+      endDate,
+      walletId ?? null,
+      walletId ?? null,
+      tail,
+      tail ? `%${tail}%` : null,
+    ],
   );
   return rows.map(mapTransaction);
 };

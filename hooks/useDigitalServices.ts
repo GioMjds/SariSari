@@ -12,14 +12,31 @@ import type {
   NewDigitalWallet,
   UpdateDigitalWallet,
 } from '@/types/digitalServices.types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 export const digitalServicesKeys = {
   all: ['digital-services'] as const,
   wallets: (includeInactive: boolean) =>
     [...digitalServicesKeys.all, 'wallets', includeInactive] as const,
-  transactions: (start: string, end: string, walletId?: number) =>
-    [...digitalServicesKeys.all, 'transactions', start, end, walletId] as const,
+  transactions: (
+    start: string,
+    end: string,
+    walletId?: number,
+    search?: string,
+  ) =>
+    [
+      ...digitalServicesKeys.all,
+      'transactions',
+      start,
+      end,
+      walletId,
+      search,
+    ] as const,
   summary: (start: string, end: string) =>
     [...digitalServicesKeys.all, 'summary', start, end] as const,
 };
@@ -35,10 +52,17 @@ export function useDigitalTransactions(
   startDate: string,
   endDate: string,
   walletId?: number,
+  search?: string,
 ) {
   return useQuery({
-    queryKey: digitalServicesKeys.transactions(startDate, endDate, walletId),
-    queryFn: () => listDigitalTransactions(startDate, endDate, walletId),
+    queryKey: digitalServicesKeys.transactions(
+      startDate,
+      endDate,
+      walletId,
+      search,
+    ),
+    queryFn: () => listDigitalTransactions(startDate, endDate, walletId, search),
+    placeholderData: keepPreviousData,
   });
 }
 

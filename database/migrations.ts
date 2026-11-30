@@ -1372,4 +1372,21 @@ export async function runMigrations() {
     });
     console.log('Database migrated to v33.');
   }
+
+  if (currentVersion < 34) {
+    console.log('Running migration to v34 (E-service proof screenshot)...');
+    await db.withTransactionAsync(async () => {
+      const cols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(digital_transactions)',
+      );
+      if (!cols.some((c) => c.name === 'proof_path')) {
+        await db.execAsync(
+          'ALTER TABLE digital_transactions ADD COLUMN proof_path TEXT;',
+        );
+      }
+
+      await db.execAsync('PRAGMA user_version = 34;');
+    });
+    console.log('Database migrated to v34.');
+  }
 }
