@@ -1,10 +1,8 @@
 import { View, Pressable, type LayoutChangeEvent } from 'react-native';
-import { MotiView } from 'moti';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { formatPesos } from '@/lib/money';
 
 // Tablets and landscape get one centered column instead of a stretched phone layout.
@@ -29,18 +27,11 @@ export function CategoryStickyBar({
   onHeight,
 }: CategoryStickyBarProps) {
   const { t } = useTranslation('inventory');
-  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const value = formatPesos(totalValue);
 
   return (
-    <MotiView
-      from={{
-        opacity: reducedMotion ? 1 : 0,
-        translateY: reducedMotion ? 0 : 24,
-      }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: 'timing', duration: reducedMotion ? 0 : 240 }}
+    <View
       className="absolute bottom-0 left-0 right-0"
       onLayout={(e: LayoutChangeEvent) => onHeight(e.nativeEvent.layout.height)}
     >
@@ -99,6 +90,6 @@ export function CategoryStickyBar({
           </Pressable>
         </View>
       </View>
-    </MotiView>
+    </View>
   );
 }

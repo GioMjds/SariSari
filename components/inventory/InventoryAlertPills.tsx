@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, AccessibilityInfo } from 'react-native';
+import { View, Pressable, ScrollView } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { MotiView } from 'moti';
 import { FontAwesome } from '@expo/vector-icons';
 import { StyledText } from '@/components/elements';
 
 export type AlertKind = 'low' | 'out' | 'near_expiry' | 'overstock';
-
-let globalReducedMotionCached = false;
-let globalReducedMotionInitialized = false;
 
 export interface InventoryAlertPillsProps {
   counts: { low: number; out: number; nearExpiry: number; overstock: number };
@@ -68,33 +63,6 @@ export function InventoryAlertPills({
   counts,
   onPress,
 }: InventoryAlertPillsProps) {
-  const [reduceMotion, setReduceMotion] = useState(
-    () => globalReducedMotionCached,
-  );
-
-  useEffect(() => {
-    let active = true;
-    if (!globalReducedMotionInitialized) {
-      AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-        globalReducedMotionCached = enabled;
-        globalReducedMotionInitialized = true;
-        if (active) setReduceMotion(enabled);
-      });
-    }
-    const sub = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      (enabled) => {
-        globalReducedMotionCached = enabled;
-        globalReducedMotionInitialized = true;
-        if (active) setReduceMotion(enabled);
-      },
-    );
-    return () => {
-      active = false;
-      sub.remove();
-    };
-  }, []);
-
   const handlePress = (kind: AlertKind) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     onPress(kind);
@@ -106,7 +74,7 @@ export function InventoryAlertPills({
       showsHorizontalScrollIndicator={false}
       contentContainerClassName="py-1 gap-2"
     >
-      {PILLS.map((pill, i) => {
+      {PILLS.map((pill) => {
         const count =
           pill.kind === 'low'
             ? counts.low
@@ -116,19 +84,8 @@ export function InventoryAlertPills({
                 ? counts.nearExpiry
                 : counts.overstock;
 
-        // Replace the `any` type of the `Wrapper` variable for proper type invocation
-        const Wrapper: any = reduceMotion ? View : MotiView;
-        
-        const wrapperProps = reduceMotion
-          ? {}
-          : {
-              from: { opacity: 0, translateY: 6 },
-              animate: { opacity: 1, translateY: 0 },
-              transition: { type: 'timing', duration: 200, delay: 60 * i },
-            };
-
         return (
-          <Wrapper key={pill.kind} {...wrapperProps}>
+          <View key={pill.kind}>
             <Pressable
               onPress={() => handlePress(pill.kind)}
               accessibilityRole="button"
@@ -148,7 +105,7 @@ export function InventoryAlertPills({
                 {pill.label}
               </StyledText>
             </Pressable>
-          </Wrapper>
+          </View>
         );
       })}
     </ScrollView>

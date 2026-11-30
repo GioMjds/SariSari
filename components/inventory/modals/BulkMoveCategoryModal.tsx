@@ -8,7 +8,6 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
-import { MotiView } from 'moti';
 import { FontAwesome } from '@expo/vector-icons';
 import { StyledText } from '@/components/elements';
 import { useCategories, useProducts } from '@/hooks';
@@ -74,10 +73,7 @@ export function BulkMoveCategoryModal({ visible, productIds, onClose }: Props) {
         className="flex-1 bg-black/50 justify-end"
       >
         <Pressable onPress={onClose} className="flex-1" />
-        <MotiView
-          from={{ translateY: 600 }}
-          animate={{ translateY: 0 }}
-          transition={{ type: 'timing', duration: 250 }}
+        <View
           className="bg-paper-50 rounded-t-2xl p-5 border-t border-paper-300 gap-y-4"
         >
           <StyledText variant="extrabold" className="text-base text-ink-900">
@@ -135,7 +131,7 @@ export function BulkMoveCategoryModal({ visible, productIds, onClose }: Props) {
               </StyledText>
             </TouchableOpacity>
           </View>
-        </MotiView>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

@@ -2,7 +2,6 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Href, useRouter } from 'expo-router';
 import { FontAwesome } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { GuideTarget } from '@/components/guides';
@@ -13,7 +12,6 @@ import { InventoryErrorState } from '@/components/inventory/InventoryErrorState'
 import { useSuppliers } from '@/hooks';
 import { useSupplierBalances } from '@/hooks/useSupplierPayables';
 import { useAllEmptiesOwed } from '@/hooks/useSupplierEmpties';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { ICON_COLOR } from '@/lib/theme';
 import { buildSupplierRows, type SupplierRow } from '@/lib/supplierList';
 import { SupplierActionSheet } from './SupplierActionSheet';
@@ -32,7 +30,6 @@ const CONTENT_WIDTH = {
 function SuppliersTabComponent() {
   const router = useRouter();
   const { t } = useTranslation('inventory');
-  const reducedMotion = useReducedMotion();
   const fabClearance = useFabClearance();
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -91,18 +88,7 @@ function SuppliersTabComponent() {
 
   const renderItem = useCallback(
     ({ item, index }: { item: SupplierRow; index: number }) => (
-      <MotiView
-        from={{
-          opacity: reducedMotion ? 1 : 0,
-          translateY: reducedMotion ? 0 : 10,
-        }}
-        animate={{ opacity: 1, translateY: 0 }}
-        transition={{
-          type: 'timing',
-          duration: reducedMotion ? 0 : 240,
-          delay: reducedMotion ? 0 : Math.min(index, 8) * 30,
-        }}
-      >
+      <View>
         {index === 0 ? (
           <GuideTarget id="inventory.suppliers.card">
             <SupplierCard row={item} onPress={openActions} />
@@ -110,9 +96,9 @@ function SuppliersTabComponent() {
         ) : (
           <SupplierCard row={item} onPress={openActions} />
         )}
-      </MotiView>
+      </View>
     ),
-    [reducedMotion, openActions],
+    [openActions],
   );
 
   // Wait for all three so owed and empties badges land with the rows, not after.

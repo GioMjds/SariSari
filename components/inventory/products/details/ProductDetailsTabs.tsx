@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { memo, useCallback, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -9,7 +8,6 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 export type ProductDetailTab =
   'overview' | 'movements' | 'pricing' | 'supplier';
@@ -38,7 +36,6 @@ export const ProductDetailsTabs = memo(function ProductDetailsTabs({
   counts,
 }: ProductDetailsTabsProps) {
   const { t } = useTranslation('inventory');
-  const reducedMotion = useReducedMotion();
   const [metrics, setMetrics] = useState<
     Partial<Record<ProductDetailTab, { x: number; width: number }>>
   >({});
@@ -74,22 +71,21 @@ export const ProductDetailsTabs = memo(function ProductDetailsTabs({
       accessibilityRole="tablist"
     >
       <View className="flex-row p-1 relative">
-        {/* Tabs share equal widths, so the pill only slides on translateX. */}
+        {/* Tabs share equal widths, so the pill only moves on translateX. */}
         {active && (
-          <MotiView
+          <View
             pointerEvents="none"
-            animate={{ translateX: active.x }}
-            transition={{ type: 'timing', duration: reducedMotion ? 0 : 200 }}
             style={{
               position: 'absolute',
               top: 4,
               bottom: 4,
               left: 0,
               width: active.width,
+              transform: [{ translateX: active.x }],
             }}
           >
             <View className="flex-1 rounded-xl bg-cinnamon-500" />
-          </MotiView>
+          </View>
         )}
 
         {TABS.map((tab) => {

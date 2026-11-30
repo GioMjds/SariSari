@@ -1,12 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { MotiView } from 'moti';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { LOW_STOCK_THRESHOLD } from '@/constants/stocks';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { ProductThumb } from '@/components/ui/ProductThumb';
 import { ReceiptHero, StatusStamp } from '@/components/ui';
 import { formatPesos } from '@/lib/money';
@@ -33,7 +31,6 @@ export const ProductDetailsHero = memo(function ProductDetailsHero({
   unitLabel,
 }: ProductDetailsHeroProps) {
   const { t } = useTranslation('inventory');
-  const reducedMotion = useReducedMotion();
   const isOut = product.quantity <= 0;
   const isLow = !isOut && product.quantity <= LOW_STOCK_THRESHOLD;
   const { daysLeft } = insights;
@@ -63,11 +60,7 @@ export const ProductDetailsHero = memo(function ProductDetailsHero({
   const codes = [product.sku, product.barcode].filter(Boolean).join(' · ');
 
   return (
-    <MotiView
-      {...(reducedMotion ? {} : { from: { opacity: 0, translateY: 8 } })}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: 'timing', duration: 220 }}
-    >
+    <View>
       <ReceiptHero
         tone="cinnamon"
         headerLabel={product.category?.trim() || t('details_uncategorized')}
@@ -232,7 +225,7 @@ export const ProductDetailsHero = memo(function ProductDetailsHero({
           </View>
         )}
       </ReceiptHero>
-    </MotiView>
+    </View>
   );
 });
 

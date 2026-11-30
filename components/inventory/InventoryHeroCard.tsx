@@ -1,7 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { StyledText } from '@/components/elements';
 import { MoneyText } from '@/components/ui/MoneyText';
 
@@ -17,10 +16,7 @@ export function InventoryHeroCard({
   unitCount,
 }: InventoryHeroCardProps) {
   return (
-    <MotiView
-      from={{ opacity: 0, translateY: 8 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: 'timing', duration: 240 }}
+    <View
       accessible={true}
       accessibilityRole="summary"
       accessibilityLabel={`Total inventory value ₱${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}, ${productCount} products, ${unitCount.toLocaleString()} total units`}
@@ -53,7 +49,7 @@ export function InventoryHeroCard({
           </StyledText>
         </View>
       </View>
-    </MotiView>
+    </View>
   );
 }
 

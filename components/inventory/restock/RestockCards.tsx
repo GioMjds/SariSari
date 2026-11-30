@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { MoneyText } from '@/components/ui';
@@ -23,10 +22,7 @@ function CardShell({ item, badge, children }: CardShellProps) {
     .join(' · ');
 
   return (
-    <MotiView
-      from={{ opacity: 0, translateY: 10 }}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: 'timing', duration: 200 }}
+    <View
       className="bg-paper-50 rounded-2xl border border-paper-300 p-4 mb-3 gap-y-3"
     >
       <View className="flex-row justify-between items-start gap-x-2">
@@ -46,7 +42,7 @@ function CardShell({ item, badge, children }: CardShellProps) {
         </View>
       </View>
       {children}
-    </MotiView>
+    </View>
   );
 }
 

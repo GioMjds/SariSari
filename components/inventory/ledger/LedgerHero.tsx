@@ -1,11 +1,9 @@
 import { useMemo, memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { MotiView } from 'moti';
 import { useTranslation } from 'react-i18next';
 import { ReceiptHero, StatusPill } from '@/components/ui';
 import { StyledText } from '@/components/elements';
 import { LOW_STOCK_THRESHOLD } from '@/constants/stocks';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { InventoryTransaction } from '@/types/inventory.types';
 import { Product } from '@/types/products.types';
 import { bucketByDay, buildLedgerRows, summarizeLedger } from './ledgerMath';
@@ -26,7 +24,6 @@ export const LedgerHero = memo(function LedgerHero({
   unitLabel,
 }: LedgerHeroProps) {
   const { t } = useTranslation('inventory');
-  const reducedMotion = useReducedMotion();
 
   const { totals, buckets } = useMemo(() => {
     const rows = buildLedgerRows(transactions, product.quantity);
@@ -44,11 +41,7 @@ export const LedgerHero = memo(function LedgerHero({
   const meta = [product.sku, product.category].filter(Boolean).join(' · ');
 
   return (
-    <MotiView
-      {...(reducedMotion ? {} : { from: { opacity: 0, translateY: 8 } })}
-      animate={{ opacity: 1, translateY: 0 }}
-      transition={{ type: 'timing', duration: 220 }}
-    >
+    <View>
       <ReceiptHero tone="cinnamon" headerLabel={t('ledger30Days')}>
         <View className="px-5 pt-4">
           <StyledText
@@ -133,7 +126,7 @@ export const LedgerHero = memo(function LedgerHero({
           />
         </View>
       </ReceiptHero>
-    </MotiView>
+    </View>
   );
 });
 

@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { FontAwesome } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { StyledText } from '@/components/elements';
 import { Sheet } from '@/components/ui';
 import { Product } from '@/types/products.types';
@@ -452,15 +451,7 @@ function LogTransactionBody({
       </ScrollView>
 
       {/* Single primary action stays pinned under the scroll area. */}
-      <MotiView
-        key={form.shakeTrigger}
-        from={{ translateX: 0 }}
-        animate={{
-          translateX:
-            form.shakeTrigger > 0 ? [0, -10, 10, -10, 10, -5, 5, 0] : 0,
-        }}
-        transition={{ type: 'timing', duration: 350 }}
-      >
+      <View>
         <Pressable
           onPress={handleFormSubmit}
           disabled={!canSubmit}
@@ -492,7 +483,7 @@ function LogTransactionBody({
             </>
           )}
         </Pressable>
-      </MotiView>
+      </View>
     </>
   );
 }
