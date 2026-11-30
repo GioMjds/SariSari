@@ -1392,3 +1392,37 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Behavior change: `ToastStore.addToast` defaults `duration` to 8000 ms when the toast has an action (4000 ms otherwise).
 - New test: `tests/components/ui/Toast.test.tsx` (2 tests pass). `tsc` shows no Toast errors.
 - Not done: timer does not pause while the user touches the toast; drag still uses RN `Animated` beside Moti; no screenshot or video (no emulator here); iOS/Android feel and TalkBack/VoiceOver not tested on a device.
+
+## 2026-11-30 - Toast P2 fixes (re-audit follow-up)
+
+- Hidden stack toasts (opacity 0) now set `accessibilityElementsHidden` and `importantForAccessibility="no-hide-descendants"`, so screen readers skip them. The iOS announcement fires once, and only while the toast is visible.
+- Countdown pause: `ToastStore` now keeps timers in a module map with remaining time, and exposes `hold` and `release` (counted, last release resumes). `leftMs` snapshots time left at hold start.
+  - A finger on a toast holds all timers; the expanded list holds them while open. A toast that unmounts mid-touch releases its hold.
+  - The progress bar hides while held and resumes from the time left.
+  - A toast added during a hold starts counting only after release.
+- Tests: `tests/stores/ToastStore.test.ts` (6, fake timers) and one more in `tests/components/ui/Toast.test.tsx`. The hidden-toast test fails when the a11y props are removed.
+- Not done: no pause for screen-reader focus (no RN focus event); no device check of touch hold or TalkBack and VoiceOver.
+
+## 2026-11-30 - Toast P3 pass: adapt, optimize, document
+
+- Adapt: toast width and position respect safe-area side insets. In the expanded list, rows past the screen's remaining height hide (`fits`) instead of spilling off a short landscape screen.
+- Optimize:
+  - `ToastItem` is memoized, and the container passes stable handlers.
+  - `ToastStore` keeps the newest 5 toasts and evicts the oldest with its timer, so a new toast is never queued unseen. The component no longer slices.
+  - Measured heights are pruned as toasts leave, not only when the queue empties.
+  - Under Reduce Motion, swipe dismiss skips the 120 pt slide and the spring-back is instant.
+- Document (merge, no regeneration): `.impeccable/design-full.md` gains a Toast component entry and two Do lines (FontAwesome only; tone never by color alone). `.impeccable/design.json` narrative dos match. The root `DESIGN.md` map is unchanged.
+- Tests: 14 pass across `tests/components/ui/Toast.test.tsx` and `tests/stores/ToastStore.test.ts`, including new cases for eviction at 5 and rows that do not fit.
+- Not done: drag still uses RN `Animated` beside Moti; no device check of landscape or side insets; no screenshot or video (no emulator here).
+
+## 2026-11-30 - Challenge 1 (utang): enforce the limit and fix the numbers
+
+- Interview result: the owner pain is over-limit credit with nothing stopping it, and utang numbers that cannot be trusted. Decisions are in `obsidian-vault/03-Technical/ADR-011-credit-limit-enforcement.md`. Commits `ce6a3a9` and `d10f374`.
+- Limit: store default (`default_credit_limit`) plus a per-suki limit; one `block_over_limit` switch (default on). Over-limit credit needs the owner PIN override. `insertSale` also rejects it, so the UI is not the only guard. New Settings card `CreditPolicyCard`, owner-PIN gated. No migration (`app_settings`).
+- The old hard-block banner never showed (nothing set `block_on_exceed`) and had a literal `·` in its text. Banner text is now i18n (en, tl).
+- Numbers: cancelled credits no longer count as owed anywhere (lists, forms, PDF, reports); reversing a payment on a cancelled credit keeps it cancelled. One overdue rule (oldest past-due credit, local date, whole days) in summary, queue and list tag. `insertPayment` rejects zero and over-balance amounts. `correctSalePrice` on a credit sale fixes status and blocks a price below what was paid.
+- Reminder: `smsPhone` takes a translated body with the balance. Collection rows got Call and Text buttons. The earlier scan said no customer call or SMS existed; the detail screen already had them.
+- Tests: new `tests/database/credits-ledger.test.ts` and `credit-limit.test.ts`; `payment-proofs` test seeds a credit. The sqlite mock now releases its savepoint after a rollback (a thrown error left a transaction open). 275 tests pass.
+- Decisions that differ from the plan: aging was left bucketing by sale age (the usual receivables meaning, not a bug). Loyalty fixes skipped (not in the confirmed scope, touches many screens). No new risk badge: the detail screen already has trust tags, so I fixed the list tag to follow due dates instead.
+- Not done: no screenshots or video (no emulator here); not run on a device; payments already made on a voided credit sale are not refunded; a trusted suki over the limit needs the PIN each time; row 1 in `docs/store-owner-challenges.md` stays Partial until a pilot owner confirms.
+- Known: `npm run typecheck` shows `utils/formatters.ts(65,31)` (existing) and `CategoryProductsSection.tsx` (another in-progress edit), neither from this change.

@@ -41,7 +41,8 @@ SariSari replaces the paper notebook and calculator rather than imitating a gene
 - Owner PIN with recovery code gates owner-only actions; biometrics are optional.
 - Money is stored as integer centavos; all currency must stay integer-accurate.
 - No automatic cloud backup; there is no network dependency for core features.
-- Planned, not built: automated payer risk profiles and credit-limit enforcement at sale time.
+- Credit limit is enforced at sale time: a store default limit plus a per-suki limit, and over-limit credit needs the owner PIN (ADR-011).
+- Planned, not built: automated payer risk profiles.
 
 ## Brand Commitments
 

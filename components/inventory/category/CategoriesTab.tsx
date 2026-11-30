@@ -2,14 +2,12 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Href, useRouter } from 'expo-router';
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { StyledText } from '@/components/elements';
 import { GuideTarget } from '@/components/guides';
 import { RefreshableFlatList } from '@/components/ui';
 import { SariMascot } from '@/components/mascot';
 import { useFabClearance } from '@/components/inventory/InventorySpeedDialFab';
 import { useCategories } from '@/hooks';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAddCategorySheet } from '@/stores';
 import { CategoryWithCount } from '@/types';
 import { CategoryActionSheet } from './CategoryActionSheet';
@@ -25,7 +23,6 @@ const MIX_SEGMENTS = 4;
 
 function CategoriesTabComponent() {
   const router = useRouter();
-  const reducedMotion = useReducedMotion();
   const fabClearance = useFabClearance();
   const [refreshing, setRefreshing] = useState(false);
   const [mode, setMode] = useState<SheetMode>(null);
@@ -99,18 +96,7 @@ function CategoriesTabComponent() {
 
   const renderItem = useCallback(
     ({ item, index }: { item: CategoryWithCount; index: number }) => (
-      <MotiView
-        from={{
-          opacity: reducedMotion ? 1 : 0,
-          translateY: reducedMotion ? 0 : 10,
-        }}
-        animate={{ opacity: 1, translateY: 0 }}
-        transition={{
-          type: 'timing',
-          duration: reducedMotion ? 0 : 240,
-          delay: reducedMotion ? 0 : Math.min(index, 8) * 30,
-        }}
-      >
+      <View>
         {index === 0 ? (
           <GuideTarget id="inventory.categories.card">
             <CategoryCard
@@ -126,9 +112,9 @@ function CategoriesTabComponent() {
             onMore={openActions}
           />
         )}
-      </MotiView>
+      </View>
     ),
-    [reducedMotion, openCategory, openActions],
+    [openCategory, openActions],
   );
 
   if (isLoading) return <CategoriesSkeleton />;
@@ -302,7 +288,7 @@ const ShelfSummary = memo(function ShelfSummary({
 function CategoriesEmpty({ onAdd }: { onAdd: () => void }) {
   return (
     <View className="mx-4 mt-6 px-6 pt-6 pb-7 rounded-card bg-paper-50 border border-ink-100 items-center">
-      <SariMascot state="inventory" size={150} defer />
+      <SariMascot state="inventory" size={150} animated={false} />
       <StyledText
         variant="black"
         accessibilityRole="header"

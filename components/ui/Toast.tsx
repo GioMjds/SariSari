@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -76,7 +76,6 @@ const STACK = [
   { y: 24, scale: 0.85, opacity: 0 },
 ];
 
-const MAX_VISIBLE = 5;
 const EXPANDED_GAP = 8;
 const FALLBACK_HEIGHT = 64;
 
@@ -84,6 +83,8 @@ interface ToastItemProps {
   toast: ToastType;
   index: number;
   expandedY?: number;
+  // False when the expanded list has no room left for this row.
+  fits?: boolean;
   totalCount?: number;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
@@ -91,18 +92,20 @@ interface ToastItemProps {
   onDismiss: (id: string) => void;
 }
 
-export const ToastItem = ({
+export const ToastItem = memo(function ToastItem({
   toast,
   index,
   expandedY = 0,
+  fits = true,
   totalCount = 1,
   isExpanded = false,
   onToggleExpand,
   onHeight,
   onDismiss,
-}: ToastItemProps) => {
+}: ToastItemProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const dragY = useRef(new Animated.Value(0)).current;
 
@@ -115,11 +118,15 @@ export const ToastItem = ({
         },
         onPanResponderRelease: (_, g) => {
           if (g.dy < -35 || g.vy < -0.4) {
+            // Reduce Motion skips the slide; the exit fade still plays.
+            if (reducedMotion) return onDismiss(toast.id);
             Animated.timing(dragY, {
               toValue: -120,
               duration: 160,
               useNativeDriver: true,
             }).start(() => onDismiss(toast.id));
+          } else if (reducedMotion) {
+            dragY.setValue(0);
           } else {
             Animated.spring(dragY, {
               toValue: 0,
@@ -130,24 +137,46 @@ export const ToastItem = ({
           }
         },
       }),
-    [dragY, onDismiss, toast.id],
+    [dragY, onDismiss, reducedMotion, toast.id],
   );
 
   const tone = TONES[toast.variant || 'default'] ?? TONES.default;
-  const toastWidth = Math.min(540, width - 32);
+  const room = width - insets.left - insets.right;
+  const toastWidth = Math.min(540, room - 32);
   const duration = toast.duration ?? 4000;
   const canStack = totalCount > 1;
   const label = `${t(tone.labelKey)}: ${toast.message}`;
 
-  // iOS ignores accessibilityLiveRegion, so announce on mount.
-  useEffect(() => {
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(label);
-  }, [label]);
-
   const target = isExpanded
-    ? { y: expandedY, scale: 1, opacity: 1 }
+    ? { y: expandedY, scale: 1, opacity: fits ? 1 : 0 }
     : STACK[Math.min(index, STACK.length - 1)]!;
   const pose = { translateY: target.y, scale: target.scale };
+  const hidden = target.opacity === 0;
+
+  // iOS ignores accessibilityLiveRegion, so announce once, and only while visible.
+  const announced = useRef(false);
+  useEffect(() => {
+    if (announced.current || hidden || Platform.OS !== 'ios') return;
+    announced.current = true;
+    AccessibilityInfo.announceForAccessibility(label);
+  }, [hidden, label]);
+
+  // A finger on the toast pauses every countdown; unmounting mid-touch must release.
+  const hold = useToastStore((s) => s.hold);
+  const release = useToastStore((s) => s.release);
+  const held = useToastStore((s) => s.holds > 0);
+  const left = useToastStore((s) => s.leftMs[toast.id]) ?? duration;
+  const holding = useRef(false);
+  const setHold = useCallback(
+    (on: boolean) => {
+      if (holding.current === on) return;
+      holding.current = on;
+      if (on) hold();
+      else release();
+    },
+    [hold, release],
+  );
+  useEffect(() => () => setHold(false), [setHold]);
 
   // Reduce Motion keeps the layout and swaps movement for a short fade.
   const transition = reducedMotion
@@ -175,14 +204,19 @@ export const ToastItem = ({
       style={{
         position: 'absolute',
         top: 0,
-        left: (width - toastWidth) / 2,
+        left: insets.left + (room - toastWidth) / 2,
         width: toastWidth,
         zIndex: 9999 - index,
       }}
-      pointerEvents={target.opacity === 0 ? 'none' : 'auto'}
+      pointerEvents={hidden ? 'none' : 'auto'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
     >
       <Animated.View
         {...panResponder.panHandlers}
+        onTouchStart={() => setHold(true)}
+        onTouchEnd={() => setHold(false)}
+        onTouchCancel={() => setHold(false)}
         style={{ transform: [{ translateY: dragY }] }}
       >
         <View
@@ -268,13 +302,14 @@ export const ToastItem = ({
             <FontAwesome name="times" size={14} color="#564E45" />
           </Pressable>
 
-          {duration > 0 && !reducedMotion && (
+          {duration > 0 && !reducedMotion && !held && (
             <MotiView
-              from={{ scaleX: 1 }}
+              key={left}
+              from={{ scaleX: left / duration }}
               animate={{ scaleX: 0 }}
               transition={{
                 type: 'timing',
-                duration,
+                duration: left,
                 easing: Easing.linear,
               }}
               className={`absolute bottom-0 left-0 right-0 h-[3px] ${tone.bar}`}
@@ -285,42 +320,61 @@ export const ToastItem = ({
       </Animated.View>
     </MotiView>
   );
-};
+});
 
 export const Toast = () => {
   const toasts = useToastStore((s) => s.toasts);
   const removeToast = useToastStore((s) => s.removeToast);
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [isExpanded, setIsExpanded] = useState(false);
   const [heights, setHeights] = useState<Record<string, number>>({});
 
-  // A lone toast has nothing to expand; an empty queue drops stale measurements.
+  // Reading the expanded list pauses every countdown.
+  const hold = useToastStore((s) => s.hold);
+  const release = useToastStore((s) => s.release);
+  useEffect(() => {
+    if (!isExpanded) return;
+    hold();
+    return release;
+  }, [isExpanded, hold, release]);
+
+  // A lone toast has nothing to expand; gone toasts drop their measurements.
   useEffect(() => {
     if (toasts.length < 2) setIsExpanded(false);
-    if (toasts.length === 0) setHeights((h) => (Object.keys(h).length ? {} : h));
-  }, [toasts.length]);
+    setHeights((h) => {
+      const keep = Object.keys(h).filter((id) => toasts.some((x) => x.id === id));
+      return keep.length === Object.keys(h).length
+        ? h
+        : Object.fromEntries(keep.map((id) => [id, h[id]!]));
+    });
+  }, [toasts]);
 
   const onHeight = useCallback((id: string, h: number) => {
     setHeights((prev) => (prev[id] === h ? prev : { ...prev, [id]: h }));
   }, []);
+  const onToggleExpand = useCallback(() => setIsExpanded((prev) => !prev), []);
 
-  // Expanded rows stack by measured height so tall cards never overlap.
+  // Expanded rows stack by measured height; rows past the screen's room hide instead of spilling off it.
+  const room = height - insets.top - insets.bottom - 24;
   let offset = 0;
-  const rows = toasts.slice(0, MAX_VISIBLE).map((toast, i) => {
+  const rows = toasts.map((toast, i) => {
+    const h = heights[toast.id] ?? FALLBACK_HEIGHT;
     const row = (
       <ToastItem
         key={toast.id}
         toast={toast}
         index={i}
         expandedY={offset}
+        fits={i === 0 || offset + h <= room}
         totalCount={toasts.length}
         isExpanded={isExpanded}
-        onToggleExpand={() => setIsExpanded((prev) => !prev)}
+        onToggleExpand={onToggleExpand}
         onHeight={onHeight}
         onDismiss={removeToast}
       />
     );
-    offset += (heights[toast.id] ?? FALLBACK_HEIGHT) + EXPANDED_GAP;
+    offset += h + EXPANDED_GAP;
     return row;
   });
 

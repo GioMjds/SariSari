@@ -283,6 +283,18 @@ The design system is flat-by-default to preserve the receipt paper aesthetic. De
 - **Composition:** `Active` label-caps eyebrow + one chip per active filter (paper-100 bg, ink-200 border, label in ink-700) + an inline `× Reset` affordance.
 - **Purpose:** makes the current filter set glance-readable before the user scrolls, and gives Reset a contextual home so it never reads as a destructive orphan.
 
+### Toast
+
+- **Placement:** top-anchored below the safe-area top inset (+12px), centered, max 540px wide with 16px side margins and safe-area side insets. Deliberate on both platforms: it departs from the Material bottom snackbar. Revisit here before changing placement per platform.
+- **Surface:** `paper-50` fill, 1px tone border, `rounded-xl`, `paper-lift` shadow, min height 60px. A toast floats, so it is the one card allowed to lift at rest.
+- **Tone:** `default`, `success`, `danger`, `info`, `warning`. Meaning travels through icon plus spoken label, never color alone. Icon tile uses the tone's `-50` fill, the icon is the only place raw hex is allowed, and action text uses token classes (`persimmon-700`, `sage-600`, `semantic-danger`, `semantic-info`, `semantic-warning-700`). The default tone is neutral paper and ink; persimmon appears only on its action.
+- **Type:** message in `text-h3` semibold `ink-900`, up to 3 lines, font scale capped at 1.3. Action label in `text-body` bold.
+- **Controls:** optional action button and a dismiss button, both 44pt minimum. Swipe up also dismisses.
+- **Timing:** 4s by default, 8s when it carries an action, 0 means sticky. A 3px strip at the bottom edge (35% opacity) shows time left. The countdown pauses while a finger is on a toast or the expanded list is open; the strip hides while paused and under Reduce Motion.
+- **Stack:** the store keeps the newest 5. Collapsed, later toasts peek under the front one with a `+N` badge; tap expands to measured rows, and rows that do not fit the screen height hide.
+- **Motion:** spring entrance and exit. Under Reduce Motion positions stay and movement becomes a 150ms fade.
+- **a11y:** a lone toast is an `alert` and a stack is a `button` with an expanded state. Message, action and dismiss are separate accessible elements. Toasts hidden at the back of the stack are hidden from screen readers.
+
 ## 6. Layout
 
 ### Container
@@ -364,6 +376,8 @@ The homepage operates as an operational dashboard, presenting vital information 
 - Highlight priority alerts (low stock, expiring items, overdue payments, unsynced transactions) with action buttons.
 - Include mini‑insights (best‑selling item, fast‑moving category, most overdue customer) to turn data into action.
 - Show a recent activity feed (last 5‑10 operations) for traceability and confidence.
+- Draw every icon from FontAwesome (`@expo/vector-icons`); do not mix in SF Symbols or Material Symbols. A deliberate cross-platform choice.
+- Pair every toast tone with its icon and spoken label; never signal state by color alone.
 
 ### Don't
 

@@ -439,7 +439,7 @@
   "category_rowA11y": "{{name}}, {{stock}} in stock, {{movement}}",
   "category_onShelf": "{{value}} on shelf",
   "category_emptyTitle": "No products yet",
-  "category_emptyBody": "Add a product to this category to start tracking its stock and sales.",
+  "category_emptyBody": "You don't have an product yet in this category.\nPlease add one to start tracking its stock and sales.",
   "category_addProduct": "Add Product",
   "category_addProductA11y": "Add product to this category",
   "category_value": "Category value · {{products}}",

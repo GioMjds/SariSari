@@ -2,12 +2,12 @@ import { render, screen, fireEvent } from '@testing-library/react-native';
 import { ToastItem } from '@/components/ui/Toast';
 
 jest.mock('moti', () => {
-  const { View } = require('react-native');
+  const { View } = jest.requireActual('react-native');
   return { MotiView: View, AnimatePresence: ({ children }: any) => children };
 });
 jest.mock('react-native-reanimated', () => ({ Easing: { linear: 0 } }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@expo/vector-icons', () => ({ FontAwesome: () => null }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
@@ -45,5 +45,17 @@ describe('ToastItem', () => {
     );
     await fireEvent.press(screen.getByLabelText('toastToneSuccess: Saved'));
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides invisible stack toasts from the accessibility tree', async () => {
+    await render(<ToastItem toast={base} index={3} totalCount={4} onDismiss={jest.fn()} />);
+    expect(screen.queryByLabelText('toastToneSuccess: Saved')).toBeNull();
+  });
+
+  it('hides an expanded row that does not fit', async () => {
+    await render(
+      <ToastItem toast={base} index={1} totalCount={2} isExpanded fits={false} onDismiss={jest.fn()} />,
+    );
+    expect(screen.queryByLabelText('toastToneSuccess: Saved')).toBeNull();
   });
 });

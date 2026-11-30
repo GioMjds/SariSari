@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { MotiView } from 'moti';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { SariMascot } from '@/components/mascot';
@@ -228,14 +227,7 @@ function CategoryScreen() {
           />
         }
       >
-        <MotiView
-          from={{
-            opacity: reducedMotion ? 1 : 0,
-            translateY: reducedMotion ? 0 : 10,
-          }}
-          animate={{ opacity: 1, translateY: 0 }}
-          transition={{ type: 'timing', duration: reducedMotion ? 0 : 220 }}
-        >
+        <View>
           <CategoryHeroCard
             category={category}
             summary={summary}
@@ -248,7 +240,7 @@ function CategoryScreen() {
             hasProducts={summary.productCount > 0 && state.salesReady}
             onOpenProduct={state.handleOpenProduct}
           />
-        </MotiView>
+        </View>
 
         <View onLayout={(e) => (productsY.current = e.nativeEvent.layout.y)}>
           <CategoryProductsSection
@@ -258,7 +250,6 @@ function CategoryScreen() {
             sort={state.sort}
             onFilter={state.handleFilter}
             onSort={state.handleSort}
-            onAddProduct={state.handleAddProduct}
             onOpenProduct={state.handleOpenProduct}
             onOpenInProducts={state.handleOpenInProducts}
           />

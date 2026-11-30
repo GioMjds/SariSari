@@ -34,7 +34,6 @@ interface CategoryProductsSectionProps {
   sort: CategorySort;
   onFilter: (filter: CategoryFilter) => void;
   onSort: (sort: CategorySort) => void;
-  onAddProduct: () => void;
   onOpenProduct: (productId: number) => void;
   onOpenInProducts: () => void;
 }
@@ -279,12 +278,12 @@ function SectionHeader({ onOpenInProducts }: { onOpenInProducts: () => void }) {
   );
 }
 
-function EmptyState({ onAddProduct }: { onAddProduct: () => void }) {
+function EmptyState({ onAddProduct }: { onAddProduct?: () => void }) {
   const { t } = useTranslation('inventory');
 
   return (
     <View className="mx-4 mt-6 rounded-2xl bg-paper-50 border border-ink-100 items-center px-6 pt-6 pb-7">
-      <SariMascot state="empty" size={140} />
+      <SariMascot state="empty" size={170} animated={false} />
       <StyledText
         variant="black"
         className="text-ink-900 text-xl mt-4 text-center"
@@ -297,20 +296,22 @@ function EmptyState({ onAddProduct }: { onAddProduct: () => void }) {
       >
         {t('category_emptyBody')}
       </StyledText>
-      <Pressable
-        onPress={onAddProduct}
-        accessibilityRole="button"
-        accessibilityLabel={t('category_addProductA11y')}
-        className="mt-5 bg-persimmon-600 rounded-pill px-7 min-h-[48px] flex-row items-center active:bg-persimmon-700"
-      >
-        <Ionicons name="add" size={18} className="text-paper-50" />
-        <StyledText
-          variant="extrabold"
-          className="text-paper-50 text-sm ml-1.5"
+      {onAddProduct && (
+        <Pressable
+          onPress={onAddProduct}
+          accessibilityRole="button"
+          accessibilityLabel={t('category_addProductA11y')}
+          className="mt-5 bg-persimmon-600 rounded-pill px-7 min-h-[48px] flex-row items-center active:bg-persimmon-700"
         >
-          {t('category_addProduct')}
-        </StyledText>
-      </Pressable>
+          <Ionicons name="add" size={18} className="text-paper-50" />
+          <StyledText
+            variant="extrabold"
+            className="text-paper-50 text-sm ml-1.5"
+          >
+            {t('category_addProduct')}
+          </StyledText>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -447,7 +448,6 @@ export function CategoryProductsSection({
   sort,
   onFilter,
   onSort,
-  onAddProduct,
   onOpenProduct,
   onOpenInProducts,
 }: CategoryProductsSectionProps) {
@@ -457,7 +457,7 @@ export function CategoryProductsSection({
   );
 
   if (summary.productCount === 0) {
-    return <EmptyState onAddProduct={onAddProduct} />;
+    return <EmptyState />;
   }
 
   return (

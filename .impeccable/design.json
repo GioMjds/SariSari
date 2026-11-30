@@ -211,7 +211,9 @@
       "Display a today snapshot of recent operations (latest sale, recent payment, stock update, customer payment).",
       "Highlight priority alerts (low stock, expiring items, overdue payments, unsynced transactions) with action buttons.",
       "Include mini‑insights (best‑selling item, fast‑moving category, most overdue customer) to turn data into action.",
-      "Show a recent activity feed (last 5‑10 operations) for traceability and confidence."
+      "Show a recent activity feed (last 5‑10 operations) for traceability and confidence.",
+      "Draw every icon from FontAwesome (@expo/vector-icons); do not mix in SF Symbols or Material Symbols.",
+      "Pair every toast tone with its icon and spoken label; never signal state by color alone."
     ],
     "donts": [
       "Use side‑stripe borders as decoration on cards or alerts.",
