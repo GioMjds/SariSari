@@ -61,7 +61,7 @@ export function useStocktakeCount(id: string | undefined) {
   // Warn when items were skipped; they keep their current stock on commit.
   const handleFinish = useCallback(() => {
     if (!id) return;
-    // Blurring the focused input flushes its pending count before review reads the cache.
+    // Blur lands a moment later; its flush updates the cache and the mounted review re-renders with it.
     Keyboard.dismiss();
     const review = () => router.push(`/(edit-forms)/stocktake/${id}/review` as Href);
     const uncounted = totalProducts - countedCount;

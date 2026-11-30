@@ -47,6 +47,8 @@ export function useStocktakeCounts(sessionId: string | null) {
       : ['stocktake', 'counts', 'none'],
     queryFn: () => (sessionId ? listCounts(sessionId) : []),
     enabled: Boolean(sessionId),
+    // The app is the only writer during a session, so the optimistic cache is the truth; a mount refetch could clobber it.
+    staleTime: Infinity,
   });
 }
 
@@ -76,6 +78,8 @@ export function useUpsertStocktakeCount() {
     // Synchronous optimistic write with no refetch: one cache update per tap, no full re-read.
     onMutate: (input) => {
       const key = stocktakeKeys.counts(input.sessionId);
+      // Not awaited: cancelling takes effect at once and keeps the optimistic write synchronous.
+      void queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<StocktakeCount[]>(key);
 
       if (previous) {
