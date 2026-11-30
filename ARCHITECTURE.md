@@ -229,15 +229,5 @@ These break the layer rules above and exist for historical reasons. Do not copy 
 ## 10. Maintaining this document
 
 - Update it when a root folder is added, removed or changes role, or when a layer rule changes. Update the matching folder `CLAUDE.md` in the same change.
-- Re-check the layer map and the import table with this command (relative `../` imports are counted too, so treat numbers as approximate):
-
-```bash
-for f in app components hooks stores lib database utils types constants configs; do
-  echo "== $f"
-  grep -rhoE "from '(@/|\.\./)(app|components|hooks|stores|lib|database|utils|types|constants|configs|locales)\b" "$f" \
-    --include=*.ts --include=*.tsx | sed -E "s/from '(@\/|\.\.\/)//" | sort | uniq -c | sort -rn
-done
-```
-
 - A new import from a lower layer to a higher one is a new gap. Either fix it or add it to section 9.
 - Log structural changes in `docs/activity-log.md`.
