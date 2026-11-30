@@ -471,10 +471,10 @@
       "emptyTitle": "No unpaid utang",
       "emptyBody": "All suki accounts are settled.",
       "range": {
-        "0": "0-7 days",
-        "1": "8-15 days",
-        "2": "16-30 days",
-        "3": "Over 30 days"
+        "0": "Not due yet",
+        "1": "1-15 days late",
+        "2": "16-30 days late",
+        "3": "Over 30 days late"
       },
       "suki_one": "{{count}} suki",
       "suki_other": "{{count}} sukis"

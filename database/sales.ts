@@ -12,6 +12,7 @@ import {
 import { OverrideReasonCode } from '@/types';
 import { getAppSetting } from './settings';
 import { getCustomerCreditSummary } from './credits';
+import { removeReceiptFile } from '@/lib/receipt-storage';
 
 export const initSalesTables = async () => {
   await db.execAsync(`
@@ -296,7 +297,8 @@ export const insertSale = async (
     try {
       await db.execAsync('ROLLBACK;');
     } catch (rollbackErr) {
-      if (__DEV__) console.log('[perf] insertSale ROLLBACK failed:', rollbackErr);
+      if (__DEV__)
+        console.log('[perf] insertSale ROLLBACK failed:', rollbackErr);
     }
     throw err;
   }
@@ -493,7 +495,6 @@ export const getSaleStatsBetween = async (
   dayStart: Date,
   dayEnd: Date,
 ): Promise<SaleStats> => {
-
   // total is cash only: utang is not paid yet. Cancelled checkouts are excluded.
   const stats = await db.getFirstAsync<{
     total: number;
@@ -634,11 +635,109 @@ const assertCanCorrectSale = async (
   return { sale, items, voidWindowHours };
 };
 
+/**
+ * Takes back what the suki already paid on a credit sale that is being voided
+ * or refunded: the paid slices leave `payments`, and the cash part goes out as
+ * a cash refund. Run inside the correction transaction; returns proof files to
+ * delete after the commit.
+ */
+const refundCreditPayments = async (
+  creditId: number | null,
+  saleId: number,
+  correctionId: number,
+): Promise<string[]> => {
+  if (!creditId) return [];
+  const slices = await db.getAllAsync<{
+    payment_id: number;
+    amount: number;
+    payment_method: string | null;
+    date: string;
+  }>(
+    `SELECT pa.payment_id, pa.amount, p.payment_method, p.date
+     FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id
+     WHERE pa.credit_transaction_id = ?
+     UNION ALL
+     SELECT p.id, p.amount, p.payment_method, p.date
+     FROM payments p
+     WHERE p.credit_transaction_id = ?
+       AND p.id NOT IN (SELECT payment_id FROM payment_allocations)`,
+    [creditId, creditId],
+  );
+  if (slices.length === 0) return [];
+
+  let cashBack = 0;
+  const proofPaths: string[] = [];
+  for (const s of slices) {
+    const locked = await db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM cash_sessions
+       WHERE status = 'closed' AND ? >= opening_timestamp AND ? <= closing_timestamp
+       LIMIT 1`,
+      [s.date, s.date],
+    );
+    if (locked) throw new SaleLockedError(saleId);
+
+    if (s.payment_method === 'cash') cashBack += s.amount;
+    await db.runAsync('UPDATE payments SET amount = amount - ? WHERE id = ?', [
+      s.amount,
+      s.payment_id,
+    ]);
+    const left = await db.getFirstAsync<{ amount: number }>(
+      'SELECT amount FROM payments WHERE id = ?',
+      [s.payment_id],
+    );
+    if (left && left.amount <= 0) {
+      const proofs = await db.getAllAsync<{ relative_path: string }>(
+        'SELECT relative_path FROM payment_proofs WHERE payment_id = ?',
+        [s.payment_id],
+      );
+      proofPaths.push(...proofs.map((p) => p.relative_path));
+      // Cascades to the allocation and proof rows.
+      await db.runAsync('DELETE FROM payments WHERE id = ?', [s.payment_id]);
+    }
+  }
+  await db.runAsync(
+    'DELETE FROM payment_allocations WHERE credit_transaction_id = ?',
+    [creditId],
+  );
+  await db.runAsync(
+    'UPDATE credit_transactions SET amount_paid = 0 WHERE id = ?',
+    [creditId],
+  );
+
+  if (cashBack > 0) {
+    const now = getCurrentLocalTimestamp();
+    const session = await db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM cash_sessions
+       WHERE status = 'open' AND substr(?, 1, 10) = business_date
+       LIMIT 1`,
+      [now],
+    );
+    // Drawer sessions are legacy; skip the entry when none is open.
+    if (session) {
+      await db.runAsync(
+        `INSERT INTO cash_entries (
+          id, session_id, type, amount, notes, timestamp, created_at
+        ) VALUES (?, ?, 'cash_refund', ?, ?, ?, ?)`,
+        [
+          Crypto.randomUUID(),
+          session.id,
+          cashBack,
+          `credit-payments:${saleId}:${correctionId}`,
+          now,
+          Date.now(),
+        ],
+      );
+    }
+  }
+  return proofPaths;
+};
+
 export const voidSale = async (
   saleId: number,
   args: CorrectionActor,
 ): Promise<number> => {
   let correctionId = 0;
+  let proofPaths: string[] = [];
   await db.withTransactionAsync(async () => {
     const { sale, items } = await assertCanCorrectSale(saleId, 'void');
 
@@ -696,6 +795,11 @@ export const voidSale = async (
         );
       }
     } else {
+      proofPaths = await refundCreditPayments(
+        sale.credit_transaction_id,
+        saleId,
+        correctionId,
+      );
       await db.runAsync(
         `UPDATE credit_transactions
          SET status = 'cancelled',
@@ -715,6 +819,7 @@ export const voidSale = async (
       [getCurrentLocalTimestamp(), correctionId, saleId],
     );
   });
+  for (const path of proofPaths) await removeReceiptFile(path).catch(() => {});
   return correctionId;
 };
 
@@ -723,6 +828,7 @@ export const refundSale = async (
   args: CorrectionActor & { reasonCode: 'returned_damaged' | 'returned_other' },
 ): Promise<number> => {
   let correctionId = 0;
+  let proofPaths: string[] = [];
   await db.withTransactionAsync(async () => {
     const { sale, items } = await assertCanCorrectSale(saleId, 'refund');
 
@@ -782,6 +888,11 @@ export const refundSale = async (
         );
       }
     } else {
+      proofPaths = await refundCreditPayments(
+        sale.credit_transaction_id,
+        saleId,
+        correctionId,
+      );
       await db.runAsync(
         `UPDATE credit_transactions
          SET status = 'cancelled',
@@ -801,6 +912,7 @@ export const refundSale = async (
       [getCurrentLocalTimestamp(), correctionId, saleId],
     );
   });
+  for (const path of proofPaths) await removeReceiptFile(path).catch(() => {});
   return correctionId;
 };
 

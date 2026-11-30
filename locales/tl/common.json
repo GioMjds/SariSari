@@ -471,10 +471,10 @@
       "emptyTitle": "Walang hindi bayad na utang",
       "emptyBody": "Bayad na lahat ng suki.",
       "range": {
-        "0": "0-7 araw",
-        "1": "8-15 araw",
-        "2": "16-30 araw",
-        "3": "Higit 30 araw"
+        "0": "Hindi pa due",
+        "1": "1-15 araw na late",
+        "2": "16-30 araw na late",
+        "3": "Higit 30 araw na late"
       },
       "suki_one": "{{count}} suki",
       "suki_other": "{{count}} suki"

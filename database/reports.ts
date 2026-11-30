@@ -494,9 +494,8 @@ export const getCreditsOverview = async (
 };
 
 export const getAgingBuckets = async (): Promise<AgingBucket[]> => {
-  // Each query is a sargable range scan on the composite (status, date) index
-  // added in migration v6.  We avoid CAST(julianday(...)...) which forces a
-  // full-table scan because it is a non-deterministic expression on the column.
+  // Bucket by how late the credit is: days past due_date, or past the sale
+  // date when no due date was set. Range scans only, no per-row date math.
   const BASE = `
     SELECT
       COALESCE(SUM(amount - amount_paid), 0) AS amount,
@@ -504,31 +503,41 @@ export const getAgingBuckets = async (): Promise<AgingBucket[]> => {
     FROM credit_transactions
     WHERE status NOT IN ('paid', 'cancelled')
   `;
+  const DUE = 'COALESCE(due_date, date)';
+  const TODAY = "date('now', 'localtime')";
 
   const [b0, b1, b2, b3] = await Promise.all([
-    // 0–7 days old: date >= today-7
+    // Not yet due
     db.getFirstAsync<{ amount: number; count: number }>(
-      `${BASE} AND date >= date('now', '-7 days')`,
+      `${BASE} AND ${DUE} >= ${TODAY}`,
     ),
-    // 8–15 days old: date >= today-15 AND date < today-7
+    // 1-15 days late
     db.getFirstAsync<{ amount: number; count: number }>(
-      `${BASE} AND date >= date('now', '-15 days') AND date < date('now', '-7 days')`,
+      `${BASE} AND ${DUE} >= date('now', 'localtime', '-15 days') AND ${DUE} < ${TODAY}`,
     ),
-    // 16–30 days old: date >= today-30 AND date < today-15
+    // 16-30 days late
     db.getFirstAsync<{ amount: number; count: number }>(
-      `${BASE} AND date >= date('now', '-30 days') AND date < date('now', '-15 days')`,
+      `${BASE} AND ${DUE} >= date('now', 'localtime', '-30 days') AND ${DUE} < date('now', 'localtime', '-15 days')`,
     ),
-    // Over 30 days old: date < today-30
+    // Over 30 days late
     db.getFirstAsync<{ amount: number; count: number }>(
-      `${BASE} AND date < date('now', '-30 days')`,
+      `${BASE} AND ${DUE} < date('now', 'localtime', '-30 days')`,
     ),
   ]);
 
   return [
-    { range: '0-7 days', amount: b0?.amount ?? 0, count: b0?.count ?? 0 },
-    { range: '8-15 days', amount: b1?.amount ?? 0, count: b1?.count ?? 0 },
-    { range: '16-30 days', amount: b2?.amount ?? 0, count: b2?.count ?? 0 },
-    { range: 'Over 30 days', amount: b3?.amount ?? 0, count: b3?.count ?? 0 },
+    { range: 'Not due yet', amount: b0?.amount ?? 0, count: b0?.count ?? 0 },
+    { range: '1-15 days late', amount: b1?.amount ?? 0, count: b1?.count ?? 0 },
+    {
+      range: '16-30 days late',
+      amount: b2?.amount ?? 0,
+      count: b2?.count ?? 0,
+    },
+    {
+      range: 'Over 30 days late',
+      amount: b3?.amount ?? 0,
+      count: b3?.count ?? 0,
+    },
   ];
 };
 

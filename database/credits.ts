@@ -177,6 +177,8 @@ export const getCustomer = async (id: number): Promise<Customer | null> => {
 			COALESCE(p.total_payments, 0) as total_payments,
 			COALESCE(ct.outstanding_balance, 0) as outstanding_balance,
 			COALESCE(ct.days_overdue, 0) as days_overdue,
+				COALESCE(ct.credit_count, 0) as credit_count,
+				COALESCE(ct.lifetime_credits, 0) as lifetime_credits,
 			NULLIF(MAX(COALESCE(ct.last_credit_date, ''), COALESCE(p.last_payment_date, '')), '') as last_transaction_date
 		FROM customers c
 		LEFT JOIN (
@@ -185,7 +187,8 @@ export const getCustomer = async (id: number): Promise<Customer | null> => {
 				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount ELSE 0 END) as total_credits,
 				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
 				MAX(date) as last_credit_date,
-				${PAST_DUE_DAYS_SQL}
+				${PAST_DUE_DAYS_SQL},
+				${LIFETIME_CREDITS_SQL}
 			FROM credit_transactions
 			GROUP BY customer_id
 		) ct ON c.id = ct.customer_id
@@ -204,10 +207,9 @@ export const getCustomer = async (id: number): Promise<Customer | null> => {
 
   if (!result) return null;
 
-  const totalSpent = (result.total_credits || 0) + (result.total_payments || 0);
   const loyalty_tier = calculateLoyaltyTier(
-    result.total_credits > 0 ? 5 : 1,
-    totalSpent,
+    result.credit_count ?? 0,
+    result.lifetime_credits ?? 0,
   );
 
   return {
@@ -269,6 +271,8 @@ export const getAllCustomers = async (
 			COALESCE(p.total_payments, 0) as total_payments,
 			COALESCE(ct.outstanding_balance, 0) as outstanding_balance,
 			COALESCE(ct.days_overdue, 0) as days_overdue,
+				COALESCE(ct.credit_count, 0) as credit_count,
+				COALESCE(ct.lifetime_credits, 0) as lifetime_credits,
 			NULLIF(MAX(COALESCE(ct.last_credit_date, ''), COALESCE(p.last_payment_date, '')), '') as last_transaction_date
 		FROM customers c
 		LEFT JOIN (
@@ -277,7 +281,8 @@ export const getAllCustomers = async (
 				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount ELSE 0 END) as total_credits,
 				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
 				MAX(date) as last_credit_date,
-				${PAST_DUE_DAYS_SQL}
+				${PAST_DUE_DAYS_SQL},
+				${LIFETIME_CREDITS_SQL}
 			FROM credit_transactions
 			GROUP BY customer_id
 		) ct ON c.id = ct.customer_id
@@ -295,10 +300,9 @@ export const getAllCustomers = async (
   );
 
   return results.map((r) => {
-    const totalSpent = (r.total_credits || 0) + (r.total_payments || 0);
     const loyalty_tier = calculateLoyaltyTier(
-      r.total_credits > 0 ? 5 : 1,
-      totalSpent,
+      r.credit_count ?? 0,
+      r.lifetime_credits ?? 0,
     );
     return {
       ...r,
@@ -569,7 +573,8 @@ export const insertPayment = async (payment: NewPayment): Promise<number> => {
       }
     });
   } catch (error) {
-    for (const path of proofPaths) await removeReceiptFile(path).catch(() => {});
+    for (const path of proofPaths)
+      await removeReceiptFile(path).catch(() => {});
     throw error;
   }
 
@@ -830,6 +835,9 @@ export const markAllCreditsAsPaid = async (
 };
 
 // Oldest unpaid credit past its due date, in whole days (0 when none).
+// Real lifetime credit given: every non-cancelled credit, paid or not.
+const LIFETIME_CREDITS_SQL = `COUNT(CASE WHEN status != 'cancelled' THEN 1 END) AS credit_count, COALESCE(SUM(CASE WHEN status != 'cancelled' THEN amount END), 0) AS lifetime_credits`;
+
 const PAST_DUE_DAYS_SQL = `MAX(CASE WHEN status NOT IN ('paid', 'cancelled') AND due_date IS NOT NULL AND due_date < date('now', 'localtime') THEN CAST(julianday(date('now', 'localtime')) - julianday(due_date) AS INTEGER) END) AS days_overdue`;
 
 function calculateCustomerTag(
@@ -870,6 +878,8 @@ export const searchCustomers = async (query: string): Promise<Customer[]> => {
 			COALESCE(p.total_payments, 0) as total_payments,
 			COALESCE(ct.outstanding_balance, 0) as outstanding_balance,
 			COALESCE(ct.days_overdue, 0) as days_overdue,
+				COALESCE(ct.credit_count, 0) as credit_count,
+				COALESCE(ct.lifetime_credits, 0) as lifetime_credits,
 			NULLIF(MAX(COALESCE(ct.last_credit_date, ''), COALESCE(p.last_payment_date, '')), '') as last_transaction_date
 		FROM customers c
 		LEFT JOIN (
@@ -878,7 +888,8 @@ export const searchCustomers = async (query: string): Promise<Customer[]> => {
 				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount ELSE 0 END) as total_credits,
 				SUM(CASE WHEN status NOT IN ('paid', 'cancelled') THEN amount - amount_paid ELSE 0 END) as outstanding_balance,
 				MAX(date) as last_credit_date,
-				${PAST_DUE_DAYS_SQL}
+				${PAST_DUE_DAYS_SQL},
+				${LIFETIME_CREDITS_SQL}
 			FROM credit_transactions
 			GROUP BY customer_id
 		) ct ON c.id = ct.customer_id
@@ -897,10 +908,9 @@ export const searchCustomers = async (query: string): Promise<Customer[]> => {
   );
 
   return results.map((r) => {
-    const totalSpent = (r.total_credits || 0) + (r.total_payments || 0);
     const loyalty_tier = calculateLoyaltyTier(
-      r.total_credits > 0 ? 5 : 1,
-      totalSpent,
+      r.credit_count ?? 0,
+      r.lifetime_credits ?? 0,
     );
     return {
       ...r,
@@ -1005,18 +1015,12 @@ export const getCustomerInsights = async (): Promise<CustomerInsights> => {
   const customers = await getAllCustomers('all', 'name_asc');
 
   const topSpenders = [...customers]
-    .map((c) => ({
-      ...c,
-      total_spent: c.total_credits + c.total_payments,
-    }))
+    .map((c) => ({ ...c, total_spent: c.lifetime_credits ?? 0 }))
     .sort((a, b) => b.total_spent - a.total_spent)
     .slice(0, 5);
 
   const frequentBuyers = [...customers]
-    .map((c) => ({
-      ...c,
-      total_orders: Math.ceil((c.total_credits + c.total_payments) / 150) || 1,
-    }))
+    .map((c) => ({ ...c, total_orders: c.credit_count ?? 0 }))
     .sort((a, b) => b.total_orders - a.total_orders)
     .slice(0, 5);
 
@@ -1028,25 +1032,26 @@ export const getCustomerInsights = async (): Promise<CustomerInsights> => {
     elite: 0,
   } satisfies Record<LoyaltyTier, number>;
 
+  let issued = 0;
+  let orders = 0;
+  let outstanding = 0;
   for (const c of customers) {
-    const totalSpent = c.total_credits + c.total_payments;
-    const tier = calculateLoyaltyTier(c.total_credits > 0 ? 5 : 1, totalSpent);
-    loyaltyDistribution[tier] += 1;
+    issued += c.lifetime_credits ?? 0;
+    orders += c.credit_count ?? 0;
+    outstanding += c.outstanding_balance;
+    loyaltyDistribution[c.loyalty_tier ?? 'new'] += 1;
   }
 
-  const kpis = await getCreditKPIs();
-  const totalIssued = kpis.totalOutstanding + kpis.totalCollectedToday;
+  // Share of all utang ever given that is no longer owed.
   const creditRecoveryRate =
-    totalIssued > 0
-      ? Math.round((kpis.totalCollectedToday / totalIssued) * 100)
-      : 100;
+    issued > 0 ? Math.round(((issued - outstanding) / issued) * 100) : 100;
 
   return {
     topSpenders,
     frequentBuyers,
     loyaltyDistribution,
     creditRecoveryRate,
-    averageOrderValue: 185,
+    averageOrderValue: orders > 0 ? Math.round(issued / orders) : 0,
   };
 };
 

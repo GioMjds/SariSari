@@ -20,6 +20,9 @@ export interface Customer {
   loyalty_tier?: LoyaltyTier;
   /** Whole days past the oldest unpaid due date; set by the customer list queries. */
   days_overdue?: number;
+  /** Non-cancelled credits ever given and their total; set by the customer list queries. */
+  credit_count?: number;
+  lifetime_credits?: number;
   created_at: string;
   updated_at: string;
 }
