@@ -26,20 +26,13 @@ import { useProductStockSummary } from '@/hooks/useProducts';
 import { useCreditKPIs } from '@/hooks/useCredits';
 import { GuideTarget } from '@/components/guides';
 
-export const TAB_BAR_TOTAL_OFFSET = 68;
-export const TAB_BAR_RAIL_HEIGHT = 68;
-export const TAB_BAR_ACTION_OVERHANG = 0;
-/** Gap between the floating bar and the system navigation area. */
-export const TAB_BAR_MARGIN = 12;
-/** Floor for the bar's distance from the screen edge when the inset is 0. */
+export const TAB_BAR_RAIL_HEIGHT = 64;
+
+const TAB_BAR_MARGIN = 12;
 const TAB_BAR_MIN_BOTTOM = 16;
 const TAB_BAR_SIDE_GUTTER = 12;
+const TAB_BAR_MAX_WIDTH = 480;
 
-/**
- * Distance from the screen bottom to the floating bar. Sits above the
- * system nav (3-button bar or gesture handle) so thumbs never collide
- * with OS chrome.
- */
 export function getTabBarFloatBottom(bottomInset: number): number {
   return Math.max(bottomInset + TAB_BAR_MARGIN, TAB_BAR_MIN_BOTTOM);
 }
@@ -54,12 +47,8 @@ export function useTabBarBottomOffset(): number {
 }
 
 const ACTIVE_COLOR = '#FFFFFF';
-const INACTIVE_COLOR = '#C8C0B2';
-const ACTIVE_LABEL_COLOR = '#FFFFFF';
-const INACTIVE_LABEL_COLOR = '#C8C0B2';
-const ACTIVE_PILL_COLOR = '#E85A1F';
-const BADGE_COLOR = '#C62828';
-const BAR_COLOR = '#150903';
+const INACTIVE_COLOR = '#D2CCC1'; // ink-200
+const SHADOW_COLOR = '#150903'; // cinnamon-900
 
 const TAB_ROOTS = {
   '/sales': '/(tabs)/sales/pos' as Href,
@@ -74,6 +63,8 @@ interface TabButtonProps {
   tab: Tab;
   isFocused: boolean;
   badge?: number;
+  badgeDescription?: string | undefined;
+  hint: string;
   onPress: () => void;
 }
 
@@ -86,7 +77,14 @@ const TAB_ICONS = {
 } satisfies Record<string, ComponentType<TabIconProps>>;
 
 const TabButton = memo(
-  ({ tab, isFocused, badge = 0, onPress }: TabButtonProps) => {
+  ({
+    tab,
+    isFocused,
+    badge = 0,
+    badgeDescription,
+    hint,
+    onPress,
+  }: TabButtonProps) => {
     const scale = useSharedValue(1);
     const shouldReduceMotion = useReducedMotion();
 
@@ -116,7 +114,12 @@ const TabButton = memo(
     return (
       <Pressable
         accessibilityRole="tab"
-        accessibilityLabel={badge > 0 ? `${tab.name}, ${badgeLabel}` : tab.name}
+        accessibilityLabel={
+          badge > 0 && badgeDescription
+            ? `${tab.name}, ${badgeDescription}`
+            : tab.name
+        }
+        accessibilityHint={hint}
         accessibilityState={{ selected: isFocused }}
         onPress={onPress}
         onPressIn={handlePressIn}
@@ -125,39 +128,33 @@ const TabButton = memo(
         className="flex-1 items-center justify-center"
         style={{ height: TAB_BAR_RAIL_HEIGHT, minWidth: 48 }}
       >
-        <View style={{ alignItems: 'center' }}>
+        <View style={{ alignSelf: 'stretch', alignItems: 'center' }}>
           <Animated.View
-            className="items-center justify-center rounded-full"
-            style={[
-              {
-                width: 64,
-                height: 36,
-                backgroundColor: isFocused ? ACTIVE_PILL_COLOR : 'transparent',
-              },
-              pressStyle,
-            ]}
+            className={`items-center justify-center rounded-full ${
+              isFocused ? 'bg-persimmon-500' : ''
+            }`}
+            style={[{ width: '100%', maxWidth: 56, height: 32 }, pressStyle]}
           >
-            <Icon size={28} color={color} />
+            <Icon size={24} color={color} />
             {badge > 0 && (
               <View
+                className="bg-semantic-danger border-cinnamon-900 items-center justify-center"
                 style={{
                   position: 'absolute',
-                  top: -2,
-                  right: 4,
-                  minWidth: 18,
-                  height: 18,
+                  top: -6,
+                  right: 2,
+                  minWidth: 20,
+                  height: 20,
                   paddingHorizontal: 4,
-                  borderRadius: 9,
-                  backgroundColor: BADGE_COLOR,
+                  borderRadius: 10,
                   borderWidth: 2,
-                  borderColor: BAR_COLOR,
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 }}
               >
                 <StyledText
                   variant="extrabold"
-                  style={{ fontSize: 10, lineHeight: 12, color: '#FFFFFF' }}
+                  className="text-white"
+                  style={{ fontSize: 11, lineHeight: 14 }}
+                  maxFontSizeMultiplier={1.2}
                 >
                   {badgeLabel}
                 </StyledText>
@@ -167,12 +164,16 @@ const TabButton = memo(
           <StyledText
             variant={isFocused ? 'extrabold' : 'medium'}
             style={{
-              fontSize: 13,
+              fontSize: 12,
               lineHeight: 16,
-              marginTop: 2,
-              color: isFocused ? ACTIVE_LABEL_COLOR : INACTIVE_LABEL_COLOR,
+              marginTop: 4,
+              paddingHorizontal: 2,
+              color,
             }}
             numberOfLines={1}
+            maxFontSizeMultiplier={1.3}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
           >
             {tab.name}
           </StyledText>
@@ -264,6 +265,18 @@ export const StyledTab = memo(() => {
     [stockSummary?.atOrBelowThreshold, creditKpis?.overdueCount],
   );
 
+  const badgeDescriptions = useMemo<Record<string, string>>(
+    () => ({
+      '/inventory': t('common:tabBadgeInventory', {
+        count: badges['/inventory'],
+      }),
+      '/customers': t('common:dashboard.attention.overdue', {
+        count: badges['/customers'],
+      }),
+    }),
+    [t, badges],
+  );
+
   const handlePress = useCallback(
     (href: Href) => {
       const hrefString = getHrefString(href);
@@ -288,23 +301,30 @@ export const StyledTab = memo(() => {
         {
           position: 'absolute',
           bottom: floatBottom,
-          left: TAB_BAR_SIDE_GUTTER,
-          right: TAB_BAR_SIDE_GUTTER,
+          left: 0,
+          right: 0,
+          paddingLeft: Math.max(TAB_BAR_SIDE_GUTTER, insets.left),
+          paddingRight: Math.max(TAB_BAR_SIDE_GUTTER, insets.right),
+          alignItems: 'center',
           zIndex: 1000,
         },
         wrapperAnimatedStyle,
       ]}
-      pointerEvents={keyboardVisible ? 'none' : 'auto'}
+      pointerEvents={keyboardVisible ? 'none' : 'box-none'}
+      accessibilityElementsHidden={keyboardVisible}
+      importantForAccessibility={
+        keyboardVisible ? 'no-hide-descendants' : 'auto'
+      }
     >
       <View
         accessibilityRole="tablist"
-        className="bg-cinnamon-900 border border-cinnamon-800 rounded-[16px] flex-row items-center"
+        className="bg-cinnamon-900 border border-cinnamon-800 rounded-card flex-row items-center"
         style={{
+          width: '100%',
+          maxWidth: TAB_BAR_MAX_WIDTH,
           paddingHorizontal: 4,
-          // Clip Android ripples to the rounded corners. iOS keeps overflow
-          // visible so the shadow is not cut off.
           overflow: Platform.OS === 'android' ? 'hidden' : 'visible',
-          shadowColor: '#150903',
+          shadowColor: SHADOW_COLOR,
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.18,
           shadowRadius: 10,
@@ -327,6 +347,8 @@ export const StyledTab = memo(() => {
                 tab={tab}
                 isFocused={isFocused}
                 badge={badges[hrefString] ?? 0}
+                badgeDescription={badgeDescriptions[hrefString]}
+                hint={t('common:tabHint', { name: tab.name })}
                 onPress={() => handlePress(tab.href)}
               />
             </GuideTarget>
