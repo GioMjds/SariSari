@@ -1,0 +1,41 @@
+import type { FontAwesome } from '@expo/vector-icons';
+import { formatPesos } from '@/lib/money';
+
+export type CorrectionMode = 'void' | 'refund';
+
+export interface ImpactLine {
+  icon: keyof typeof FontAwesome.glyphMap;
+  /** Key in the `corrections` i18n namespace. */
+  key: string;
+  params?: Record<string, string>;
+}
+
+// What the owner is about to cause, worded for this mode and payment type.
+export function getImpactLines(
+  mode: CorrectionMode,
+  paymentType: 'cash' | 'credit',
+  total: number,
+  customerName?: string,
+): ImpactLine[] {
+  const lines: ImpactLine[] = [
+    {
+      icon: 'cubes',
+      key: mode === 'void' ? 'sc_impact_stock_void' : 'sc_impact_stock_refund',
+    },
+    { icon: 'minus-circle', key: 'sc_impact_totals' },
+  ];
+
+  if (paymentType === 'credit') {
+    const amount = formatPesos(total);
+    const name = customerName?.trim();
+    lines.push(
+      name
+        ? { icon: 'book', key: 'sc_impact_utang', params: { amount, name } }
+        : { icon: 'book', key: 'sc_impact_utang_noname', params: { amount } },
+      { icon: 'money', key: 'sc_impact_utang_paid' },
+    );
+  }
+
+  lines.push({ icon: 'lock', key: 'sc_impact_audit' });
+  return lines;
+}

@@ -9,6 +9,7 @@ export * from './SalesHeader';
 export * from './TodayStatsHero';
 export * from './add-sales';
 export * from './sale-details';
+export * from './sale-correction';
 export * from './ReceiptDayHeader';
 export * from './ReceiptsSummary';
 export * from './ReceiptsErrorState';

@@ -6,5 +6,5 @@ export { SaleDetailsSkeleton } from './SaleDetailsSkeleton';
 export { SaleFixSheet } from './SaleFixSheet';
 export { SaleMoreSheet } from './SaleMoreSheet';
 export { SaleDetailsNotFound } from './SaleDetailsNotFound';
-export { useSaleDetails } from './useSaleDetails';
+export { useSaleDetails, parseSaleId } from './useSaleDetails';
 export { TICKET_MAX_WIDTH } from './layout';
