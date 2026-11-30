@@ -76,16 +76,18 @@ function PriceCorrectionScreen() {
         contentContainerStyle={{ paddingBottom: 24 }}
       >
         <View className={`${CONTENT} px-4 pt-4 gap-3`}>
+          <PriceCorrectionSummaryCard
+            originalTotal={f.originalTotal}
+            updatedTotal={f.updatedTotal}
+            totalDelta={f.totalDelta}
+            paymentType={sale.payment_type}
+            customerName={sale.customer_name}
+          />
           <PriceCorrectionItemList
             items={sale.items}
             edits={f.edits}
             onChangeEdit={f.handleEditChange}
             onResetItem={f.handleResetItem}
-          />
-          <PriceCorrectionSummaryCard
-            originalTotal={f.originalTotal}
-            updatedTotal={f.updatedTotal}
-            totalDelta={f.totalDelta}
           />
           <SaleCorrectionReasonPicker control={f.control} mode="price" />
           <SaleCorrectionAuditFields control={f.control} />

@@ -14,11 +14,29 @@ export interface ImpactLine {
 
 // What the owner is about to cause, worded for this mode and payment type.
 export function getImpactLines(
-  mode: CorrectionMode,
+  mode: CorrectionUiMode,
   paymentType: 'cash' | 'credit',
   total: number,
   customerName?: string,
 ): ImpactLine[] {
+  if (mode === 'price') {
+    const name = customerName?.trim();
+    const utang: ImpactLine[] =
+      paymentType === 'credit'
+        ? [
+            name
+              ? { icon: 'book', key: 'sc_impact_price_utang', params: { name } }
+              : { icon: 'book', key: 'sc_impact_price_utang_noname' },
+          ]
+        : [];
+    return [
+      { icon: 'tag', key: 'sc_impact_price_values' },
+      { icon: 'calculator', key: 'sc_impact_price_total' },
+      ...utang,
+      { icon: 'lock', key: 'sc_impact_audit' },
+    ];
+  }
+
   const lines: ImpactLine[] = [
     {
       icon: 'cubes',

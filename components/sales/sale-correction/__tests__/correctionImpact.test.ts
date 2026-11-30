@@ -22,4 +22,13 @@ describe('getImpactLines', () => {
   it('utang without a name falls back to the generic line', () => {
     expect(keys(getImpactLines('refund', 'credit', 500))).toContain('sc_impact_utang_noname');
   });
+
+  it('price mode leaves stock alone and only adjusts utang for credit', () => {
+    expect(keys(getImpactLines('price', 'cash', 500))).toEqual([
+      'sc_impact_price_values',
+      'sc_impact_price_total',
+      'sc_impact_audit',
+    ]);
+    expect(keys(getImpactLines('price', 'credit', 500, 'Rosa'))).toContain('sc_impact_price_utang');
+  });
 });

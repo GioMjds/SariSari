@@ -91,12 +91,14 @@
   "pc_items_title": "Correct unit prices",
   "pc_items_hint_one": "Type the right price for the line. Quantity stays the same.",
   "pc_items_hint_other": "Type the right price for each wrong line. Quantities stay the same.",
-  "pc_summary_title": "New total",
-  "pc_summary_original": "Original total",
-  "pc_summary_delta": "Difference",
-  "pc_summary_updated": "Updated total",
   "pc_cta_idle": "Change a price to continue",
   "pc_cta_save": "Save new total {{amount}}",
   "sc_reason_hint_price": "Why is the price being changed?",
-  "pc_discard_body": "Your price changes and details will be lost."
+  "pc_discard_body": "Your price changes and details will be lost.",
+  "pc_summary_new": "New sale total",
+  "pc_summary_was": "Was {{amount}}",
+  "sc_impact_price_values": "Only unit prices change. Quantities and stock stay the same.",
+  "sc_impact_price_total": "The sale total, and today's sales, use the new amount.",
+  "sc_impact_price_utang": "{{name}}'s utang is adjusted by the difference.",
+  "sc_impact_price_utang_noname": "The customer's utang is adjusted by the difference."
 }

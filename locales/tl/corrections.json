@@ -91,12 +91,14 @@
   "pc_items_title": "Itama ang presyo",
   "pc_items_hint_one": "I-type ang tamang presyo ng item. Pareho pa rin ang dami.",
   "pc_items_hint_other": "I-type ang tamang presyo ng bawat maling item. Pareho pa rin ang dami.",
-  "pc_summary_title": "Bagong total",
-  "pc_summary_original": "Orihinal na total",
-  "pc_summary_delta": "Diperensya",
-  "pc_summary_updated": "Bagong total ng benta",
   "pc_cta_idle": "Magbago ng presyo para magpatuloy",
   "pc_cta_save": "I-save ang bagong total {{amount}}",
   "sc_reason_hint_price": "Bakit binabago ang presyo?",
-  "pc_discard_body": "Mawawala ang mga pagbabago mo sa presyo at detalye."
+  "pc_discard_body": "Mawawala ang mga pagbabago mo sa presyo at detalye.",
+  "pc_summary_new": "Bagong total ng benta",
+  "pc_summary_was": "Dati: {{amount}}",
+  "sc_impact_price_values": "Presyo lang ang magbabago. Pareho ang dami at stock.",
+  "sc_impact_price_total": "Ang bagong halaga na ang gagamitin sa total ng benta.",
+  "sc_impact_price_utang": "Aayusin ang utang ni {{name}} ayon sa diperensya.",
+  "sc_impact_price_utang_noname": "Aayusin ang utang ng suki ayon sa diperensya."
 }

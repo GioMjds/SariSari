@@ -1,4 +1,5 @@
 export * from './correctionImpact';
+export * from './CorrectionImpactList';
 export * from './SaleCorrectionAuditFields';
 export * from './SaleCorrectionBlocked';
 export * from './SaleCorrectionReasonPicker';
