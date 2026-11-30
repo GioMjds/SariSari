@@ -94,7 +94,8 @@ export function useReceiveStock() {
 
 export function useAdjustStock() {
   const qc = useQueryClient();
-  const { getAllProductsQuery } = useProducts();
+  // Keeps the products list observed, since mutationFn reads current quantity from that cache.
+  useProducts();
   const addToast = useToastStore((s) => s.addToast);
 
   return useMutation<
@@ -139,14 +140,13 @@ export function useAdjustStock() {
         variant: 'success',
         duration: 4000,
       });
-      invalidateAll(qc, () => getAllProductsQuery.refetch?.());
+      invalidateProductDependencies(qc);
     },
   });
 }
 
 export function useDeleteProducts() {
   const qc = useQueryClient();
-  const { getAllProductsQuery } = useProducts();
   const addToast = useToastStore((s) => s.addToast);
 
   return useMutation<void, Error, number[]>({
@@ -161,7 +161,7 @@ export function useDeleteProducts() {
         variant: 'success',
         duration: 4000,
       });
-      invalidateAll(qc, () => getAllProductsQuery.refetch?.());
+      invalidateProductDependencies(qc);
     },
     onError: (err) => {
       addToast({
@@ -175,7 +175,6 @@ export function useDeleteProducts() {
 
 export function useRecordDamaged() {
   const qc = useQueryClient();
-  const { getAllProductsQuery } = useProducts();
   const addToast = useToastStore((s) => s.addToast);
 
   return useMutation<
@@ -212,7 +211,7 @@ export function useRecordDamaged() {
         variant: 'success',
         duration: 4000,
       });
-      invalidateAll(qc, () => getAllProductsQuery.refetch?.());
+      invalidateProductDependencies(qc);
     },
   });
 }

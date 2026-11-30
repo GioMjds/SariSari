@@ -3,7 +3,7 @@ import 'react-native/jest/setup';
 
 jest.mock('@/configs/sqlite', () => {
   const setup = require('./tests/__setup__/expo-sqlite-mock');
-  return { db: setup.mockDb };
+  return { db: setup.mockDb, perfMark: () => {} };
 });
 
 const RN = require('react-native');
