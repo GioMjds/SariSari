@@ -3,6 +3,7 @@ import { formatPesos } from '@/lib/money';
 import type { DigitalWallet } from '@/types/digitalServices.types';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
+import { ProviderLogo } from './ProviderLogo';
 
 interface WalletChipsProps {
   wallets: DigitalWallet[];
@@ -21,15 +22,21 @@ export function WalletChips({ wallets, onAdd }: WalletChipsProps) {
       {wallets.map((wallet) => (
         <View
           key={wallet.id}
-          className="bg-paper-50 border border-paper-300 rounded-xl px-3 justify-center"
+          className="flex-row items-center bg-paper-50 border border-paper-300 rounded-xl px-2 gap-2"
           style={{ minHeight: 48 }}
         >
-          <StyledText variant="regular" className="text-xs text-ink-600">
-            {wallet.name}
-          </StyledText>
-          <StyledText variant="extrabold" className="text-base text-ink-900">
-            {formatPesos(wallet.currentBalance)}
-          </StyledText>
+          <ProviderLogo
+            id={wallet.provider}
+            fallback={wallet.walletType === 'telco_load' ? 'mobile' : 'bank'}
+          />
+          <View>
+            <StyledText variant="regular" className="text-xs text-ink-600">
+              {wallet.name}
+            </StyledText>
+            <StyledText variant="extrabold" className="text-base text-ink-900">
+              {formatPesos(wallet.currentBalance)}
+            </StyledText>
+          </View>
         </View>
       ))}
       <Pressable

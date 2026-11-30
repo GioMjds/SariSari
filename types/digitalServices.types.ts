@@ -18,6 +18,8 @@ export interface DigitalWallet {
   id: number;
   name: string;
   walletType: DigitalWalletType;
+  /** Provider key from lib/walletProviders (gcash, bdo, smart...); null for older wallets. */
+  provider: string | null;
   currentBalance: Pesos;
   isActive: boolean;
   createdAt: string;
@@ -26,6 +28,7 @@ export interface DigitalWallet {
 export interface NewDigitalWallet {
   name: string;
   walletType: DigitalWalletType;
+  provider?: string | null;
   openingBalance: Pesos;
 }
 
@@ -38,6 +41,9 @@ export interface DigitalTransaction {
   id: number;
   walletId: number;
   walletName: string;
+  walletProvider: string | null;
+  /** E-load only: the customer's mobile network key from lib/eload-networks. */
+  network: string | null;
   transactionType: DigitalTransactionType;
   principalAmount: Pesos;
   serviceFee: Pesos;
@@ -65,6 +71,7 @@ export interface NewDigitalTransaction {
   customerPhone?: string | null;
   /** Local image URI of the screenshot; copied into receipts/ on save. */
   proofUri?: string | null;
+  network?: string | null;
   note?: string | null;
 }
 

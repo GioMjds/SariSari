@@ -1,25 +1,27 @@
 import { withProf } from '@/utils/perf';
-import { useMemo, useState } from 'react';
+import { Href, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { format } from 'date-fns';
 import { StyledText } from '@/components/elements';
 import { useTabBarBottomOffset } from '@/components/layout';
-import { goBackToMore, MoreDetailHeader } from '@/components/more';
+import { MoreDetailHeader, goBackToMore } from '@/components/more';
+import { SariMascot } from '@/components/mascot';
 import { DateRangeSelector } from '@/components/reports';
-import { DigitalTransactionModal } from '@/components/services/DigitalTransactionModal';
-import { signedPesos, TYPE_LABEL_KEY } from '@/components/services/eServicesFormat';
+import {
+  errorMessage,
+  signedPesos,
+  TYPE_LABEL_KEY,
+} from '@/components/services/eServicesFormat';
 import { TransactionCard } from '@/components/services/TransactionCard';
 import { TransactionDetailSheet } from '@/components/services/TransactionDetailSheet';
 import { WalletChips } from '@/components/services/WalletChips';
-import { WalletModal } from '@/components/services/WalletModal';
 import { SettingsSection } from '@/components/settings/SettingsPrimitives';
 import { SearchBar, Skeleton } from '@/components/ui';
 import {
-  useCreateWallet,
   useDigitalServicesSummary,
   useDigitalTransactions,
-  useRecordDigitalTransaction,
   useVoidDigitalTransaction,
   useWallets,
 } from '@/hooks/useDigitalServices';
@@ -32,17 +34,20 @@ import type {
 import { DateRangeType } from '@/types/reports.types';
 import { Alert, getDateRangeFromType } from '@/utils';
 
+/** A phone search looks through every date, so an old dispute is never hidden by the range. */
+const ALL_START = '1970-01-01';
+const ALL_END = '9999-12-31';
+
+const keyOf = (item: DigitalTransaction) => String(item.id);
+
 function EServicesLedger() {
   const { t } = useTranslation('eServices');
   const bottomOffset = useTabBarBottomOffset();
   const addToast = useToastStore((state) => state.addToast);
+  const router = useRouter();
 
   const [preset, setPreset] = useState<DateRangeType>('today');
   const [search, setSearch] = useState('');
-  const [transactionType, setTransactionType] = useState<
-    DigitalTransactionType | null
-  >(null);
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [selected, setSelected] = useState<DigitalTransaction | null>(null);
 
   const { startDate, endDate } = useMemo(() => {
@@ -56,14 +61,12 @@ function EServicesLedger() {
   const query = search.trim();
   const walletsQuery = useWallets();
   const transactionsQuery = useDigitalTransactions(
-    startDate,
-    endDate,
+    query ? ALL_START : startDate,
+    query ? ALL_END : endDate,
     undefined,
     query,
   );
   const summaryQuery = useDigitalServicesSummary(startDate, endDate);
-  const createWallet = useCreateWallet();
-  const recordTransaction = useRecordDigitalTransaction();
   const voidTransaction = useVoidDigitalTransaction();
 
   const wallets = walletsQuery.data ?? [];
@@ -87,7 +90,7 @@ function EServicesLedger() {
               onSuccess: () => setSelected(null),
               onError: (e) =>
                 addToast({
-                  message: e instanceof Error ? e.message : t('voidFailed'),
+                  message: errorMessage(e, t, 'voidFailed'),
                   variant: 'danger',
                 }),
             }),
@@ -96,16 +99,142 @@ function EServicesLedger() {
     );
   };
 
+  const openNewWallet = () =>
+    router.push('/settings/e-services-wallet-new' as Href);
+
   const openTransaction = (type: DigitalTransactionType) => {
     if (wallets.length === 0) {
       addToast({ message: t('addWalletFirst'), variant: 'danger' });
+      openNewWallet();
       return;
     }
-    setTransactionType(type);
+    router.push({
+      pathname: '/settings/e-services-record',
+      params: { type },
+    } as unknown as Href);
   };
+
+  const renderItem = useCallback(
+    ({ item }: { item: DigitalTransaction }) => (
+      <View className="px-5">
+        <TransactionCard item={item} onPress={setSelected} />
+      </View>
+    ),
+    [],
+  );
 
   const isLoading = walletsQuery.isLoading || transactionsQuery.isLoading;
   const isError = walletsQuery.isError || transactionsQuery.isError;
+
+  const header = (
+    <>
+      <View className="px-5 mt-5">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder={t('searchPlaceholder')}
+          accessibilityLabel={t('searchLabel')}
+          clearAccessibilityLabel={t('searchClear')}
+          keyboardType="phone-pad"
+          debounceMs={200}
+        />
+      </View>
+
+      <View className="mt-4">
+        <WalletChips wallets={wallets} onAdd={openNewWallet} />
+      </View>
+
+      <View className="px-5 mt-4 flex-row gap-3">
+        {(['cash_in', 'cash_out', 'eload'] as const).map((type) => (
+          <Pressable
+            key={type}
+            onPress={() => openTransaction(type)}
+            accessibilityRole="button"
+            accessibilityLabel={t('actionRecord', {
+              type: t(TYPE_LABEL_KEY[type]),
+            })}
+            style={{ minHeight: 48 }}
+            className="flex-1 items-center justify-center rounded-xl bg-persimmon-600 active:opacity-80"
+          >
+            <StyledText variant="extrabold" className="text-paper-50">
+              {t(TYPE_LABEL_KEY[type])}
+            </StyledText>
+          </Pressable>
+        ))}
+      </View>
+      <View className="px-5 mt-3 flex-row gap-3">
+        {(['replenish', 'adjustment'] as const).map((type) => (
+          <Pressable
+            key={type}
+            onPress={() => openTransaction(type)}
+            accessibilityRole="button"
+            accessibilityLabel={t('actionRecord', {
+              type: t(TYPE_LABEL_KEY[type]),
+            })}
+            style={{ minHeight: 48 }}
+            className="flex-1 items-center justify-center rounded-xl bg-paper-50 border border-paper-300 active:opacity-70"
+          >
+            <StyledText variant="extrabold" className="text-ink-900">
+              {type === 'replenish' ? t('actionAddFloat') : t('actionAdjust')}
+            </StyledText>
+          </Pressable>
+        ))}
+      </View>
+
+      <View className="px-5 mt-5">
+        <DateRangeSelector activeRange={preset} onRangeChange={setPreset} />
+      </View>
+
+      <View className="px-5 mt-5 mb-3">
+        <StyledText
+          variant="extrabold"
+          accessibilityRole="header"
+          className="text-lg text-ink-900"
+        >
+          {t('recordsTitle')}
+        </StyledText>
+        {query ? (
+          <StyledText variant="regular" className="text-sm text-ink-600 mt-1">
+            {t('searchAllDates')}
+          </StyledText>
+        ) : null}
+      </View>
+    </>
+  );
+
+  const empty = (
+    <View className="mx-5 items-center rounded-2xl border border-dashed border-ink-200 bg-paper-50 px-6 py-8">
+      <SariMascot state="empty" size={96} style={{ marginBottom: 12 }} />
+      <StyledText
+        variant="extrabold"
+        className="text-lg text-ink-900 text-center"
+      >
+        {query ? t('noResultsTitle', { query }) : t('emptyTitle')}
+      </StyledText>
+      <StyledText
+        variant="regular"
+        className="text-sm text-ink-600 text-center mt-1"
+      >
+        {query ? t('noResultsBody') : t('emptyBody')}
+      </StyledText>
+    </View>
+  );
+
+  const footer = (
+    <SettingsSection title={t('incomeTitle')}>
+      <View className="px-4 py-4">
+        <StyledText variant="extrabold" className="text-2xl text-ink-900">
+          {formatPesos(summary?.serviceIncome ?? 0)}
+        </StyledText>
+        <StyledText variant="regular" className="text-sm text-ink-600 mt-1">
+          {t('incomeSummary', {
+            count: summary?.transactionCount ?? 0,
+            drawer: signedPesos(summary?.cashDrawerNet ?? 0),
+          })}
+        </StyledText>
+      </View>
+    </SettingsSection>
+  );
 
   return (
     <View className="flex-1 bg-paper-200">
@@ -115,179 +244,52 @@ function EServicesLedger() {
         onBack={goBackToMore}
         backAccessibilityLabel={t('backLabel')}
       />
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: bottomOffset + 24 }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {isLoading ? (
-          <View className="px-5 mt-5 gap-3">
-            <Skeleton height={44} />
-            <Skeleton height={48} />
-            <Skeleton height={76} />
-            <Skeleton height={76} />
-          </View>
-        ) : isError ? (
-          <View className="px-5 py-16 items-center">
-            <StyledText variant="medium" className="text-ink-700 mb-3">
-              {t('loadError')}
+      {isLoading ? (
+        <View className="px-5 mt-5 gap-3">
+          <Skeleton height={44} />
+          <Skeleton height={48} />
+          <Skeleton height={76} />
+          <Skeleton height={76} />
+        </View>
+      ) : isError ? (
+        <View className="px-5 py-16 items-center">
+          <StyledText variant="medium" className="text-ink-700 mb-3">
+            {t('loadError')}
+          </StyledText>
+          <Pressable
+            onPress={() => {
+              void walletsQuery.refetch();
+              void transactionsQuery.refetch();
+            }}
+            accessibilityRole="button"
+            className="px-4 py-3 rounded-xl bg-paper-50 border border-paper-300 active:opacity-70"
+          >
+            <StyledText variant="semibold" className="text-ink-900">
+              {t('retry')}
             </StyledText>
-            <Pressable
-              onPress={() => {
-                void walletsQuery.refetch();
-                void transactionsQuery.refetch();
-              }}
-              accessibilityRole="button"
-              className="px-4 py-3 rounded-xl bg-paper-50 border border-paper-300 active:opacity-70"
-            >
-              <StyledText variant="semibold" className="text-ink-900">
-                {t('retry')}
-              </StyledText>
-            </Pressable>
-          </View>
-        ) : (
-          <>
-            <View className="px-5 mt-5">
-              <SearchBar
-                value={search}
-                onChange={setSearch}
-                placeholder={t('searchPlaceholder')}
-                accessibilityLabel={t('searchLabel')}
-                clearAccessibilityLabel={t('searchClear')}
-                keyboardType="phone-pad"
-                debounceMs={200}
-              />
-            </View>
-
-            <View className="mt-4">
-              <WalletChips
-                wallets={wallets}
-                onAdd={() => setWalletModalOpen(true)}
-              />
-            </View>
-
-            <View className="px-5 mt-4 flex-row gap-3">
-              {(['cash_in', 'cash_out', 'eload'] as const).map((type) => (
-                <Pressable
-                  key={type}
-                  onPress={() => openTransaction(type)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('actionRecord', {
-                    type: t(TYPE_LABEL_KEY[type]),
-                  })}
-                  style={{ minHeight: 48 }}
-                  className="flex-1 items-center justify-center rounded-xl bg-persimmon-600 active:opacity-80"
-                >
-                  <StyledText variant="extrabold" className="text-paper-50">
-                    {t(TYPE_LABEL_KEY[type])}
-                  </StyledText>
-                </Pressable>
-              ))}
-            </View>
-            <View className="px-5 mt-3 flex-row gap-3">
-              {(['replenish', 'adjustment'] as const).map((type) => (
-                <Pressable
-                  key={type}
-                  onPress={() => openTransaction(type)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('actionRecord', {
-                    type: t(TYPE_LABEL_KEY[type]),
-                  })}
-                  style={{ minHeight: 48 }}
-                  className="flex-1 items-center justify-center rounded-xl bg-paper-50 border border-paper-300 active:opacity-70"
-                >
-                  <StyledText variant="extrabold" className="text-ink-900">
-                    {type === 'replenish'
-                      ? t('actionAddFloat')
-                      : t('actionAdjust')}
-                  </StyledText>
-                </Pressable>
-              ))}
-            </View>
-
-            <View className="px-5 mt-5">
-              <DateRangeSelector
-                activeRange={preset}
-                onRangeChange={setPreset}
-              />
-            </View>
-
-            <View className="px-5 mt-5">
-              <StyledText
-                variant="extrabold"
-                accessibilityRole="header"
-                className="text-lg text-ink-900 mb-3"
-              >
-                {t('recordsTitle')}
-              </StyledText>
-              {transactions.length === 0 ? (
-                <View className="rounded-2xl border border-dashed border-ink-300 px-4 py-6">
-                  <StyledText variant="semibold" className="text-ink-900">
-                    {query
-                      ? t('noResultsTitle', { query })
-                      : t('emptyTitle')}
-                  </StyledText>
-                  <StyledText
-                    variant="regular"
-                    className="text-sm text-ink-600 mt-1"
-                  >
-                    {query ? t('noResultsBody') : t('emptyBody')}
-                  </StyledText>
-                </View>
-              ) : (
-                transactions.map((item) => (
-                  <TransactionCard
-                    key={item.id}
-                    item={item}
-                    onPress={setSelected}
-                  />
-                ))
-              )}
-            </View>
-
-            <SettingsSection title={t('incomeTitle')}>
-              <View className="px-4 py-4">
-                <StyledText
-                  variant="extrabold"
-                  className="text-2xl text-ink-900"
-                >
-                  {formatPesos(summary?.serviceIncome ?? 0)}
-                </StyledText>
-                <StyledText
-                  variant="regular"
-                  className="text-sm text-ink-600 mt-1"
-                >
-                  {t('incomeSummary', {
-                    count: summary?.transactionCount ?? 0,
-                    drawer: signedPesos(summary?.cashDrawerNet ?? 0),
-                  })}
-                </StyledText>
-              </View>
-            </SettingsSection>
-          </>
-        )}
-      </ScrollView>
+          </Pressable>
+        </View>
+      ) : (
+        <FlatList
+          data={transactions}
+          keyExtractor={keyOf}
+          renderItem={renderItem}
+          ListHeaderComponent={header}
+          ListEmptyComponent={empty}
+          ListFooterComponent={footer}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={8}
+          windowSize={7}
+          removeClippedSubviews
+          contentContainerStyle={{ paddingBottom: bottomOffset + 24 }}
+        />
+      )}
 
       <TransactionDetailSheet
         item={selected}
         onClose={() => setSelected(null)}
         onVoid={handleVoid}
-      />
-      <DigitalTransactionModal
-        visible={transactionType !== null}
-        wallets={wallets}
-        initialType={transactionType ?? 'cash_in'}
-        onClose={() => setTransactionType(null)}
-        onSubmit={async (data) => {
-          await recordTransaction.mutateAsync(data);
-        }}
-      />
-      <WalletModal
-        visible={walletModalOpen}
-        onClose={() => setWalletModalOpen(false)}
-        onSubmit={async (data) => {
-          await createWallet.mutateAsync(data);
-        }}
       />
     </View>
   );

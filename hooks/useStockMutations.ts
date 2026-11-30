@@ -41,17 +41,8 @@ function rollback(
   if (ctx?.previous) qc.setQueryData(PRODUCTS_KEY, ctx.previous);
 }
 
-function invalidateAll(
-  qc: ReturnType<typeof useQueryClient>,
-  refetch: () => void,
-) {
-  invalidateProductDependencies(qc);
-  refetch();
-}
-
 export function useReceiveStock() {
   const qc = useQueryClient();
-  const { getAllProductsQuery } = useProducts();
   const addToast = useToastStore((s) => s.addToast);
 
   return useMutation<
@@ -96,7 +87,7 @@ export function useReceiveStock() {
         variant: 'success',
         duration: 4000,
       });
-      invalidateAll(qc, () => getAllProductsQuery.refetch?.());
+      invalidateProductDependencies(qc);
     },
   });
 }

@@ -3,6 +3,10 @@ import type {
   NewDigitalTransaction,
 } from '@/types/digitalServices.types';
 
+/** Messages the database throws that screens translate; keep both sides on these. */
+export const ERR_NO_FLOAT = 'Not enough float in this wallet';
+export const ERR_VOID_BELOW_ZERO = 'Voiding would leave this wallet below zero';
+
 export interface DigitalEffect {
   walletDelta: number;
   cashDrawerDelta: number;

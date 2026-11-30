@@ -858,12 +858,11 @@ function CorrectionsReportScreen() {
               </View>
             ) : !hasNextPage && filteredItems.length > 0 ? (
               <View className="pt-4 pb-2 items-center">
-                <SariMascot state="default" size={72} />
                 <View className="flex-row items-center justify-center gap-2 opacity-60 mt-1">
                   <View className="h-px bg-ink-100 w-12" />
                   <StyledText
                     variant="medium"
-                    className="text-ink-400 text-[11px] uppercase tracking-wider"
+                    className="text-ink-400 text-[12px] uppercase tracking-wider"
                   >
                     {t('end_of_log', 'End of audit trail')}
                   </StyledText>

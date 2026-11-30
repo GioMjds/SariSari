@@ -1389,4 +1389,29 @@ export async function runMigrations() {
     });
     console.log('Database migrated to v34.');
   }
+
+  if (currentVersion < 35) {
+    console.log('Running migration to v35 (E-service provider and network)...');
+    await db.withTransactionAsync(async () => {
+      const walletCols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(digital_wallets)',
+      );
+      if (!walletCols.some((c) => c.name === 'provider')) {
+        await db.execAsync(
+          'ALTER TABLE digital_wallets ADD COLUMN provider TEXT;',
+        );
+      }
+      const txCols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(digital_transactions)',
+      );
+      if (!txCols.some((c) => c.name === 'network')) {
+        await db.execAsync(
+          'ALTER TABLE digital_transactions ADD COLUMN network TEXT;',
+        );
+      }
+
+      await db.execAsync('PRAGMA user_version = 35;');
+    });
+    console.log('Database migrated to v35.');
+  }
 }

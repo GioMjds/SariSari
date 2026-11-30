@@ -77,64 +77,25 @@ export function useLowStockProducts() {
   });
 }
 
-export function invalidateProductDependencies(
-  queryClient: QueryClient,
-  productId?: number,
-) {
-  queryClient.invalidateQueries({
-    queryKey: productKeys.all,
-    refetchType: 'all',
-  });
-  if (productId != null) {
-    queryClient.invalidateQueries({
-      queryKey: productKeys.detail(productId),
-      refetchType: 'all',
-    });
+// Only observed queries refetch now; unobserved ones are marked stale and refetch on next use.
+export function invalidateProductDependencies(queryClient: QueryClient) {
+  for (const queryKey of [
+    productKeys.all,
+    catalogKeys.all,
+    ['categories'],
+    ['categories-with-count'],
+    ['category'],
+    ['inventory'],
+    ['inventory_transactions'],
+    ['report-kpis'],
+    // Reprice flags and price history change whenever cost or price changes.
+    ['price-history'],
+    ['sales-stats'],
+    // Restock suggestions depend on current stock.
+    ['stock-intelligence'],
+  ]) {
+    queryClient.invalidateQueries({ queryKey });
   }
-  queryClient.invalidateQueries({
-    queryKey: catalogKeys.all,
-    refetchType: 'all',
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['categories'],
-    refetchType: 'all',
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['categories-with-count'],
-    refetchType: 'all',
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['category'],
-    refetchType: 'all',
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['inventory'],
-    refetchType: 'all',
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['inventory_transactions'],
-    refetchType: 'all',
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['report-kpis'],
-    refetchType: 'all',
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['reports'],
-    refetchType: 'all',
-  });
-  // Reprice flags and price history change whenever cost or price changes.
-  queryClient.invalidateQueries({
-    queryKey: ['price-history'],
-  });
-  queryClient.invalidateQueries({
-    queryKey: ['sales-stats'],
-    refetchType: 'all',
-  });
-  // Restock suggestions depend on current stock.
-  queryClient.invalidateQueries({
-    queryKey: ['stock-intelligence'],
-  });
 }
 
 export function useGetProduct(id: number) {
@@ -382,8 +343,8 @@ export function useProducts() {
         expiry_warn_days,
       );
     },
-    onSuccess: (_, variables) => {
-      invalidateProductDependencies(queryClient, variables.id);
+    onSuccess: () => {
+      invalidateProductDependencies(queryClient);
       addToast({
         message: 'Product updated successfully',
         variant: 'success',
@@ -442,8 +403,8 @@ export function useProducts() {
       id: number;
       category: string | null;
     }) => updateProductCategory(id, category),
-    onSuccess: (_, variables) => {
-      invalidateProductDependencies(queryClient, variables.id);
+    onSuccess: () => {
+      invalidateProductDependencies(queryClient);
     },
     onError: (error: Error) => {
       addToast({

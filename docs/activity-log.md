@@ -1479,3 +1479,23 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Tests: new `tests/database/digital-services.test.ts` (8 pass); `digital_transactions` and `digital_wallets` added to `resetMockDb`. `tsc` clean for touched files.
 - Assumptions: e-load needs phone but not screenshot; float and adjustment need neither. Search combines with the selected date range. Old records show "No proof".
 - Not done: not run on a device, no screenshot or video, `WalletModal` strings still hardcoded, `expo-image-picker` plugin not added to `app.json`.
+
+## 2026-11-30 - E-Services: provider logos and full-screen forms
+
+- New Wallet and Record E-Service moved from sheets to routes `app/settings/e-services-wallet-new.tsx` and `app/settings/e-services-record.tsx`. Old `WalletModal` and `DigitalTransactionModal` deleted.
+- New Wallet: logo grid (banks, e-wallets, load networks) plus an Other tile. Name auto-fills and stays editable. Record screen: one scroll with a sticky Save bar; e-load adds a customer network picker.
+- New `ProviderLogo`, `ProviderGrid`, `EServiceSubmitBar`, `useNewWalletForm`, `useRecordEServiceForm`; `lib/eload-networks.ts`, `lib/walletProviders.ts`. Wallet chips, cards and the detail sheet show logos.
+- Schema v35: `digital_wallets.provider`, `digital_transactions.network`. Recorded in `obsidian-vault/03-Technical/ADR-013-e-service-provider-logos.md`.
+- Tests: `tests/database/digital-services.test.ts` now 11 pass. `tsc` clean for touched files.
+- Assumptions: network optional; old wallets keep a generic icon.
+- Not done: not run on a device, no screenshots or video; `load-3.svg` is assumed to be Globe and `bank-4.jpg` MariBank, so confirm by eye; no wallet editing.
+
+## 2026-11-30 - E-Services: audit fixes (optimize, harden, adapt, typeset, clarify, polish)
+
+- Ledger (`app/settings/e-services-ledger.tsx`) is now a `FlatList` with header and footer, so records are virtualized. Thumbnails use expo-image (downscaled, recycled). Search looks through all dates and says so ("Searching all dates"). Empty state uses the Sari mascot.
+- New `ProofViewer`: tap the screenshot in the detail sheet for a full-screen view with pinch, drag and double-tap zoom.
+- Record and New Wallet screens: validation errors show above the Save button (`EServiceSubmitBar`), content is capped at 560 px, option chips are 48 dp, provider labels wrap to two lines, phone field has a helper line, a duplicate wallet name shows a notice.
+- New `useDiscardGuard` asks before leaving a form with typed input or a picked screenshot. `type` route param is validated.
+- Database errors (`ERR_NO_FLOAT`, `ERR_VOID_BELOW_ZERO` in `lib/digitalServices.ts`) are translated through `errorMessage`. Screenshot picker quality 0.6.
+- Tests: `tests/database/digital-services.test.ts` now 13 pass. `tsc` clean for touched files.
+- Not done: logo files are still large (no image tool available here to downscale them), screenshots are not resized on save (`expo-image-manipulator` is not installed), no component tests for the screens, not run on a device.

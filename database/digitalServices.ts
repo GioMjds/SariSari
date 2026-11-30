@@ -3,6 +3,8 @@ import { Pesos } from '../lib/money';
 import {
   assertProofRequirements,
   computeDigitalEffect,
+  ERR_NO_FLOAT,
+  ERR_VOID_BELOW_ZERO,
   phoneSearchTail,
   walletWouldGoNegative,
 } from '../lib/digitalServices';
@@ -25,6 +27,7 @@ interface WalletRow {
   id: number;
   name: string;
   wallet_type: DigitalWalletType;
+  provider: string | null;
   current_balance: number;
   is_active: number;
   created_at: string;
@@ -34,6 +37,8 @@ interface TransactionRow {
   id: number;
   wallet_id: number;
   wallet_name: string;
+  wallet_provider: string | null;
+  network: string | null;
   transaction_type: DigitalTransactionType;
   principal_amount: number;
   service_fee: number;
@@ -51,6 +56,7 @@ const mapWallet = (row: WalletRow): DigitalWallet => ({
   id: row.id,
   name: row.name,
   walletType: row.wallet_type,
+  provider: row.provider,
   currentBalance: row.current_balance as Pesos,
   isActive: row.is_active === 1,
   createdAt: row.created_at,
@@ -60,6 +66,8 @@ const mapTransaction = (row: TransactionRow): DigitalTransaction => ({
   id: row.id,
   walletId: row.wallet_id,
   walletName: row.wallet_name,
+  walletProvider: row.wallet_provider,
+  network: row.network,
   transactionType: row.transaction_type,
   principalAmount: row.principal_amount as Pesos,
   serviceFee: row.service_fee as Pesos,
@@ -74,7 +82,7 @@ const mapTransaction = (row: TransactionRow): DigitalTransaction => ({
 });
 
 const TRANSACTION_SELECT = `
-  SELECT t.*, w.name AS wallet_name
+  SELECT t.*, w.name AS wallet_name, w.provider AS wallet_provider
   FROM digital_transactions t
   JOIN digital_wallets w ON w.id = t.wallet_id`;
 
@@ -129,6 +137,7 @@ export const initDigitalServicesTables = async (): Promise<void> => {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       wallet_type TEXT NOT NULL CHECK(wallet_type IN ('gcash', 'maya', 'telco_load', 'bank', 'other')),
+      provider TEXT,
       current_balance INTEGER NOT NULL DEFAULT 0,
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
@@ -145,6 +154,7 @@ export const initDigitalServicesTables = async (): Promise<void> => {
       reference_number TEXT,
       customer_phone TEXT,
       proof_path TEXT,
+      network TEXT,
       note TEXT,
       created_at TEXT NOT NULL,
       voided_at TEXT
@@ -181,9 +191,15 @@ export const createWallet = async (
   if (opening < 0) throw new Error('Opening balance cannot be negative');
 
   const result = await db.runAsync(
-    `INSERT INTO digital_wallets (name, wallet_type, current_balance, created_at)
-     VALUES (?, ?, ?, ?)`,
-    [name, input.walletType, opening, getCurrentLocalTimestamp()],
+    `INSERT INTO digital_wallets (name, wallet_type, provider, current_balance, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      name,
+      input.walletType,
+      input.provider ?? null,
+      opening,
+      getCurrentLocalTimestamp(),
+    ],
   );
   const row = await db.getFirstAsync<WalletRow>(
     'SELECT * FROM digital_wallets WHERE id = ?',
@@ -242,15 +258,15 @@ export const createDigitalTransaction = async (
       if (!wallet) throw new Error('Wallet not found');
       if (wallet.is_active !== 1) throw new Error('Wallet is inactive');
       if (walletWouldGoNegative(wallet.current_balance, effect.walletDelta)) {
-        throw new Error('Not enough float in this wallet');
+        throw new Error(ERR_NO_FLOAT);
       }
 
       const result = await db.runAsync(
         `INSERT INTO digital_transactions (
            wallet_id, transaction_type, principal_amount, service_fee,
            wallet_delta, cash_drawer_delta, reference_number, customer_phone,
-           proof_path, note, created_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           proof_path, network, note, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           input.walletId,
           input.transactionType,
@@ -261,6 +277,7 @@ export const createDigitalTransaction = async (
           input.referenceNumber?.trim() || null,
           input.customerPhone?.trim() || null,
           proofPath,
+          input.transactionType === 'eload' ? input.network || null : null,
           input.note?.trim() || null,
           getCurrentLocalTimestamp(),
         ],
@@ -296,7 +313,7 @@ export const voidDigitalTransaction = async (id: number): Promise<void> => {
     );
     if (!wallet) throw new Error('Wallet not found');
     if (walletWouldGoNegative(wallet.current_balance, -row.wallet_delta)) {
-      throw new Error('Voiding would leave this wallet below zero');
+      throw new Error(ERR_VOID_BELOW_ZERO);
     }
 
     await db.runAsync(

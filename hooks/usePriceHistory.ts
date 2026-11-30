@@ -69,9 +69,8 @@ export function useApplyReprice() {
   return useMutation({
     mutationFn: (v: { productId: number; newPrice: number }) =>
       applyReprice(v.productId, v.newPrice),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: priceHistoryKeys.all });
-      invalidateProductDependencies(queryClient, variables.productId);
+    onSuccess: () => {
+      invalidateProductDependencies(queryClient);
     },
   });
 }

@@ -19,6 +19,9 @@ import {
 } from '@/database';
 import { removeReceiptFile, saveStagedReceipt } from '@/lib/receipt-storage';
 import { phoneSearchTail } from '@/lib/digitalServices';
+import { walletTypeForProvider } from '@/lib/walletProviders';
+import { errorMessage } from '@/components/services/eServicesFormat';
+import { ERR_NO_FLOAT, ERR_VOID_BELOW_ZERO } from '@/lib/digitalServices';
 import type { Pesos } from '@/lib/money';
 import { resetMockDb } from '../__setup__/expo-sqlite-mock';
 
@@ -156,5 +159,91 @@ describe('phoneSearchTail', () => {
     expect(phoneSearchTail('+63 917-123-4567')).toBe('9171234567');
     expect(phoneSearchTail('abc')).toBeNull();
     expect(phoneSearchTail('')).toBeNull();
+  });
+});
+
+describe('wallet providers and e-load network', () => {
+  beforeEach(() => {
+    resetMockDb();
+    mockUuid = 0;
+  });
+
+  it('maps provider keys to the stored wallet type', () => {
+    expect(walletTypeForProvider('gcash')).toBe('gcash');
+    expect(walletTypeForProvider('maya')).toBe('maya');
+    expect(walletTypeForProvider('bdo')).toBe('bank');
+    expect(walletTypeForProvider('smart')).toBe('telco_load');
+    expect(walletTypeForProvider(null)).toBe('other');
+  });
+
+  it('stores the wallet provider and the e-load network', async () => {
+    const wallet = await createWallet({
+      name: 'Load',
+      walletType: 'telco_load',
+      provider: 'smart',
+      openingBalance: pesos(1000),
+    });
+    expect(wallet.provider).toBe('smart');
+    const base = {
+      walletId: wallet.id,
+      principalAmount: pesos(50),
+      customerPhone: '09171234567',
+      network: 'globe',
+    };
+    await createDigitalTransaction({ ...base, transactionType: 'eload' });
+    const [row] = await listDigitalTransactions(TODAY, TODAY);
+    expect(row?.network).toBe('globe');
+    expect(row?.walletProvider).toBe('smart');
+  });
+
+  it('ignores network on non e-load records', async () => {
+    const wallet = await createWallet({
+      name: 'GCash',
+      walletType: 'gcash',
+      provider: 'gcash',
+      openingBalance: pesos(5000),
+    });
+    await createDigitalTransaction({
+      walletId: wallet.id,
+      transactionType: 'cash_in',
+      principalAmount: pesos(500),
+      customerPhone: '09171234567',
+      proofUri: 'file:///shot.jpg',
+      network: 'smart',
+    });
+    const [row] = await listDigitalTransactions(TODAY, TODAY);
+    expect(row?.network).toBeNull();
+  });
+});
+
+describe('errorMessage', () => {
+  const t = (key: string) => `t:${key}`;
+
+  it('translates known database errors and passes others through', () => {
+    expect(errorMessage(new Error(ERR_NO_FLOAT), t, 'f')).toBe('t:errorNoFloat');
+    expect(errorMessage(new Error(ERR_VOID_BELOW_ZERO), t, 'f')).toBe(
+      't:errorVoidBelowZero',
+    );
+    expect(errorMessage(new Error('Wallet not found'), t, 'f')).toBe(
+      'Wallet not found',
+    );
+    expect(errorMessage('boom', t, 'f')).toBe('t:f');
+  });
+
+  it('matches what the database actually throws', async () => {
+    resetMockDb();
+    const wallet = await createWallet({
+      name: 'GCash',
+      walletType: 'gcash',
+      openingBalance: pesos(100),
+    });
+    const err = await createDigitalTransaction({
+      walletId: wallet.id,
+      transactionType: 'cash_in',
+      principalAmount: pesos(500),
+      customerPhone: '09171234567',
+      proofUri: 'file:///shot.jpg',
+    }).catch((e: unknown) => e);
+    expect(errorMessage(err, t, 'f')).toBe('t:errorNoFloat');
   });
 });

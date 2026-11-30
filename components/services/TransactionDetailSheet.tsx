@@ -2,9 +2,11 @@ import { StyledText } from '@/components/elements';
 import { Sheet } from '@/components/ui';
 import { formatPesos } from '@/lib/money';
 import type { DigitalTransaction } from '@/types/digitalServices.types';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, View } from 'react-native';
+import { ProofViewer } from './ProofViewer';
+import { ProviderLogo } from './ProviderLogo';
 import {
   expectsProof,
   formatTime,
@@ -44,6 +46,7 @@ export function TransactionDetailSheet({
   const last = useRef<DigitalTransaction | null>(null);
   if (item) last.current = item;
   const shown = item ?? last.current;
+  const [zoomUri, setZoomUri] = useState<string | null>(null);
   const none = t('detailNone');
   const uri = shown ? proofUri(shown) : null;
 
@@ -52,14 +55,25 @@ export function TransactionDetailSheet({
       {shown ? (
         <ScrollView showsVerticalScrollIndicator={false}>
           {uri ? (
-            // shortcut: no pinch-zoom, add a zoomable viewer if owners need to read small text.
-            <Image
-              source={{ uri }}
-              resizeMode="contain"
+            <Pressable
+              onPress={() => setZoomUri(uri)}
+              accessibilityRole="imagebutton"
               accessibilityLabel={t('proofImageLabel')}
-              className="w-full rounded-xl bg-paper-100"
-              style={{ height: 320 }}
-            />
+              accessibilityHint={t('proofZoomHint')}
+            >
+              <Image
+                source={{ uri }}
+                resizeMode="contain"
+                className="w-full rounded-xl bg-paper-100"
+                style={{ height: 320 }}
+              />
+              <StyledText
+                variant="medium"
+                className="text-xs text-ink-600 text-center mt-1"
+              >
+                {t('proofZoomHint')}
+              </StyledText>
+            </Pressable>
           ) : expectsProof(shown.transactionType) ? (
             <View className="rounded-xl border border-dashed border-semantic-danger bg-semantic-danger-50 p-4">
               <StyledText variant="medium" className="text-semantic-danger">
@@ -77,7 +91,25 @@ export function TransactionDetailSheet({
               label={t('detailPhone')}
               value={shown.customerPhone ?? none}
             />
-            <DetailRow label={t('detailWallet')} value={shown.walletName} />
+            <View className="flex-row items-center justify-between py-2 border-b border-dashed border-paper-300">
+              <StyledText variant="regular" className="text-sm text-ink-600">
+                {t('detailWallet')}
+              </StyledText>
+              <View className="flex-row items-center gap-2">
+                <StyledText variant="semibold" className="text-sm text-ink-900">
+                  {shown.walletName}
+                </StyledText>
+                <ProviderLogo id={shown.walletProvider} />
+              </View>
+            </View>
+            {shown.network ? (
+              <View className="flex-row items-center justify-between py-2 border-b border-dashed border-paper-300">
+                <StyledText variant="regular" className="text-sm text-ink-600">
+                  {t('detailNetwork')}
+                </StyledText>
+                <ProviderLogo id={shown.network} fallback="mobile" />
+              </View>
+            ) : null}
             <DetailRow
               label={t('detailFee')}
               value={formatPesos(shown.serviceFee)}
@@ -113,6 +145,7 @@ export function TransactionDetailSheet({
           )}
         </ScrollView>
       ) : null}
+      <ProofViewer uri={zoomUri} onClose={() => setZoomUri(null)} />
     </Sheet>
   );
 }

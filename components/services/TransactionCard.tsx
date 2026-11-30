@@ -5,7 +5,9 @@ import type { DigitalTransaction } from '@/types/digitalServices.types';
 import { FontAwesome } from '@expo/vector-icons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, View } from 'react-native';
+import { ProviderLogo } from './ProviderLogo';
 import {
   expectsProof,
   formatTime,
@@ -44,7 +46,12 @@ export const TransactionCard = memo(function TransactionCard({
     >
       <View className="w-14 h-14 rounded-xl overflow-hidden border border-paper-300 bg-paper-100 items-center justify-center mr-3">
         {uri ? (
-          <Image source={{ uri }} className="w-full h-full" />
+          <Image
+            source={{ uri }}
+            contentFit="cover"
+            recyclingKey={String(item.id)}
+            style={{ width: '100%', height: '100%' }}
+          />
         ) : (
           <FontAwesome name="image" size={18} color={ICON_COLOR.inkMuted} />
         )}
@@ -57,6 +64,10 @@ export const TransactionCard = memo(function TransactionCard({
         >
           {phone}
         </StyledText>
+        <View className="flex-row items-center gap-1.5 my-0.5">
+          <ProviderLogo id={item.walletProvider} />
+          {item.network ? <ProviderLogo id={item.network} fallback="mobile" /> : null}
+        </View>
         <StyledText variant="regular" className="text-xs text-ink-600">
           {typeLabel} · {item.walletName}
         </StyledText>

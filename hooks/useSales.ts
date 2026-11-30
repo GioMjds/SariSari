@@ -20,7 +20,6 @@ import {
   InsertSaleParams,
 } from '@/types/sales.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { inventoryKeys } from './useInventory';
 import { invalidateProductDependencies } from './useProducts';
 
 export const salesKeys = {
@@ -45,34 +44,29 @@ export function useGetSale(id: number) {
   });
 }
 
-const invalidateSaleDependencies = (
+// sales-stats, inventory and every ['sales', ...] key (by id, items, recent) are covered by the two prefix calls below.
+export const invalidateSaleDependencies = (
   queryClient: ReturnType<typeof useQueryClient>,
-  saleId?: number,
+  affectsCredit = true,
 ) => {
   perfMark('invalidateSaleDependencies');
   invalidateProductDependencies(queryClient);
   queryClient.invalidateQueries({ queryKey: salesKeys.all });
-  queryClient.invalidateQueries({ queryKey: salesKeys.salesStats });
-  queryClient.invalidateQueries({
-    queryKey: salesKeys.byDateRange('recent', '10'),
-  });
-  queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
-  queryClient.invalidateQueries({ queryKey: salesKeys.creditTransactions });
-  queryClient.invalidateQueries({ queryKey: salesKeys.customers });
-  queryClient.invalidateQueries({ queryKey: salesKeys.creditKpis });
-  queryClient.invalidateQueries({ queryKey: ['sale-corrections'] });
-  if (saleId) {
-    queryClient.invalidateQueries({ queryKey: salesKeys.byId(saleId) });
-    queryClient.invalidateQueries({ queryKey: salesKeys.saleItems(saleId) });
+  // Customers and credit KPIs read only credit_transactions and payments, so a cash sale leaves them unchanged.
+  if (affectsCredit) {
+    queryClient.invalidateQueries({ queryKey: salesKeys.creditTransactions });
+    queryClient.invalidateQueries({ queryKey: salesKeys.customers });
+    queryClient.invalidateQueries({ queryKey: salesKeys.creditKpis });
   }
+  queryClient.invalidateQueries({ queryKey: ['sale-corrections'] });
 };
 
 export function useDeleteSale() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => deleteSale(id),
-    onSuccess: (_data, id) => {
-      invalidateSaleDependencies(queryClient, id);
+    onSuccess: () => {
+      invalidateSaleDependencies(queryClient);
     },
   });
 }
@@ -93,8 +87,8 @@ export function useVoidSale() {
         reasonCode: args.reasonCode,
         note: args.note,
       }),
-    onSuccess: (_data, vars) => {
-      invalidateSaleDependencies(queryClient, vars.saleId);
+    onSuccess: () => {
+      invalidateSaleDependencies(queryClient);
     },
   });
 }
@@ -115,8 +109,8 @@ export function useRefundSale() {
         reasonCode: args.reasonCode,
         note: args.note,
       }),
-    onSuccess: (_data, vars) => {
-      invalidateSaleDependencies(queryClient, vars.saleId);
+    onSuccess: () => {
+      invalidateSaleDependencies(queryClient);
     },
   });
 }
@@ -139,8 +133,8 @@ export function useCorrectSalePrice() {
         note: args.note,
         priceChanges: args.priceChanges,
       }),
-    onSuccess: (_data, vars) => {
-      invalidateSaleDependencies(queryClient, vars.saleId);
+    onSuccess: () => {
+      invalidateSaleDependencies(queryClient);
     },
   });
 }
@@ -227,7 +221,7 @@ export function useInsertSale() {
         due_date,
       ),
     onSuccess: (_id, vars) => {
-      invalidateSaleDependencies(queryClient);
+      invalidateSaleDependencies(queryClient, vars.payment_type === 'credit');
       // Prefix keys, since credit screens key by route string id, not number.
       if (vars.payment_type === 'credit') {
         for (const key of [
