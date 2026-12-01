@@ -136,6 +136,13 @@ export const getRepriceFlags = async (): Promise<RepriceFlag[]> => {
   return rows.map(mapFlag);
 };
 
+export const getRepriceFlagCount = async (): Promise<number> => {
+  const row = await db.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM reprice_flags f JOIN products p ON p.id = f.product_id',
+  );
+  return row?.n ?? 0;
+};
+
 export const getRepriceFlagsForReceipt = async (
   receiptId: number,
 ): Promise<RepriceFlag[]> => {

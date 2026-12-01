@@ -67,7 +67,7 @@ function ProductsScreen() {
   useScreenGuide('inventory.products');
   const router = useRouter();
   const addToast = useToastStore((s) => s.addToast);
-  const { bulkDeleteProductsMutation } = useProducts();
+  const { bulkDeleteProductsMutation } = useProducts(false);
 
   const selection = useInventorySelection();
   const clearSelection = selection.clear;

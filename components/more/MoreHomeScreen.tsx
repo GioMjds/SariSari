@@ -5,7 +5,7 @@ import { useTabBarBottomOffset } from '@/components/layout';
 import {
   useFinancialTotals,
   useLocalSnapshots,
-  useRepriceFlags,
+  useRepriceFlagCount,
 } from '@/hooks';
 import { getTodayDateString } from '@/utils';
 import { formatLocalBackupTimestamp } from './formatLocalBackupTimestamp';
@@ -81,14 +81,14 @@ export function MoreHomeScreen() {
   const financialTotals = useFinancialTotals(today, today);
   const isFocused = useIsFocused();
   const snapshots = useLocalSnapshots(isFocused);
-  const repriceFlags = useRepriceFlags(isFocused);
+  const repriceFlags = useRepriceFlagCount(isFocused);
   const navigate = useMoreDestinationNavigation();
   const bottomOffset = useTabBarBottomOffset();
   const { width } = useWindowDimensions();
   const horizontalPadding = width >= 768 ? 24 : 16;
 
   const cashState = getCashSummaryState(financialTotals);
-  const repriceCount = repriceFlags.data?.length ?? 0;
+  const repriceCount = repriceFlags.data ?? 0;
 
   const repriceSupportingText = getRepriceSupportingText(t, repriceCount);
   const backupSupportingText = getBackupSupportingText(

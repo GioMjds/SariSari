@@ -98,6 +98,15 @@ export function invalidateProductDependencies(queryClient: QueryClient) {
   }
 }
 
+/** Imperative single-product read that shares the detail cache, for code that must not subscribe to the full list. */
+export function fetchProductById(queryClient: QueryClient, id: number) {
+  return queryClient.fetchQuery({
+    queryKey: productKeys.detail(id),
+    queryFn: () => getProduct(id),
+    staleTime: 0,
+  });
+}
+
 export function useGetProduct(id: number) {
   return useQuery({
     queryKey: productKeys.detail(id),
@@ -204,7 +213,8 @@ export function useProductList() {
   return useQuery({ queryKey: productKeys.list(), queryFn: getAllProducts });
 }
 
-export function useProducts() {
+/** Pass `loadList = false` when only the mutations are needed, so the full list is not fetched. */
+export function useProducts(loadList = true) {
   const queryClient = useQueryClient();
   const addToast = useToastStore((state) => state.addToast);
 
@@ -212,6 +222,7 @@ export function useProducts() {
   const getAllProductsQuery = useQuery({
     queryKey: productKeys.list(),
     queryFn: getAllProducts,
+    enabled: loadList,
   });
 
   // Mutation: Insert a new product

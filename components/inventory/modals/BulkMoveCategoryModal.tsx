@@ -22,7 +22,7 @@ interface Props {
 
 export function BulkMoveCategoryModal({ visible, productIds, onClose }: Props) {
   const { getAllCategoriesQuery } = useCategories();
-  const { updateProductCategoryMutation } = useProducts();
+  const { updateProductCategoryMutation } = useProducts(false);
   const addToast = useToastStore((s) => s.addToast);
   const [picked, setPicked] = useState<string>('');
 

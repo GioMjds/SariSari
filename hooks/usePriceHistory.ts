@@ -4,6 +4,7 @@ import {
   applyReprice,
   dismissRepriceFlag,
   getPriceHistory,
+  getRepriceFlagCount,
   getRepriceFlags,
   getRepriceFlagsForReceipt,
 } from '@/database/priceHistory';
@@ -18,6 +19,7 @@ export type { PriceChange, RepriceFlag } from '@/types/pricing.types';
 export const priceHistoryKeys = {
   all: ['price-history'] as const,
   flags: () => [...priceHistoryKeys.all, 'flags'] as const,
+  flagCount: () => [...priceHistoryKeys.all, 'flag-count'] as const,
   flagsForReceipt: (receiptId: number) =>
     [...priceHistoryKeys.flags(), 'receipt', receiptId] as const,
   history: (productId: number) =>
@@ -28,6 +30,15 @@ export function useRepriceFlags(subscribed = true) {
   return useQuery({
     queryKey: priceHistoryKeys.flags(),
     queryFn: () => getRepriceFlags(),
+    subscribed,
+  });
+}
+
+/** Count only, for badges that never list the flags. */
+export function useRepriceFlagCount(subscribed = true) {
+  return useQuery({
+    queryKey: priceHistoryKeys.flagCount(),
+    queryFn: getRepriceFlagCount,
     subscribed,
   });
 }

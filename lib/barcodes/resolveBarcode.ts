@@ -5,8 +5,8 @@ import type { CatalogProduct } from '@/types/catalog.types';
 import type { ScanResolution } from './types';
 
 export interface BarcodeResolverConfig {
-  getProducts: () => readonly Product[];
-  isStoreProductsReady: () => boolean;
+  /** Store products a scan could match; a rejection reports the store as unavailable. */
+  findProducts: (barcode: string) => Promise<readonly Product[]>;
   lookupCatalogProduct: (barcode: string) => Promise<CatalogProduct | null>;
   throttleMs?: number;
 }
@@ -25,14 +25,17 @@ export function createBarcodeResolver(config: BarcodeResolverConfig) {
         return { kind: 'invalid', reason: validation.reason };
       }
 
-      if (!config.isStoreProductsReady()) {
+      let products: readonly Product[];
+      try {
+        products = await config.findProducts(validation.barcode);
+      } catch {
         sequence += 1;
         return { kind: 'store_products_unavailable' };
       }
 
       const scanInput: PosScanInput = {
         barcode: validation.barcode,
-        products: config.getProducts(),
+        products,
         lastScan: lastAcceptedScan,
         now: nowMs ?? Date.now(),
       };
@@ -69,13 +72,13 @@ export function createBarcodeResolver(config: BarcodeResolverConfig) {
       try {
         catalog = await config.lookupCatalogProduct(barcodeToLookup);
       } catch {
-        if (sequence !== currentSequence || !config.isStoreProductsReady()) {
+        if (sequence !== currentSequence) {
           return { kind: 'superseded' };
         }
         return { kind: 'missing', barcode: barcodeToLookup };
       }
 
-      if (sequence !== currentSequence || !config.isStoreProductsReady()) {
+      if (sequence !== currentSequence) {
         return { kind: 'superseded' };
       }
 

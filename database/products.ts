@@ -645,6 +645,15 @@ export const getProductBySku = async (sku: string): Promise<Product | null> => {
   return result || null;
 };
 
+/** Every product a scan could match, so the caller can apply barcode > wholesale > sku priority. */
+export const getProductsMatchingScan = async (
+  barcode: string,
+): Promise<Product[]> =>
+  db.getAllAsync<Product>(
+    'SELECT * FROM products WHERE barcode = ? OR wholesale_barcode = ? OR sku = ?',
+    [barcode, barcode, barcode],
+  );
+
 export const getProductByBarcode = async (
   barcode: string,
 ): Promise<Product | null> => {
