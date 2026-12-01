@@ -1,14 +1,17 @@
 import { memo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type PressableStateCallbackType } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { FastLaneProduct } from '@/database/products';
 import { StyledText } from '@/components/elements';
 import { ProductThumb } from '@/components/ui/ProductThumb';
 
 const CARD_AVAILABLE_CLASS =
-  'bg-paper-100 border border-paper-300 rounded-2xl p-2.5 mr-2.5 w-44 h-[100px] justify-between shadow-paper active:bg-paper-200/60';
-const CARD_OUT_OF_STOCK_CLASS =
-  'bg-paper-100 border border-paper-300 rounded-2xl p-2.5 mr-2.5 w-44 h-[100px] justify-between shadow-paper active:bg-paper-200/60 opacity-60';
+  'bg-paper-100 border border-paper-300 rounded-2xl p-2.5 mr-2.5 w-44 h-[100px] justify-between shadow-paper';
+const CARD_OUT_OF_STOCK_CLASS = `${CARD_AVAILABLE_CLASS} opacity-60`;
+
+// Pressed color as a style function; NativeWind active: classes add a per-node interaction wrapper.
+const PRESS_CINNAMON = ({ pressed }: PressableStateCallbackType) =>
+  pressed ? { backgroundColor: '#4D2810' } : null; // cinnamon-600
 
 interface FastLaneCardProps {
   product: FastLaneProduct;
@@ -91,7 +94,8 @@ export const FastLaneCard = memo(function FastLaneCard({
               onPress={() => onAddToCart(product, qty)}
               accessibilityRole="button"
               accessibilityLabel={`Add ${qty} ${product.name} to cart`}
-              className="flex-1 bg-cinnamon-500 active:bg-cinnamon-600 py-1.5 rounded-full items-center justify-center min-h-[32px]"
+              className="flex-1 bg-cinnamon-500 py-1.5 rounded-full items-center justify-center min-h-[32px]"
+              style={PRESS_CINNAMON}
             >
               <StyledText
                 variant="extrabold"

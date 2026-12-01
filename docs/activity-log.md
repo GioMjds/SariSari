@@ -1602,3 +1602,12 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - polish: `ICON_COLOR.cinnamon` replaces raw hex; `Chip` imported from the `@/components/inventory/ledger` barrel; `removeClippedSubviews` dropped (Android blank-row risk).
 - Checks: jest `components/corrections` 7 pass; eslint clean; `tsc` shows only the existing `utils/formatters.ts:65` error.
 - Not done: no device run; the unused `immutable_badge`, `sari_clean`, `sari_idle`, `sari_flagged_*` and `sari_no_match` keys were left in place (not searched for other usages).
+
+## 2026-12-01 - Performance: Tier 5 review and POS Fast Lane
+
+- Device logs (`REPORT_LOGS.md`): data is small (31 products, 30 sales, 10 customers). Query times of 300 to 600ms include time waiting on a blocked JS thread (a 0-row `app_settings` lookup took 332ms), so the slowness is render time, not SQL.
+- Decision: skip the sensitive Tier 5 items (`getAllSales` paging, `credits.ts` slimming, `products` indexes). Revisit only if the store grows and logs show `SLOW` with large `rows=`.
+- `database/parkedCarts.ts`: `getParkedCarts` no longer deletes; expired carts are removed in `parkCart` and `swapParkedCart`, and the read already filters them out.
+- `FastLaneCard`: replaced NativeWind `active:` classes with a Pressable style function (same pattern as `ProductRow`); dropped the no-op `active:` on the card `View`.
+- Not changed: `stock-intelligence.ts` stale-plan DELETE (rare, needs a new write trigger).
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. No test covers parked carts. No device run.
