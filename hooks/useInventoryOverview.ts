@@ -36,9 +36,8 @@ export function useInventoryOverview(): InventoryOverview {
     [getAllProductsQuery.data],
   );
 
-  const now = Date.now();
-
   const computed = useMemo(() => {
+    const now = Date.now();
     let totalValue = 0;
     let unitCount = 0;
     const counts: InventoryOverviewCounts = { ...ZERO_COUNTS };
@@ -65,7 +64,7 @@ export function useInventoryOverview(): InventoryOverview {
       unitCount,
       counts,
     };
-  }, [data, now, windowDays]);
+  }, [data, windowDays]);
 
   return {
     ...computed,

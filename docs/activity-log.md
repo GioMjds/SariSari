@@ -1539,3 +1539,13 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Not changed: shared `components/ui` pieces (Modal, Toast, SearchBar, Pagination, MoneyText, StatusStamp) still use Moti. They render on every tab, so they are outside the inventory scope.
 - Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. Component tests pass (10 suites, 49 tests).
 - Not done: no device measurement; no screenshot or video.
+
+## 2026-12-01 - Performance: Tier 3 small fixes
+
+- `app/(tabs)/inventory/products.tsx`: removed the `useFocusEffect` that refetched products on every focus; staleTime plus invalidation keep the list fresh. Added `debounceMs={200}` to the search bar so each keystroke no longer creates a new cached query.
+- `hooks/useInventoryOverview.ts`: `Date.now()` moved inside the memo, so the O(N) loop no longer re-runs on every render.
+- `components/sales/pos/CheckoutModal.tsx`: now takes `cart` as a prop from `pos.tsx` instead of calling `useCart()` a second time (removes duplicate query and mutation observers).
+- `useCart.ts` and `useParkedCarts.ts`: module-level empty arrays replace `?? []`, so the reference stays stable and the identity-change warning no longer fires.
+- Skipped: `StyledTab.tsx` stable `onPress`. `handlePress` depends on the current pathname, so it changes on every navigation and memoizing the buttons would gain nothing without a larger refactor.
+- Trade-off: the products list no longer reloads on focus; changes made elsewhere reach it only through invalidation.
+- Not done: no device measurement; no screenshot or video.

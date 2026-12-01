@@ -37,6 +37,7 @@ export interface CheckoutModalProps {
   visible: boolean;
   onClose: () => void;
   onParkCart?: () => void;
+  cart: ReturnType<typeof useCart>;
 }
 
 interface RecordedCheckout {
@@ -54,6 +55,7 @@ export function CheckoutModal({
   visible,
   onClose,
   onParkCart,
+  cart,
 }: CheckoutModalProps) {
   const insets = useSafeAreaInsets();
 
@@ -64,8 +66,6 @@ export function CheckoutModal({
   const clearCart = useCartStore((s) => s.clearCart);
   const setPaymentType = useCartStore((s) => s.setPaymentType);
   const setCustomer = useCartStore((s) => s.setCustomer);
-
-  const cart = useCart();
 
   const [showCustomerPicker, setShowCustomerPicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -11,6 +11,8 @@ import {
 import { getAllProducts } from '@/database/products';
 import type { NewSaleItem, Product } from '@/types';
 
+const NO_PARKED_CARTS: ParkedCart[] = [];
+
 interface ValidateParkedCartResult {
   items: NewSaleItem[];
   warnings: string[];
@@ -158,7 +160,7 @@ export function useParkedCarts() {
   });
 
   return {
-    parkedCarts: parkedQuery.data ?? [],
+    parkedCarts: parkedQuery.data ?? NO_PARKED_CARTS,
     isLoading: parkedQuery.isLoading,
     parkCart: parkMutation.mutateAsync,
     swapCart: swapMutation.mutateAsync,

@@ -12,6 +12,7 @@ import { InsufficientStockError } from '@/database/sales';
 import { Alert } from '@/utils';
 import { logger } from '@/lib/logger';
 import type { ScanResolution } from '@/lib/barcodes/types';
+import type { Customer } from '@/types/credits.types';
 import { useCartLines } from './useCartLines';
 import type { OverrideReasonResult } from '@/components/utang/credit-guardrails';
 
@@ -20,9 +21,11 @@ export interface CreditSubmitExtras {
   override: OverrideReasonResult | null;
 }
 
+const NO_CUSTOMERS: Customer[] = [];
+
 export function useCart() {
   const cartLines = useCartLines();
-  const { data: customers = [] } = useCustomers();
+  const { data: customers = NO_CUSTOMERS } = useCustomers();
   // The all-sales query is not read here, so it is not subscribed.
   const insertSaleMutation = useInsertSale();
   const getTodayStatsQuery = useTodayStats();

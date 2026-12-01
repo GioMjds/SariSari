@@ -354,6 +354,7 @@ function POSScreen() {
       {/* Checkout Modal */}
       <CheckoutModal
         visible={checkoutOpen}
+        cart={cart}
         onClose={handleCloseCheckout}
         onParkCart={() => {
           setCheckoutOpen(false);

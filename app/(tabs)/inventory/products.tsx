@@ -27,7 +27,6 @@ import type { Product } from '@/types/products.types';
 import { withProf } from '@/utils/perf';
 import { useIsFocused } from '@react-navigation/native';
 import {
-  useFocusEffect,
   useLocalSearchParams,
   useRouter,
   type Href,
@@ -136,12 +135,6 @@ function ProductsScreen() {
     isLoading,
     error,
   } = productsQuery;
-
-  useFocusEffect(
-    useCallback(() => {
-      refetchProducts();
-    }, [refetchProducts]),
-  );
 
   const products = useMemo(
     () => productsQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -312,6 +305,7 @@ function ProductsScreen() {
         <SearchBar
           value={searchTerm}
           onChange={handleSearchChange}
+          debounceMs={200}
           placeholder="Search products..."
           onFilterPress={handleFilterPress}
           activeFilterCount={activeFilterCount}
