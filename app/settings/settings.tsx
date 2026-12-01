@@ -1,6 +1,7 @@
 import { withProf } from '@/utils/perf';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { type Href, router } from 'expo-router';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useTranslation } from 'react-i18next';
 import { useTabBarBottomOffset } from '@/components/layout';
@@ -15,6 +16,7 @@ import { VoidWindowCard } from '@/components/settings/VoidWindowCard';
 import { NearExpiryDaysCard } from '@/components/settings/NearExpiryDaysCard';
 import { CreditPolicyCard } from '@/components/settings/CreditPolicyCard';
 import { PinPolicyCard } from '@/components/settings/PinPolicyCard';
+import { LEGAL_DOCS } from '@/components/settings/legal';
 import {
   SettingsRow,
   SettingsSection,
@@ -133,6 +135,23 @@ function Settings() {
 
         <SettingsSection title={t('settings:near_expiry.section')}>
           <NearExpiryDaysCard />
+        </SettingsSection>
+
+        <SettingsSection
+          title={t('settings:legal.section')}
+          subtitle={t('settings:legal.intro')}
+        >
+          {LEGAL_DOCS.map((doc) => (
+            <SettingsRow
+              key={doc.id}
+              label={t(`legal:${doc.id}Title`)}
+              value=""
+              icon={doc.icon}
+              accessibilityHint={t('settings:legal.hint')}
+              interactive
+              onPress={() => router.push(`/settings/legal/${doc.id}` as Href)}
+            />
+          ))}
         </SettingsSection>
       </KeyboardAwareScrollView>
 

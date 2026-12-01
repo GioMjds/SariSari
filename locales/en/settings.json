@@ -145,5 +145,10 @@
     "title": "Near-expiry warning (days)",
     "help": "Products show as near expiry this many days before their date. Default 7. You can override it per product.",
     "invalid": "Enter a number of days from 1 to 365."
+  },
+  "legal": {
+    "section": "Legal",
+    "intro": "How the app handles your data, and the rules for using it.",
+    "hint": "Opens this document"
   }
 }

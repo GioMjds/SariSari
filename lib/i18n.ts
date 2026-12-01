@@ -17,6 +17,7 @@ import permitsEn from '../locales/en/permits.json';
 import salesExportEn from '../locales/en/salesExport.json';
 import guidesEn from '../locales/en/guides.json';
 import eServicesEn from '../locales/en/eServices.json';
+import legalEn from '../locales/en/legal.json';
 
 import commonTl from '../locales/tl/common.json';
 import inventoryTl from '../locales/tl/inventory.json';
@@ -33,6 +34,7 @@ import permitsTl from '../locales/tl/permits.json';
 import salesExportTl from '../locales/tl/salesExport.json';
 import guidesTl from '../locales/tl/guides.json';
 import eServicesTl from '../locales/tl/eServices.json';
+import legalTl from '../locales/tl/legal.json';
 
 const LANGUAGE_KEY = 'sarisari_language_preference';
 
@@ -55,6 +57,7 @@ const resources = {
     salesExport: salesExportEn,
     guides: guidesEn,
     eServices: eServicesEn,
+    legal: legalEn,
   },
   tl: {
     common: commonTl,
@@ -72,6 +75,7 @@ const resources = {
     salesExport: salesExportTl,
     guides: guidesTl,
     eServices: eServicesTl,
+    legal: legalTl,
   },
 } satisfies Record<SupportedLanguage, Record<string, unknown>>;
 
@@ -99,6 +103,7 @@ void i18n.use(initReactI18next).init({
     'salesExport',
     'guides',
     'eServices',
+    'legal',
   ],
   defaultNS: 'common',
   interpolation: {

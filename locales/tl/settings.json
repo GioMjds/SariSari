@@ -145,5 +145,10 @@
     "title": "Babala sa malapit nang mag-expire (araw)",
     "help": "Lalabas na malapit nang mag-expire ang produkto ilang araw bago ang petsa nito. Default na 7. Maaari itong baguhin sa bawat produkto.",
     "invalid": "Maglagay ng bilang ng araw mula 1 hanggang 365."
+  },
+  "legal": {
+    "section": "Legal",
+    "intro": "Paano hinahawakan ng app ang data mo, at ang mga patakaran sa paggamit nito.",
+    "hint": "Binubuksan ang dokumentong ito"
   }
 }
