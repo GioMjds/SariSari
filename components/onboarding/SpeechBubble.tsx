@@ -19,6 +19,8 @@ interface SpeechBubbleProps {
   line: string;
   /** Points the tail at Sari: up when she stands above, left when beside. */
   tail: 'up' | 'left';
+  /** Tail offset from the bubble's left edge; when set, the tail points down at the spotlight target instead. */
+  pointX?: number | undefined;
   /** False while Sari travels; the bubble keeps its space but stays hidden. */
   show: boolean;
 }
@@ -28,7 +30,7 @@ interface SpeechBubbleProps {
  * word, and shows the full line on tap. Screen readers hear each line once.
  * Remount it per line (key={line}) so every line starts fresh.
  */
-export function SpeechBubble({ line, tail, show }: SpeechBubbleProps) {
+export function SpeechBubble({ line, tail, pointX, show }: SpeechBubbleProps) {
   // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
   const startupReduced = useStartupReducedMotion();
   const reducedMotion = useReducedMotion() || startupReduced;
@@ -92,10 +94,13 @@ export function SpeechBubble({ line, tail, show }: SpeechBubbleProps) {
         <View
           pointerEvents="none"
           className={`absolute h-3 w-3 rotate-45 border-paper-300 bg-paper-50 ${
-            tail === 'up'
-              ? '-top-1.5 left-1/2 -ml-1.5 border-l border-t'
-              : '-left-1.5 top-1/2 -mt-1.5 border-b border-l'
+            pointX !== undefined
+              ? '-bottom-1.5 border-b border-r'
+              : tail === 'up'
+                ? '-top-1.5 left-1/2 -ml-1.5 border-l border-t'
+                : '-left-1.5 top-1/2 -mt-1.5 border-b border-l'
           }`}
+          style={pointX !== undefined ? { left: pointX } : undefined}
         />
       </Pressable>
     </Animated.View>

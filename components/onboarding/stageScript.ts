@@ -30,6 +30,17 @@ const HERO_SUB_STEPS = new Set([
 export const isHeroSubStep = ({ step, subStep }: OnboardingFlowState) =>
   HERO_SUB_STEPS.has(`${step}.${subStep}`);
 
+/** Spotlight target ids; the work area passes them to useOnboardingTarget. */
+export const TARGET = { storeName: 'storeName' } as const;
+
+const SUB_STEP_TARGETS: Record<string, string> = {
+  'welcome.askName': TARGET.storeName,
+};
+
+/** The target the spotlight lights on this sub-step, or null for none. */
+export const targetFor = ({ step, subStep }: OnboardingFlowState): string | null =>
+  SUB_STEP_TARGETS[`${step}.${subStep}`] ?? null;
+
 /** Sari's pose for the current sub-step. */
 export function sariStateFor(state: OnboardingFlowState): SariState {
   switch (state.step) {

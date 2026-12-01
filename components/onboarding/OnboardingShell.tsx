@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, View, type ScrollView } from 'react-native';
 import Animated from 'react-native-reanimated';
 import {
   KeyboardAwareScrollView,
@@ -10,11 +10,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
-import { stepIndex } from '@/lib/onboardingFlow';
+import type { TargetRect } from '@/components/guides';
+import { stepIndex, type StepId } from '@/lib/onboardingFlow';
 import { NameField } from './NameField';
 import { ONBOARDING_COLORS } from './palette';
 import { SariStage, STAGE_LAYOUT } from './SariStage';
-import { isHeroSubStep, lineFor, sariStateFor } from './stageScript';
+import { Spotlight, useOnboardingTarget } from './Spotlight';
+import { isHeroSubStep, lineFor, sariStateFor, TARGET, targetFor } from './stageScript';
 import { StepTransition } from './StepTransition';
 import { TopBar } from './TopBar';
 import type { useOnboarding } from './useOnboarding';
@@ -37,6 +39,12 @@ export function OnboardingShell(props: OnboardingShellProps) {
   const previous = useRef(index);
   const direction: 1 | -1 = index >= previous.current ? 1 : -1;
   previous.current = index;
+  const scrollRef = useRef<ScrollView>(null);
+  // The step Sari last landed on: the spotlight waits for her, so it never lights mid-walk.
+  const [landedStep, setLandedStep] = useState<StepId | null>(null);
+  const [pointAt, setPointAt] = useState<TargetRect | null>(null);
+  const step = state?.step;
+  useEffect(() => setLandedStep(null), [step]);
 
   if (!state) {
     return (
@@ -48,6 +56,7 @@ export function OnboardingShell(props: OnboardingShellProps) {
 
   const showSkip = state.step !== 'welcome' && state.step !== 'finish';
   const hero = isHeroSubStep(state) && !keyboardOpen;
+  const spotTarget = landedStep === state.step ? targetFor(state) : null;
 
   return (
     <View className="flex-1 bg-paper-200" style={{ paddingTop: insets.top }}>
@@ -58,17 +67,22 @@ export function OnboardingShell(props: OnboardingShellProps) {
         line={lineFor(t, state)}
         stepKey={index}
         mode={hero ? 'hero' : 'compact'}
+        onLanded={() => setLandedStep(state.step)}
+        pointAt={spotTarget ? pointAt : null}
       />
       <Animated.View layout={STAGE_LAYOUT} className="flex-1">
         <KeyboardAwareScrollView
+          ref={scrollRef}
           className="flex-1"
           bottomOffset={ACTION_BAR_HEIGHT + 16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingVertical: 8 }}
         >
-          <StepTransition stepKey={index} direction={direction}>
-            <WorkArea {...props} />
-          </StepTransition>
+          <Spotlight targetId={spotTarget} scrollRef={scrollRef} onTarget={setPointAt}>
+            <StepTransition stepKey={index} direction={direction}>
+              <WorkArea {...props} />
+            </StepTransition>
+          </Spotlight>
         </KeyboardAwareScrollView>
       </Animated.View>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
@@ -102,20 +116,23 @@ export function OnboardingShell(props: OnboardingShellProps) {
 /** The task area. Practice screens arrive in later increments. */
 function WorkArea({ state, ownerError, primary, setStoreName, setOwnerName }: OnboardingShellProps) {
   const { t } = useTranslation('onboarding');
+  const storeTarget = useOnboardingTarget(TARGET.storeName);
   if (!state) return null;
 
   if (state.step === 'welcome') {
     // Only on askName: the confirmName line quotes the name, so editing there would restart the bubble per keystroke.
     if (state.subStep !== 'askName') return null;
     return (
-      <NameField
-        label={t('storeNameLabel')}
-        hint={t('storeNameHint')}
-        placeholder={t('storeNamePlaceholder')}
-        value={state.storeName}
-        onChangeText={setStoreName}
-        onSubmit={primary}
-      />
+      <View {...storeTarget}>
+        <NameField
+          label={t('storeNameLabel')}
+          hint={t('storeNameHint')}
+          placeholder={t('storeNamePlaceholder')}
+          value={state.storeName}
+          onChangeText={setStoreName}
+          onSubmit={primary}
+        />
+      </View>
     );
   }
 

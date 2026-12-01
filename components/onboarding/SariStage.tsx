@@ -24,6 +24,7 @@ import {
   SARI_HOP_T,
   type SariState,
 } from '@/components/mascot';
+import { computeCaretLeft, type TargetRect } from '@/components/guides';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { SpeechBubble } from './SpeechBubble';
 
@@ -37,6 +38,10 @@ const RESIZE = { duration: 450, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
 const LAYOUT = LinearTransition.duration(RESIZE.duration).easing(RESIZE.easing);
 /** Same timing as the stage resize, for zones that move when the stage does. */
 export const STAGE_LAYOUT = LAYOUT;
+// Mirror the container's px-4 and gap-3 and the tail's w-3, to place the tail without measuring.
+const STAGE_PAD = 16;
+const STAGE_GAP = 12;
+const TAIL = 12;
 
 interface SariStageProps {
   state: SariState;
@@ -46,6 +51,8 @@ interface SariStageProps {
   mode: 'hero' | 'compact';
   /** Fires each time Sari lands and her bubble is about to show. */
   onLanded?: () => void;
+  /** Window rect of the lit spotlight target; the bubble tail points down at it. */
+  pointAt?: TargetRect | null | undefined;
 }
 
 /**
@@ -53,7 +60,7 @@ interface SariStageProps {
  * of travel, then hops in from the other side and lands before she speaks.
  * Only this one Sari is ever mounted; she is decorative, the bubble talks.
  */
-export function SariStage({ state, line, stepKey, mode, onLanded }: SariStageProps) {
+export function SariStage({ state, line, stepKey, mode, onLanded, pointAt }: SariStageProps) {
   // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
   const startupReduced = useStartupReducedMotion();
   const reducedMotion = useReducedMotion() || startupReduced;
@@ -171,6 +178,11 @@ export function SariStage({ state, line, stepKey, mode, onLanded }: SariStagePro
   }));
 
   const hero = mode === 'hero';
+  // The stage spans the window, so the bubble's edges follow from the layout constants.
+  const bubbleLeft = hero ? STAGE_PAD : STAGE_PAD + COMPACT + STAGE_GAP;
+  const tailX = pointAt
+    ? computeCaretLeft(pointAt, bubbleLeft, width - bubbleLeft - STAGE_PAD, TAIL)
+    : undefined;
   return (
     <Animated.View
       layout={LAYOUT}
@@ -188,7 +200,13 @@ export function SariStage({ state, line, stepKey, mode, onLanded }: SariStagePro
         </Animated.View>
       </Animated.View>
       <Animated.View layout={LAYOUT} className={hero ? 'self-stretch' : 'flex-1'}>
-        <SpeechBubble key={shown.line} line={shown.line} tail={hero ? 'up' : 'left'} show={landed} />
+        <SpeechBubble
+          key={shown.line}
+          line={shown.line}
+          tail={hero ? 'up' : 'left'}
+          pointX={tailX}
+          show={landed}
+        />
       </Animated.View>
     </Animated.View>
   );
