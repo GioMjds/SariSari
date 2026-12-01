@@ -4,7 +4,6 @@ import * as Haptics from 'expo-haptics';
 import { useToastStore } from '@/stores';
 import {
   useInsertSale,
-  useTodayStats,
   useBarcodeResolver,
   useCustomers,
 } from '@/hooks';
@@ -23,12 +22,14 @@ export interface CreditSubmitExtras {
 
 const NO_CUSTOMERS: Customer[] = [];
 
-export function useCart() {
+/** `loadCustomers` gates the customer list so it loads only once a picker or checkout opens. */
+export function useCart(loadCustomers = false) {
   const cartLines = useCartLines();
-  const { data: customers = NO_CUSTOMERS } = useCustomers();
+  const { data: customers = NO_CUSTOMERS } = useCustomers('all', 'name_asc', {
+    enabled: loadCustomers,
+  });
   // The all-sales query is not read here, so it is not subscribed.
   const insertSaleMutation = useInsertSale();
-  const getTodayStatsQuery = useTodayStats();
   const addToast = useToastStore((state) => state.addToast);
 
   const prevCustomersRef = useRef<typeof customers>(customers);
@@ -273,7 +274,6 @@ export function useCart() {
   return {
     // Domain data
     customers,
-    todayStats: getTodayStatsQuery.data,
 
     // Cart state (delegated from useCartLines)
     cartItems: cartLines.cartItems,

@@ -44,7 +44,7 @@ function POSScreen() {
     [setSearchText],
   );
 
-  const cart = useCart();
+  const cart = useCart(showCustomerPicker || checkoutOpen);
 
   const { parkedCarts, parkCart, swapCart, discardCart, resumeCart } =
     useParkedCarts();

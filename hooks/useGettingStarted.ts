@@ -25,8 +25,13 @@ export function useGettingStarted(): {
 } {
   const stockSummaryQuery = useProductStockSummary();
   const { data: hasSales, isSuccess: salesLoaded } = useHasSales();
-  const { data: customers, isSuccess: customersLoaded } = useCustomers('all');
   const [dismissed, setDismissed] = useState<boolean | null>(null);
+  // Skip the heavy customer list once the card is dismissed.
+  const { data: customers, isSuccess: customersLoaded } = useCustomers(
+    'all',
+    'name_asc',
+    { enabled: dismissed === false },
+  );
 
   useEffect(() => {
     let active = true;

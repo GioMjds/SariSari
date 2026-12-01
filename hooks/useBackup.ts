@@ -41,11 +41,12 @@ export const useSchedulerInputs = () => {
   return useMemo(() => ({ storeName, ownerName }), [storeName, ownerName]);
 };
 
-export const useLocalSnapshots = () =>
+export const useLocalSnapshots = (subscribed = true) =>
   useQuery({
     queryKey: backupKeys.snapshots(),
     queryFn: () => listAutoSnapshots(),
     staleTime: 30_000,
+    subscribed,
   });
 
 export const useBackupNow = () => {

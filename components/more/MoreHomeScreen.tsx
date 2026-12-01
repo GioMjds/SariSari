@@ -79,8 +79,9 @@ export function MoreHomeScreen() {
   const { t, i18n } = useTranslation();
   const today = getTodayDateString();
   const financialTotals = useFinancialTotals(today, today);
-  const snapshots = useLocalSnapshots();
-  const repriceFlags = useRepriceFlags(useIsFocused());
+  const isFocused = useIsFocused();
+  const snapshots = useLocalSnapshots(isFocused);
+  const repriceFlags = useRepriceFlags(isFocused);
   const navigate = useMoreDestinationNavigation();
   const bottomOffset = useTabBarBottomOffset();
   const { width } = useWindowDimensions();
