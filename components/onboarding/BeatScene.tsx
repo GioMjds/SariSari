@@ -38,6 +38,7 @@ export function BeatScene({
   const { t } = useTranslation('onboarding');
   const copy = BEAT_COPY[beat];
   const done = state.beatDone[beat];
+  const pain = t(copy.painKey);
   const scene = t(copy.sceneKey, { store: storeName });
   const nudging =
     !done &&
@@ -52,11 +53,18 @@ export function BeatScene({
       : scene;
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(scene);
-  }, [scene]);
+    AccessibilityInfo.announceForAccessibility(`${pain}. ${scene}`);
+  }, [pain, scene]);
 
   return (
     <View className="gap-4">
+      <StyledText
+        variant="extrabold"
+        accessibilityRole="header"
+        className="text-ink-900 text-h2"
+      >
+        {pain}
+      </StyledText>
       <SariStage
         mascot={done ? copy.donePose : copy.pose}
         poseKey={done ? 'done' : 'start'}
@@ -66,7 +74,7 @@ export function BeatScene({
       <View className="rounded-3xl border border-paper-400 bg-paper-50 p-3">
         {children}
       </View>
-      <View className="min-h-[44px] flex-row items-center justify-center">
+      <View className="min-h-[48px] flex-row items-center justify-center">
         {done ? (
           <SuccessCheck label={t('beatDone')} />
         ) : (
@@ -76,7 +84,7 @@ export function BeatScene({
             accessibilityRole="button"
             accessibilityLabel={t('showMeA11y')}
             accessibilityState={{ disabled: autoplaying }}
-            className={`min-h-[44px] justify-center px-4 active:opacity-70 ${
+            className={`min-h-[48px] justify-center px-4 active:opacity-70 ${
               autoplaying ? 'opacity-50' : ''
             }`}
           >

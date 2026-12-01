@@ -8,9 +8,14 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
  * Motion it renders a static ring instead of pulsing.
  */
 
-type Props = { active: boolean; children: ReactNode };
+type Props = {
+  active: boolean;
+  children: ReactNode;
+  /** Corner class matching the wrapped control. */
+  rounded?: string;
+};
 
-export function HintRing({ active, children }: Props) {
+export function HintRing({ active, children, rounded = 'rounded-md' }: Props) {
   const reducedMotion = useReducedMotion();
   return (
     <View className="relative">
@@ -23,7 +28,7 @@ export function HintRing({ active, children }: Props) {
             scale: reducedMotion ? 1 : 1.1,
           }}
           transition={{ type: 'timing', duration: 1100, loop: !reducedMotion }}
-          className="absolute inset-0 rounded-md border-2 border-persimmon-400"
+          className={`absolute inset-0 border-2 border-persimmon-400 ${rounded}`}
         />
       ) : null}
       {children}

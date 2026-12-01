@@ -1,30 +1,20 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { StyledText } from '@/components/elements';
 import { ONBOARDING_COLORS } from '@/components/onboarding/palette';
 import { SariStage } from '@/components/onboarding/SariStage';
 import { OnboardingProfile } from '@/types/onboarding.types';
 import { useTranslation } from 'react-i18next';
-import {
-	changeAppLanguage,
-	SupportedLanguage,
-} from '@/lib/i18n';
 
 /**
- * ProfileStep — first screen of onboarding. Asks for the owner's name
- * and store name up front so Sari can address them by name later (on
- * the ready screen only). Sari introduces herself in a speech bubble
- * right above the form to set the "character is the app's voice" tone
- * for the rest of the tour.
+ * ProfileStep - "save your store" screen, shown after the owner has
+ * seen the app work. Asks for the owner's name and store name so Sari
+ * can address them by name on the ready screen.
  *
  * The parent owns validation: it bumps `submitAttempt` when the owner
  * tries to continue with a blank field. This component then shows an
  * inline message under each blank field and focuses the first one.
- *
- * Language picker: two options at the very top let the owner pick
- * English or Tagalog *before* reading anything else. Tapping one flips
- * the whole app's language live so the Profile form, the tour cards,
- * and the Ready screen all reflect the choice immediately.
+ * The language toggle lives in the onboarding header, not here.
  */
 
 const NAME_MAX_LENGTH = 40;
@@ -45,9 +35,7 @@ export function ProfileStep({
 	submitAttempt,
 	onSubmit,
 }: Props) {
-	const { t, i18n } = useTranslation();
-	// Reactive: i18n.language from the hook re-renders when changeAppLanguage() fires
-	const activeLang = i18n.language as SupportedLanguage;
+	const { t } = useTranslation();
 	const nameRef = useRef<TextInput>(null);
 	const storeRef = useRef<TextInput>(null);
 
@@ -66,31 +54,8 @@ export function ProfileStep({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [submitAttempt]);
 
-	const handleSelectLanguage = async (lang: SupportedLanguage) => {
-		if (lang === activeLang) return;
-		await changeAppLanguage(lang);
-	};
-
 	return (
 		<View className="flex-1">
-			<View className="mb-5">
-				<StyledText variant="medium" className="text-ink-700 text-sm mb-2">
-					{t('onboarding:langPickerPrompt')}
-				</StyledText>
-				<View accessibilityRole="radiogroup" className="flex-row gap-2">
-					<LanguageOption
-						label={t('common:languageEnglish')}
-						active={activeLang === 'en'}
-						onPress={() => handleSelectLanguage('en')}
-					/>
-					<LanguageOption
-						label={t('common:languageTagalog')}
-						active={activeLang === 'tl'}
-						onPress={() => handleSelectLanguage('tl')}
-					/>
-				</View>
-			</View>
-
 			<StyledText variant="extrabold" className="text-ink-900 text-h2">
 				{t('onboarding:profileHeroTitle')}
 			</StyledText>
@@ -172,35 +137,5 @@ function FieldError({ message }: { message: string }) {
 		>
 			{message}
 		</StyledText>
-	);
-}
-
-function LanguageOption({
-	label,
-	active,
-	onPress,
-}: {
-	label: string;
-	active: boolean;
-	onPress: () => void;
-}) {
-	return (
-		<Pressable
-			onPress={onPress}
-			accessibilityRole="radio"
-			accessibilityState={{ selected: active, checked: active }}
-			className={`flex-1 min-h-[48px] rounded-md items-center justify-center border ${
-				active
-					? 'bg-cinnamon-500 border-cinnamon-500'
-					: 'bg-paper-50 border-paper-400 active:bg-paper-100'
-			}`}
-		>
-			<StyledText
-				variant={active ? 'extrabold' : 'medium'}
-				className={`text-sm ${active ? 'text-paper-50' : 'text-ink-900'}`}
-			>
-				{label}
-			</StyledText>
-		</Pressable>
 	);
 }

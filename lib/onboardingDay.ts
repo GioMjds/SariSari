@@ -1,12 +1,12 @@
 import {
   BEAT_ORDER,
-  CASH_TENDERED,
   LOW_STOCK_AT,
   PRODUCT_ORDER,
   SCRIPTED_ORDERS,
   SCRIPTED_PAYMENT,
   SCRIPTED_RESTOCK,
   SEED_PRODUCTS,
+  SEED_SALES,
   type BeatId,
   type DayProductId,
   type DaySukiId,
@@ -24,7 +24,7 @@ import { formatPesos, type Pesos } from '@/lib/money';
 export type CartLine = { id: DayProductId; qty: number };
 
 /** Which panel of the POS replica a sale beat is showing. */
-export type PosStage = 'cart' | 'pay' | 'tender' | 'suki';
+export type PosStage = 'cart' | 'pay' | 'suki';
 
 export type DayState = {
   products: Record<DayProductId, { stock: number; price: Pesos }>;
@@ -32,10 +32,7 @@ export type DayState = {
   sales: { total: Pesos; items: number; utangOut: Pesos };
   cart: CartLine[];
   /** Per-beat receipts so revisiting a beat shows its own numbers. */
-  receipts: {
-    cash: { total: Pesos; change: Pesos } | null;
-    utang: { total: Pesos } | null;
-  };
+  receipts: { utang: { total: Pesos } | null };
   /**
    * Open POS panel per sale beat. Kept here, not in the replica, so
    * "Show me" can walk through checkout and payment tap by tap.
@@ -51,7 +48,6 @@ export type DayAction =
   | { type: 'removeFromCart'; id: DayProductId }
   | { type: 'clearCart' }
   | { type: 'setPosStage'; beat: SaleBeat; stage: PosStage }
-  | { type: 'checkoutCash'; tendered: Pesos }
   | { type: 'checkoutUtang'; suki: DaySukiId }
   | { type: 'openRestock'; id: DayProductId }
   | { type: 'restock'; id: DayProductId; qty: number }
@@ -79,12 +75,12 @@ export function createDaySeed(): DayState {
   return {
     products,
     sukiBalances: { nena: pesos(0) },
-    sales: { total: pesos(0), items: 0, utangOut: pesos(0) },
+    sales: { ...SEED_SALES, utangOut: pesos(0) },
     cart: [],
-    receipts: { cash: null, utang: null },
-    posStage: { cash: 'cart', utang: 'cart' },
+    receipts: { utang: null },
+    posStage: { utang: 'cart' },
     restockPanel: null,
-    beatDone: { cash: false, utang: false, restock: false, close: false },
+    beatDone: { utang: false, close: false, restock: false },
   };
 }
 
@@ -125,8 +121,7 @@ export function isLowStock(stock: number): boolean {
 
 /**
  * First beat not yet finished, in day order; null once the day is done.
- * Each beat depends on the ones before it (restock needs the cash sale,
- * the payment needs the utang sale), so this is the only unfinished
+ * The close payment needs the utang sale, so this is the only unfinished
  * beat the owner can actually complete.
  */
 export function firstUnfinishedBeat(state: DayState): BeatId | null {
@@ -170,14 +165,6 @@ function orderActions(beat: SaleBeat): DayAction[] {
 /** The exact taps "Show me" performs for a beat, in order. */
 export function scriptFor(beat: BeatId): DayAction[] {
   switch (beat) {
-    case 'cash':
-      return [
-        { type: 'clearCart' },
-        ...orderActions('cash'),
-        { type: 'setPosStage', beat: 'cash', stage: 'pay' },
-        { type: 'setPosStage', beat: 'cash', stage: 'tender' },
-        { type: 'checkoutCash', tendered: CASH_TENDERED },
-      ];
     case 'utang':
       return [
         { type: 'clearCart' },
@@ -226,38 +213,16 @@ export function dayReducer(state: DayState, action: DayAction): DayState {
     case 'clearCart': {
       // An empty cart cannot be mid-payment, so both sales go back to
       // the cart panel. Finished sales are already there.
-      const atCart =
-        state.posStage.cash === 'cart' && state.posStage.utang === 'cart';
+      const atCart = state.posStage.utang === 'cart';
       if (state.cart.length === 0 && atCart) return state;
-      return { ...state, cart: [], posStage: { cash: 'cart', utang: 'cart' } };
+      return { ...state, cart: [], posStage: { utang: 'cart' } };
     }
     case 'setPosStage': {
       const { beat, stage } = action;
       if (state.beatDone[beat] || state.posStage[beat] === stage) return state;
-      if (stage !== 'cart') {
-        // Payment panels open only on the customer's exact order, and
-        // each sale has one payment method.
-        if (!cartMatches(state.cart, beat)) return state;
-        if (stage === 'tender' && beat !== 'cash') return state;
-        if (stage === 'suki' && beat !== 'utang') return state;
-      }
+      // Payment panels open only on the customer's exact order.
+      if (stage !== 'cart' && !cartMatches(state.cart, beat)) return state;
       return { ...state, posStage: withKey(state.posStage, beat, stage) };
-    }
-    case 'checkoutCash': {
-      if (state.beatDone.cash || !cartMatches(state.cart, 'cash')) return state;
-      const total = cartTotal(state);
-      if (!Number.isInteger(action.tendered) || action.tendered < total)
-        return state;
-      const sold = applySale(state);
-      return {
-        ...sold,
-        receipts: {
-          ...sold.receipts,
-          cash: { total, change: pesos(action.tendered - total) },
-        },
-        posStage: { ...sold.posStage, cash: 'cart' },
-        beatDone: { ...sold.beatDone, cash: true },
-      };
     }
     case 'checkoutUtang': {
       if (state.beatDone.utang || !cartMatches(state.cart, 'utang'))
@@ -344,13 +309,6 @@ export function outcomeParams(
   state: DayState,
 ): Record<string, string> {
   switch (beat) {
-    case 'cash':
-      return state.receipts.cash
-        ? {
-            total: formatPesos(state.receipts.cash.total),
-            change: formatPesos(state.receipts.cash.change),
-          }
-        : {};
     case 'utang':
       return state.receipts.utang
         ? { total: formatPesos(state.receipts.utang.total) }

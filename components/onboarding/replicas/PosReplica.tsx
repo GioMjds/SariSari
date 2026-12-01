@@ -9,9 +9,7 @@ import {
   SCRIPTED_ORDERS,
   SEED_PRODUCTS,
   SUKI_NAME_KEY,
-  TENDER_OPTIONS,
   type DayProductId,
-  type SaleBeat,
 } from '@/constants/onboardingDay';
 import {
   cartMatches,
@@ -24,8 +22,8 @@ import {
 import { formatPesos } from '@/lib/money';
 
 /**
- * PosReplica - prop-driven copy of the Sales POS for onboarding beats
- * 1 (cash) and 2 (utang). Tiles copy FastLaneCard's classes; the real
+ * PosReplica - prop-driven copy of the Sales POS for the utang beat.
+ * Tiles copy FastLaneCard's classes; the real
  * card is not reused because it calls a SQLite favorite mutation.
  * Everything, including which panel is open, lives in the day reducer,
  * so "Show me" can open the payment panels the same way a tap does.
@@ -38,35 +36,30 @@ const PRIMARY_CLASS =
 const SECONDARY_CLASS =
   'min-h-[52px] flex-1 items-center justify-center rounded-md bg-cinnamon-500 px-4 active:bg-cinnamon-600';
 
+const BEAT = 'utang';
+
 type Props = {
-  mode: SaleBeat;
   state: DayState;
   dispatch: (action: DayAction) => void;
 };
 
-export function PosReplica({ mode, state, dispatch }: Props) {
+export function PosReplica({ state, dispatch }: Props) {
   const { t } = useTranslation('onboarding');
-  const stage = state.posStage[mode];
+  const stage = state.posStage[BEAT];
   const setStage = (next: PosStage) =>
-    dispatch({ type: 'setPosStage', beat: mode, stage: next });
-  const order = SCRIPTED_ORDERS[mode];
+    dispatch({ type: 'setPosStage', beat: BEAT, stage: next });
+  const order = SCRIPTED_ORDERS[BEAT];
   const name = (id: DayProductId) => t(SEED_PRODUCTS[id].nameKey);
   const nena = t(SUKI_NAME_KEY.nena);
   const hint = t('coachHint');
 
-  if (state.beatDone[mode]) {
-    const text =
-      mode === 'cash' && state.receipts.cash
-        ? t('posPaidCash', {
-            total: formatPesos(state.receipts.cash.total),
-            change: formatPesos(state.receipts.cash.change),
-          })
-        : state.receipts.utang
-          ? t('posPaidUtang', {
-              total: formatPesos(state.receipts.utang.total),
-              name: nena,
-            })
-          : '';
+  if (state.beatDone[BEAT]) {
+    const text = state.receipts.utang
+      ? t('posPaidUtang', {
+          total: formatPesos(state.receipts.utang.total),
+          name: nena,
+        })
+      : '';
     return (
       <View className="min-h-[120px] items-center justify-center rounded-2xl bg-sage-50 px-4 py-6">
         <StyledText
@@ -79,7 +72,7 @@ export function PosReplica({ mode, state, dispatch }: Props) {
     );
   }
 
-  const ready = cartMatches(state.cart, mode);
+  const ready = cartMatches(state.cart, BEAT);
   const extraId =
     state.cart.find((l) => l.qty > (order[l.id] ?? 0))?.id ?? null;
   const missingId =
@@ -98,7 +91,7 @@ export function PosReplica({ mode, state, dispatch }: Props) {
             const target = missingId === id;
             return (
               <View key={id} className="w-[48%]">
-                <HintRing active={target}>
+                <HintRing active={target} rounded="rounded-2xl">
                   <Pressable
                     onPress={() => dispatch({ type: 'addToCart', id })}
                     accessibilityRole="button"
@@ -139,7 +132,7 @@ export function PosReplica({ mode, state, dispatch }: Props) {
           ) : (
             state.cart.map((line) => (
               <View key={line.id} className="flex-row items-center gap-2">
-                <HintRing active={extraId === line.id}>
+                <HintRing active={extraId === line.id} rounded="rounded-md">
                   <Pressable
                     onPress={() =>
                       dispatch({ type: 'removeFromCart', id: line.id })
@@ -190,7 +183,7 @@ export function PosReplica({ mode, state, dispatch }: Props) {
             accessibilityState={{ disabled: !ready }}
             className={`${PRIMARY_CLASS} ${ready ? '' : 'opacity-50'}`}
           >
-            <StyledText variant="extrabold" className="text-white text-base">
+            <StyledText variant="extrabold" className="text-paper-50 text-base">
               {t('posCheckout')}
             </StyledText>
           </Pressable>
@@ -215,15 +208,13 @@ export function PosReplica({ mode, state, dispatch }: Props) {
           </StyledText>
           <View className="flex-row gap-2">
             {(['cash', 'utang'] as const).map((method) => {
-              const enabled = method === mode;
-              const label = method === 'cash' ? t('posCash') : t('posUtang');
+              const enabled = method === 'utang';
+              const label = enabled ? t('posUtang') : t('posCash');
               return (
                 <View key={method} className="flex-1">
                   <HintRing active={enabled}>
                     <Pressable
-                      onPress={() =>
-                        setStage(method === 'cash' ? 'tender' : 'suki')
-                      }
+                      onPress={() => setStage('suki')}
                       disabled={!enabled}
                       accessibilityRole="button"
                       accessibilityLabel={label}
@@ -243,40 +234,9 @@ export function PosReplica({ mode, state, dispatch }: Props) {
               );
             })}
           </View>
-        </>
-      ) : null}
-
-      {stage === 'tender' ? (
-        <>
-          <StyledText variant="semibold" className="text-ink-900 text-sm">
-            {t('posTendered')}
+          <StyledText variant="medium" className="text-ink-600 text-caption">
+            {t('posCashNote')}
           </StyledText>
-          <View className="flex-row gap-2">
-            {TENDER_OPTIONS.map((amount, i) => (
-              <View key={amount} className="flex-1">
-                <HintRing active={i === 0}>
-                  <Pressable
-                    onPress={() =>
-                      dispatch({ type: 'checkoutCash', tendered: amount })
-                    }
-                    accessibilityRole="button"
-                    accessibilityLabel={t('posTenderA11y', {
-                      amount: formatPesos(amount),
-                    })}
-                    accessibilityHint={i === 0 ? hint : undefined}
-                    className={SECONDARY_CLASS}
-                  >
-                    <StyledText
-                      variant="extrabold"
-                      className="text-paper-50 text-base"
-                    >
-                      {formatPesos(amount)}
-                    </StyledText>
-                  </Pressable>
-                </HintRing>
-              </View>
-            ))}
-          </View>
         </>
       ) : null}
 
@@ -285,7 +245,7 @@ export function PosReplica({ mode, state, dispatch }: Props) {
           <StyledText variant="semibold" className="text-ink-900 text-sm">
             {t('posPickSuki')}
           </StyledText>
-          <HintRing active>
+          <HintRing active rounded="rounded-lg">
             <Pressable
               onPress={() => dispatch({ type: 'checkoutUtang', suki: 'nena' })}
               accessibilityRole="button"
@@ -310,7 +270,7 @@ export function PosReplica({ mode, state, dispatch }: Props) {
         onPress={() => setStage('cart')}
         accessibilityRole="button"
         accessibilityLabel={t('posEditCart')}
-        className="min-h-[44px] items-center justify-center active:opacity-70"
+        className="min-h-[48px] items-center justify-center active:opacity-70"
       >
         <StyledText
           variant="semibold"

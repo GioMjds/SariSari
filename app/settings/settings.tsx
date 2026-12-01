@@ -137,6 +137,18 @@ function Settings() {
           <NearExpiryDaysCard />
         </SettingsSection>
 
+        {__DEV__ ? (
+          <SettingsSection title={t('common:settingsDevSection')}>
+            <SettingsRow
+              label={t('common:settingsPreviewOnboarding')}
+              value={t('common:settingsPreviewOnboardingValue')}
+              icon="play-circle"
+              interactive
+              onPress={() => router.push('/onboarding?preview=1' as Href)}
+            />
+          </SettingsSection>
+        ) : null}
+
         <SettingsSection
           title={t('settings:legal.section')}
           subtitle={t('settings:legal.intro')}

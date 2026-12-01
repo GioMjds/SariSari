@@ -2,6 +2,7 @@ import { withProf } from '@/utils/perf';
 import { StyledText } from '@/components/elements';
 import { BeatScene } from '@/components/onboarding/BeatScene';
 import { DayClock } from '@/components/onboarding/DayClock';
+import { LanguageToggle } from '@/components/onboarding/LanguageToggle';
 import { ONBOARDING_COLORS } from '@/components/onboarding/palette';
 import { ProfileStep } from '@/components/onboarding/ProfileStep';
 import { ReadyStep } from '@/components/onboarding/ReadyStep';
@@ -25,13 +26,14 @@ import {
   back,
   indexOf,
   next,
+  skipToProfile,
   skipToReady,
 } from '@/lib/onboardingStepMachine';
 import { useToastStore } from '@/stores';
 import { OnboardingProfile } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
@@ -48,7 +50,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const AUTOPLAY_STEP_MS = 400;
 
 function OnboardingPage() {
-  const [step, setStep] = useState<Step>({ kind: 'profile' });
+  const [step, setStep] = useState<Step>({ kind: 'beat', beat: 'utang' });
   const [profile, setProfile] = useState<OnboardingProfile>({
     ownerName: '',
     storeName: '',
@@ -61,6 +63,9 @@ function OnboardingPage() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const router = useRouter();
+  // Preview mode (opened from Settings) never saves, so real data stays intact.
+  const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const isPreview = preview === '1';
   const addToast = useToastStore((state) => state.addToast);
   const reducedMotion = useReducedMotion();
   const { t } = useTranslation('onboarding');
@@ -101,12 +106,11 @@ function OnboardingPage() {
     for (const id of BEAT_ORDER) {
       if (day.beatDone[id] && !doneBefore.current[id]) {
         const message = t(BEAT_COPY[id].outcomeKey, outcomeParams(id, day));
-        addToast({ message, variant: 'success', duration: 2200 });
         AccessibilityInfo.announceForAccessibility(message);
       }
     }
     doneBefore.current = day.beatDone;
-  }, [day, addToast, t]);
+  }, [day, t]);
 
   const handleShowMe = (target: BeatId) => {
     if (day.beatDone[target] || autoplayingBeat !== null) return;
@@ -134,11 +138,8 @@ function OnboardingPage() {
     );
   };
 
-  // Back from Ready returns to the beat the owner still has to finish.
-  // After a skip, the close beat may depend on sales that never happened,
-  // so stepping straight back to it would show a beat that cannot be done.
   const previousStep = useCallback((): Step => {
-    if (step.kind === 'ready') {
+    if (step.kind === 'profile') {
       const pending = firstUnfinishedBeat(day);
       if (pending !== null) return { kind: 'beat', beat: pending };
     }
@@ -150,19 +151,18 @@ function OnboardingPage() {
     setStep(previousStep());
   };
 
-  // Android hardware back walks the flow instead of leaving it, so typed
-  // names are never dropped by a stray back press.
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
         if (saving) return true;
-        if (step.kind === 'profile') {
-          if (!editingFromReady) return false;
+        if (step.kind === 'profile' && editingFromReady) {
           setEditingFromReady(false);
           setStep(skipToReady());
           return true;
         }
+        // First beat has nowhere to go back to: let the OS leave the flow.
+        if (indexOf(step) === 0) return false;
         setStep(previousStep());
         return true;
       },
@@ -180,6 +180,11 @@ function OnboardingPage() {
         variant: 'danger',
         duration: 3500,
       });
+      return;
+    }
+
+    if (isPreview) {
+      router.back();
       return;
     }
 
@@ -216,22 +221,20 @@ function OnboardingPage() {
     if (beatLocked) return;
     setStep(next(step));
   };
-  const handleSkip = () => {
-    if (!isProfileComplete) return;
-    setStep(skipToReady());
-  };
+  // Names are required, so skipping the demo lands on the profile step.
+  const handleSkip = () => setStep(skipToProfile());
   const handleEditProfile = () => {
     if (saving) return;
     setEditingFromReady(true);
     setStep({ kind: 'profile' });
   };
 
-  const showSkip = beat !== null && isProfileComplete;
+  const showSkip = beat !== null;
 
   const primaryLabel = isReady
     ? t('readyCta')
     : isProfile
-      ? t('letsGo')
+      ? t('profileCta')
       : isLastBeat
         ? t('finishDay')
         : t('next');
@@ -240,15 +243,16 @@ function OnboardingPage() {
   const timeLabel =
     beat !== null
       ? t(BEAT_COPY[beat].clockKey)
-      : isReady
-        ? t('clockClosed')
-        : t('clockBeforeOpen');
+      : t('clockClosed');
 
   return (
     <SafeAreaView className="flex-1 bg-background">
       <StatusBar style="dark" backgroundColor={ONBOARDING_COLORS.page} />
 
-      <View className="px-6 pt-4">
+      <View className="px-6 pt-4 gap-3 w-full max-w-[560px] self-center">
+        <View className="items-end">
+          <LanguageToggle />
+        </View>
         <DayClock
           currentIndex={currentIndex}
           totalSteps={TOTAL_STEPS}
@@ -271,6 +275,9 @@ function OnboardingPage() {
             bottomOffset={24}
             className="flex-1"
             contentContainerStyle={{
+              width: '100%',
+              maxWidth: 560,
+              alignSelf: 'center',
               paddingHorizontal: 24,
               paddingTop: 20,
               paddingBottom: 16,
@@ -294,8 +301,8 @@ function OnboardingPage() {
                 autoplaying={autoplayingBeat === beat}
                 onShowMe={() => handleShowMe(beat)}
               >
-                {beat === 'cash' || beat === 'utang' ? (
-                  <PosReplica mode={beat} state={day} dispatch={dispatch} />
+                {beat === 'utang' ? (
+                  <PosReplica state={day} dispatch={dispatch} />
                 ) : beat === 'restock' ? (
                   <InventoryReplica state={day} dispatch={dispatch} />
                 ) : (
@@ -314,9 +321,9 @@ function OnboardingPage() {
         </StepTransition>
       </View>
 
-      <View className="px-6 pb-4 pt-2">
+      <View className="px-6 pb-4 pt-2 w-full max-w-[560px] self-center">
         <View className="flex-row gap-3 items-center">
-          {isProfile ? null : (
+          {isProfile && editingFromReady ? null : (
             <TouchableOpacity
               onPress={handleBack}
               disabled={saving}
@@ -342,8 +349,10 @@ function OnboardingPage() {
             accessibilityLabel={primaryLabel}
             accessibilityHint={beatLocked ? t('continueLockedHint') : undefined}
             accessibilityState={{ disabled: primaryDisabled, busy: saving }}
-            className={`flex-1 min-h-[52px] flex-row items-center justify-center gap-2 rounded-md bg-persimmon-600 px-4 press-scale active:bg-persimmon-700 ${
-              beatLocked ? 'opacity-50' : ''
+            className={`flex-1 min-h-[52px] flex-row items-center justify-center gap-2 rounded-md px-4 press-scale ${
+              beatLocked
+                ? 'bg-paper-300'
+                : 'bg-persimmon-600 active:bg-persimmon-700'
             }`}
           >
             {saving ? (
@@ -352,14 +361,18 @@ function OnboardingPage() {
               <>
                 <StyledText
                   variant="extrabold"
-                  className="text-white text-base"
+                  className={`text-base ${beatLocked ? 'text-ink-500' : 'text-paper-50'}`}
                 >
                   {primaryLabel}
                 </StyledText>
                 <Ionicons
                   name="arrow-forward"
                   size={18}
-                  color={ONBOARDING_COLORS.onAction}
+                  color={
+                    beatLocked
+                      ? ONBOARDING_COLORS.muted
+                      : ONBOARDING_COLORS.onAction
+                  }
                 />
               </>
             )}
@@ -371,7 +384,7 @@ function OnboardingPage() {
             onPress={handleSkip}
             accessibilityRole="button"
             accessibilityLabel={t('skipA11y')}
-            className="mt-1 min-h-[44px] items-center justify-center active:opacity-70"
+            className="mt-1 min-h-[48px] items-center justify-center active:opacity-70"
           >
             <StyledText
               variant="semibold"

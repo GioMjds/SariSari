@@ -1631,3 +1631,52 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Kept PNG on purpose: `logo`, `adaptive-icon`, `splash-icon`, `favicon`, `notification-icon` (`app.json` needs PNG). `app-screenshots` is not bundled by the app and was left alone. Other small logos and SVGs untouched.
 - Risk: `render-icons.mjs` now upscales the 768 px sprite to 1024 px icons; keep the original PNG from git history if sharper icons are ever needed. Shipped icons are unchanged.
 - Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. Render script flags tested on one file only; full script not rerun. No device run.
+
+## 2026-12-01 - Onboarding rework 3 (pain-first)
+
+- Flow is now 5 steps: utang beat, close (kita) beat, restock beat, profile ("save your store"), ready. Profile moved from first to fourth so the owner sees the app work before typing anything.
+- Each beat opens with a pain headline (`beatUtangPain`, `beatClosePain`, `beatRestockPain`) in `BeatScene`, then the existing replica and a relief outcome line. Clock is chronological: 10:00 AM, 9:00 PM, 6:30 AM.
+- Removed the cash beat: `checkoutCash`, `receipts.cash`, `posStage.cash`, the tender panel, `CASH_TENDERED`, `TENDER_OPTIONS`, and the matching locale keys. Kopiko seed stock is 3. `SEED_SALES` (285 pesos, 19 items) is display-only so the close beat shows real kita.
+- Skip shows from screen 1 and lands on the profile step (names are required by `markOnboardingComplete`). Back from profile goes to the first unfinished beat. Hardware back on the first beat leaves the flow.
+- Language toggle moved from the profile to the header (`LanguageToggle.tsx`), visible on every step.
+- New tests: `tests/lib/onboardingStepMachine.test.ts`, `tests/lib/onboardingDay.test.ts` (9 pass).
+- Assumptions: Taglish pain copy is a first draft and needs a read by a real store owner; no analytics added.
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. No device run, no screenshot or video yet.
+
+## 2026-12-01 - Owner PIN performance pass
+
+- Audit: `.impeccable/audit/2026-12-01T13-55-29Z__components-auth.md`.
+- `PinPad`: memoized `PinKey` and `BackspaceKey`; NativeWind `active:` replaced by a Pressable style function (same pattern as `FastLaneCard`).
+- `PinBoxes`: `SinglePinBox` memoized; dot spring animation removed (static dot); shake on a wrong PIN kept.
+- `useOwnerPinEntry`: PIN mirrored in a ref, stable `handleDigit` and `handleBackspace`, no lost digit on fast taps. Typing during the 400ms wrong-PIN window now starts a fresh PIN instead of being dropped.
+- `OwnerPinGuardProvider`: narrow `useAuthStore` selector (whole-store subscription re-rendered every consumer on each failed attempt), memoized context value, `isPinRequired` and `isOwnerPinConfigured` run in parallel (unreadable PIN row still fails closed).
+- `AuthScreenShell` back button and Forgot PIN link: `active:` classes replaced by style functions.
+- Preload: `getOwnerPinCredentials` in `database/auth.ts` (owner confirmed); `useOwnerPinEntry` loads salt and hash on open, verifies in memory with `verifyPin`, falls back to `verifyOwnerPin`, clears on close.
+- `AuthButton`: `active:` classes replaced by a style function (polish pass).
+- Not done: `KeyboardAwareScrollView` kept (shared with text-input flows).
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error; PIN jest suites pass. No device run.
+
+## 2026-12-01 - Onboarding preview from Settings
+
+- Settings has a dev-only (`__DEV__`) "Developer > Preview onboarding" row that opens `/onboarding?preview=1`.
+- In preview mode the final button calls `router.back()` and never calls `markOnboardingComplete`, so the saved profile and onboarding state stay untouched. No app data clearing needed.
+- Added `settingsDevSection`, `settingsPreviewOnboarding`, `settingsPreviewOnboardingValue` to both `common.json` files.
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. Not run on a device.
+
+## 2026-12-01 - Onboarding audit fixes
+
+- Back button now shows on the profile step (hidden only when editing from Ready).
+- Touch targets raised to 48px (language toggle, Skip, Show me, Edit cart).
+- BeatScene announces pain headline plus scene text on each beat.
+- Content, header and footer capped at 560px and centered for tablets.
+- HintRing takes a `rounded` prop so the ring matches tiles (2xl), suki row (lg) and buttons (md).
+- Added `posCashNote` (EN/TL) under the disabled Cash button to explain the choice.
+- `text-white` replaced with `text-paper-50` on onboarding buttons.
+- Not done: keyboard vs fixed footer check (needs device), save-button spinner kept, no dark appearance.
+- Checks: jest 9 pass, `tsc` only the existing `utils/formatters.ts:65` error.
+
+## 2026-12-01 - Onboarding: no beat toasts, locked Next colors
+
+- Removed the success toast shown when a beat finishes; Sari's bubble already shows the outcome. Screen readers still hear it via `announceForAccessibility`.
+- Locked Next button is now flat `paper-300` with `ink-500` text and muted arrow instead of faded persimmon at 50% opacity. Unlocked stays `persimmon-600`.
+- Welcome toast on "Open my store" kept.

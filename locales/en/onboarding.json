@@ -3,7 +3,7 @@
 
   "back": "Back",
   "skipTour": "Skip to the end",
-  "letsGo": "Let's go",
+  "profileCta": "Save my store",
   "next": "Next",
 
   "backA11y": "Go back",
@@ -35,8 +35,8 @@
 
   "progressCount": "{{current}} of {{total}}",
 
-  "profileHeroTitle": "Your store, organized.",
-  "profileHeroSub": "Sales, stock, and suki balances in one place. Works with no internet.",
+  "profileHeroTitle": "Now make it yours.",
+  "profileHeroSub": "Add your name and store so Sari can keep your sales, stock, and utang. Works with no internet.",
 
   "readyFirstStepsTitle": "First steps",
   "readyStepProductTitle": "Add your first product",
@@ -51,10 +51,8 @@
   "gettingStartedProgress": "{{done}} of {{total}} done",
   "gettingStartedDismissA11y": "Hide the Get started card",
 
-  "clockBeforeOpen": "Before opening",
-  "clockCash": "6:30 AM",
   "clockUtang": "10:00 AM",
-  "clockRestock": "2:00 PM",
+  "clockRestock": "6:30 AM",
   "clockClose": "9:00 PM",
   "clockClosed": "Day done",
   "clockA11y": "{{time}}, step {{current}} of {{total}}",
@@ -72,16 +70,16 @@
   "dayProductCokeMismo": "Coke Mismo",
   "daySukiNena": "Aling Nena",
 
-  "beatCashScene": "6:30 AM at {{store}}. Mang Tonyo wants 2 Kopiko and 1 pandesal. Tap them in.",
-  "beatCashNudge": "Mang Tonyo only wants 2 Kopiko and 1 pandesal. Tap minus to take extras out.",
-  "beatCashOutcome": "Sold {{total}}. Change is {{change}}. Stock went down by itself.",
-  "beatUtangScene": "10:00 AM. Aling Nena wants 2 Lucky Me and 1 Coke Mismo. \"Tabi muna,\" she says.",
+  "beatUtangPain": "\"Pa-utang muna.\" Will you remember it tomorrow?",
+  "beatUtangScene": "10:00 AM at {{store}}. Aling Nena wants 2 Lucky Me and 1 Coke Mismo. \"Tabi muna,\" she says. Tap the items in.",
   "beatUtangNudge": "Aling Nena only wants 2 Lucky Me and 1 Coke Mismo. Tap minus to take extras out.",
-  "beatUtangOutcome": "{{total}} added to Aling Nena's utang. Her balance is always up to date.",
-  "beatRestockScene": "2:00 PM. Kopiko is down to 3 and your delivery just came. Tap Restock.",
-  "beatRestockOutcome": "Kopiko is back to {{stock}}. Sari warns you before you run out.",
-  "beatCloseScene": "9:00 PM. Closing time. Here is your day. Aling Nena drops by to pay 40 pesos.",
+  "beatUtangOutcome": "{{total}} on Aling Nena's utang. No notebook, and her balance is always right.",
+  "beatClosePain": "Closing time. How much did you really earn today?",
+  "beatCloseScene": "9:00 PM. Here is your day, already added up. Aling Nena drops by to pay 40 pesos.",
   "beatCloseOutcome": "Payment saved. Aling Nena now owes {{balance}}.",
+  "beatRestockPain": "Out of Kopiko again? Customers walk away.",
+  "beatRestockScene": "6:30 AM. Kopiko is down to 3 and your delivery just came. Tap Restock.",
+  "beatRestockOutcome": "Kopiko is back to {{stock}}. Sari warns you before you run out.",
 
   "posAddA11y": "Add 1 {{name}}",
   "posRemoveA11y": "Remove 1 {{name}}",
@@ -92,12 +90,10 @@
   "posEditCart": "Edit cart",
   "posPayWith": "How will they pay?",
   "posCash": "Cash",
+  "posCashNote": "Cash works the same way. This sale goes on utang.",
   "posUtang": "Utang",
-  "posTendered": "Customer gave",
-  "posTenderA11y": "Customer gave {{amount}}",
   "posPickSuki": "Whose utang?",
   "posPickSukiA11y": "Put on {{name}}'s utang",
-  "posPaidCash": "Paid {{total}}. Change {{change}}",
   "posPaidUtang": "{{total}} on {{name}}'s utang",
 
   "invTitle": "Products",
