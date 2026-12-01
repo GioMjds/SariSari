@@ -66,6 +66,17 @@ export const setupOwnerPin = async (
   return { recoveryCode };
 };
 
+export type OwnerPinCredentials = { salt: string; hash: string };
+
+/** Reads the salted PIN hash so a keypad can verify without a database hop per attempt. */
+export const getOwnerPinCredentials =
+  async (): Promise<OwnerPinCredentials | null> => {
+    const row = await db.getFirstAsync<AuthSettingsRow>(
+      'SELECT pin_hash, pin_salt FROM auth_settings WHERE id = 1',
+    );
+    return row ? { salt: row.pin_salt, hash: row.pin_hash } : null;
+  };
+
 export const verifyOwnerPin = async (pin: string): Promise<boolean> => {
   const row = await db.getFirstAsync<AuthSettingsRow>(
     'SELECT pin_hash, pin_salt FROM auth_settings WHERE id = 1',

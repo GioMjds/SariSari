@@ -51,7 +51,12 @@ export const AuthScreenShell: FC<Props> = ({
             accessibilityRole="button"
             accessibilityLabel={backLabel}
             hitSlop={8}
-            className="w-12 h-12 rounded-full items-center justify-center active:bg-paper-300 active:scale-95"
+            className="w-12 h-12 rounded-full items-center justify-center"
+            style={({ pressed }) =>
+              pressed
+                ? { backgroundColor: '#E6E3D8', transform: [{ scale: 0.95 }] } // paper-300
+                : null
+            }
           >
             <FontAwesome name="arrow-left" size={16} color={ICON_COLOR.ink} />
           </Pressable>
@@ -158,14 +163,22 @@ export const AuthButton: FC<any> = ({
       onPress={blocked ? undefined : onPress}
       disabled={blocked}
       className={`min-h-14 rounded-2xl items-center justify-center px-5 ${
-        blocked ? 'opacity-45' : 'active:scale-95'
+        blocked ? 'opacity-45' : ''
       } ${
         variant === 'primary'
-          ? 'bg-persimmon-600 active:bg-persimmon-700'
+          ? 'bg-persimmon-600'
           : variant === 'success'
             ? 'bg-sage-500'
             : 'bg-paper-50 border border-paper-300'
       }`}
+      style={({ pressed }) =>
+        pressed && !blocked
+          ? {
+              transform: [{ scale: 0.95 }],
+              ...(variant === 'primary' && { backgroundColor: '#A1370C' }), // persimmon-700
+            }
+          : null
+      }
     >
       <StyledText
         variant="semibold"

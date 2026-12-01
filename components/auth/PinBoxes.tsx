@@ -1,6 +1,6 @@
 import { StyledText } from '@/components/elements/StyledText';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { FC, useEffect } from 'react';
+import { FC, memo, useEffect } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Animated, {
@@ -8,7 +8,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSequence,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -27,33 +26,19 @@ interface Props {
 
 const SHAKE_STEP_MS = 55;
 
-const SinglePinBox: FC<{
+// Memoized with primitive props so a keypress re-renders only the boxes that changed.
+const SinglePinBox = memo(function SinglePinBox({
+  char,
+  secure,
+  status,
+  isCurrent,
+}: {
   char?: string | undefined;
   secure: boolean;
   status: PinBoxStatus;
   isCurrent: boolean;
-  reducedMotion: boolean;
-}> = ({ char, secure, status, isCurrent, reducedMotion }) => {
+}) {
   const filled = char !== undefined;
-  const dotScale = useSharedValue(filled ? 1 : 0);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      dotScale.value = filled ? 1 : 0;
-      return;
-    }
-
-    if (filled) {
-      dotScale.value = withSpring(1, { damping: 12, stiffness: 300 });
-    } else {
-      dotScale.value = withTiming(0, { duration: 120 });
-    }
-  }, [filled, reducedMotion, dotScale]);
-
-  const dotStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: dotScale.value }],
-    opacity: dotScale.value,
-  }));
 
   let boxClass =
     'flex-1 max-w-[56px] aspect-square rounded-full border-2 items-center justify-center mx-1 ';
@@ -82,9 +67,7 @@ const SinglePinBox: FC<{
     <View className={boxClass}>
       {filled &&
         (secure ? (
-          <Animated.View style={dotStyle}>
-            <View className={dotClass} />
-          </Animated.View>
+          <View className={dotClass} />
         ) : (
           <StyledText
             variant="extrabold"
@@ -96,7 +79,7 @@ const SinglePinBox: FC<{
         ))}
     </View>
   );
-};
+});
 
 export const PinBoxes: FC<Props> = ({
   value,
@@ -153,7 +136,6 @@ export const PinBoxes: FC<Props> = ({
               secure={secure}
               status={status}
               isCurrent={isCurrent}
-              reducedMotion={reducedMotion}
             />
           );
         })}

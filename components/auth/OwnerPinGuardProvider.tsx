@@ -1,4 +1,12 @@
-import { createContext, useState, useEffect, useRef, FC } from 'react';
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  FC,
+} from 'react';
 import { getAppSetting } from '@/database/settings';
 import {
   authenticateOwner,
@@ -32,7 +40,8 @@ export const OwnerPinGuardProvider: FC<{
   children: React.ReactNode;
   isReady?: boolean;
 }> = ({ children, isReady = true }) => {
-  const { setIsPinConfigured } = useAuthStore();
+  // Narrow selector: a whole-store subscription re-rendered every consumer on each failed attempt.
+  const setIsPinConfigured = useAuthStore((s) => s.setIsPinConfigured);
   const [activeOptions, setActiveOptions] = useState<GuardOptions | null>(null);
   const [showChallenge, setShowChallenge] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
@@ -94,15 +103,18 @@ export const OwnerPinGuardProvider: FC<{
   const inFlight = useRef(false);
 
   const runGuard = async (options: GuardOptions) => {
-    if (!(await isPinRequired(options.actionId, getAppSetting))) {
+    // Independent reads run together; an unreadable PIN row stays null and fails closed below.
+    const [required, configuredOrNull] = await Promise.all([
+      isPinRequired(options.actionId, getAppSetting),
+      isOwnerPinConfigured().catch(() => null),
+    ]);
+    if (!required) {
       await options.onApproved();
       return;
     }
     setActiveOptions(options);
-    let configured = false;
-    try {
-      configured = await isOwnerPinConfigured();
-    } catch {
+    const configured = configuredOrNull === true;
+    if (configuredOrNull === null) {
       setActiveOptions(null);
       Alert.alert(
         t('pin.unavailable_title', { ns: 'settings' }),
@@ -121,16 +133,20 @@ export const OwnerPinGuardProvider: FC<{
     }
   };
 
+  // Latest runGuard via ref keeps runWithPinGuard (and the context value) stable across renders.
+  const runGuardRef = useRef(runGuard);
+  runGuardRef.current = runGuard;
   // Drops re-entrant calls so a double tap cannot run onApproved twice.
-  const runWithPinGuard = async (options: GuardOptions) => {
+  const runWithPinGuard = useCallback(async (options: GuardOptions) => {
     if (inFlight.current) return;
     inFlight.current = true;
     try {
-      await runGuard(options);
+      await runGuardRef.current(options);
     } finally {
       inFlight.current = false;
     }
-  };
+  }, []);
+  const contextValue = useMemo(() => ({ runWithPinGuard }), [runWithPinGuard]);
 
   const handleChallengeSuccess = async () => {
     setShowChallenge(false);
@@ -166,7 +182,7 @@ export const OwnerPinGuardProvider: FC<{
   };
 
   return (
-    <OwnerPinGuardContext.Provider value={{ runWithPinGuard }}>
+    <OwnerPinGuardContext.Provider value={contextValue}>
       {children}
       {showChallenge && (
         <OwnerPinModal

@@ -58,7 +58,8 @@ export const OwnerPinModal: FC<Props> = ({
                   testID="owner-pin-forgot"
                   accessibilityRole="button"
                   onPress={onForgotPin}
-                  className="min-h-[48px] items-center justify-center mt-2 active:opacity-70"
+                  className="min-h-[48px] items-center justify-center mt-2"
+                  style={({ pressed }) => (pressed ? { opacity: 0.7 } : null)}
                 >
                   <StyledText
                     variant="semibold"

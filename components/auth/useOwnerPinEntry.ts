@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import { verifyOwnerPin } from '@/database/auth';
+import {
+  getOwnerPinCredentials,
+  verifyOwnerPin,
+  type OwnerPinCredentials,
+} from '@/database/auth';
+import { verifyPin } from '@/lib/auth/crypto';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { PinBoxStatus } from './PinBoxes';
 import { OWNER_PIN_LENGTH } from './OwnerPinSetupFlow';
@@ -23,12 +28,47 @@ export const useOwnerPinEntry = (active: boolean, onSuccess: () => void) => {
   const [isVerifying, setIsVerifying] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
+  // Refs mirror state so the key handlers keep a stable identity and never read a stale pin.
+  const pinRef = useRef('');
+  const statusRef = useRef<PinBoxStatus>('idle');
+  const blockedRef = useRef(false);
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+
+  const setPinValue = useCallback((next: string) => {
+    pinRef.current = next;
+    setPin(next);
+  }, []);
+
+  // Preloaded on open so the 6th digit skips the SQLite hop; dropped on close.
+  const credsRef = useRef<OwnerPinCredentials | null>(null);
+
   useEffect(() => {
-    if (active) return;
-    setPin('');
+    if (active) {
+      let cancelled = false;
+      getOwnerPinCredentials()
+        .then((c) => {
+          if (!cancelled) credsRef.current = c;
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }
+    credsRef.current = null;
+    setPinValue('');
     setStatus('idle');
     setErrorMsg('');
-  }, [active]);
+    return undefined;
+  }, [active, setPinValue]);
+
+  useEffect(
+    () => () => {
+      if (clearTimer.current) clearTimeout(clearTimer.current);
+    },
+    [],
+  );
 
   const lockedOut = lockoutUntil !== null && lockoutUntil > now;
   useEffect(() => {
@@ -45,17 +85,25 @@ export const useOwnerPinEntry = (active: boolean, onSuccess: () => void) => {
     ? Math.max(0, Math.ceil(((lockoutUntil ?? 0) - now) / 1000))
     : 0;
 
+  statusRef.current = status;
+  // The wrong-PIN window stays open for typing: the next digit starts a fresh PIN.
+  blockedRef.current = lockedOut || isVerifying || status === 'success';
+
   const submit = useCallback(
     async (value: string) => {
       setIsVerifying(true);
       try {
-        if (await verifyOwnerPin(value)) {
+        const creds = credsRef.current;
+        const ok = creds
+          ? await verifyPin(value, creds.salt, creds.hash)
+          : await verifyOwnerPin(value);
+        if (ok) {
           void Haptics.notificationAsync(
             Haptics.NotificationFeedbackType.Success,
           );
           resetFailedAttempts();
           setStatus('success');
-          onSuccess();
+          onSuccessRef.current();
           return;
         }
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -72,36 +120,44 @@ export const useOwnerPinEntry = (active: boolean, onSuccess: () => void) => {
             ? t('pin.locked_out', { seconds: Math.ceil((until - current) / 1000) })
             : t('pin.wrong_pin'),
         );
-        setTimeout(() => {
-          setPin('');
+        clearTimer.current = setTimeout(() => {
+          setPinValue('');
           setStatus('idle');
         }, WRONG_PIN_CLEAR_MS);
       } catch {
-        setPin('');
+        setPinValue('');
         setErrorMsg(t('pin.verify_failed'));
         AccessibilityInfo.announceForAccessibility(t('pin.verify_failed'));
       } finally {
         setIsVerifying(false);
       }
     },
-    [onSuccess, registerFailedAttempt, resetFailedAttempts, t],
+    [registerFailedAttempt, resetFailedAttempts, setPinValue, t],
   );
 
-  const blocked = lockedOut || isVerifying || status !== 'idle';
+  const handleDigit = useCallback(
+    (digit: string) => {
+      if (blockedRef.current) return;
+      let base = pinRef.current;
+      if (statusRef.current === 'error') {
+        if (clearTimer.current) clearTimeout(clearTimer.current);
+        setStatus('idle');
+        base = '';
+      }
+      if (base.length >= OWNER_PIN_LENGTH) return;
+      setErrorMsg('');
+      const next = base + digit;
+      setPinValue(next);
+      if (next.length === OWNER_PIN_LENGTH) void submit(next);
+    },
+    [setPinValue, submit],
+  );
 
-  const handleDigit = (digit: string) => {
-    if (blocked || pin.length >= OWNER_PIN_LENGTH) return;
+  const handleBackspace = useCallback(() => {
+    if (blockedRef.current || statusRef.current !== 'idle') return;
     setErrorMsg('');
-    const next = pin + digit;
-    setPin(next);
-    if (next.length === OWNER_PIN_LENGTH) void submit(next);
-  };
-
-  const handleBackspace = () => {
-    if (blocked) return;
-    setErrorMsg('');
-    setPin((v) => v.slice(0, -1));
-  };
+    setPinValue(pinRef.current.slice(0, -1));
+  }, [setPinValue]);
 
   return {
     pin,
