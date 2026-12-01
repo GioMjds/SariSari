@@ -14,6 +14,7 @@ import { practiceProducts, seedProductId } from '@/lib/onboardingSandbox';
 const HERO_SUB_STEPS = new Set([
   'welcome.greet',
   'welcome.intro',
+  'welcome.confirmName',
   'welcome.ready',
   'product.intro',
   'sale.scenario',
@@ -52,6 +53,9 @@ export function sariStateFor(state: OnboardingFlowState): SariState {
   }
 }
 
+// Longer store names are cut in the bubble so a line stays within two lines.
+const BUBBLE_NAME_MAX = 24;
+
 const UTANG_TOTAL = PRACTICE_SEED_PRODUCTS.reduce(
   (sum, seed) => sum + seed.price * PRACTICE_UTANG_ORDER[seed.key],
   0,
@@ -71,7 +75,10 @@ export function lineFor(t: TFunction, state: OnboardingFlowState): string {
   if (key === 'lines.finish.celebrate' && skipped) key = 'lines.finish.celebrateSkipped';
 
   return t(key, {
-    storeName,
+    storeName:
+      storeName.length > BUBBLE_NAME_MAX
+        ? `${storeName.slice(0, BUBBLE_NAME_MAX - 1).trimEnd()}…`
+        : storeName,
     softdrinks,
     bigas: nameOf(seedProductId('bigas')),
     product: product?.name ?? softdrinks,

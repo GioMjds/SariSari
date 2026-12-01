@@ -4,6 +4,7 @@ import Animated, {
   Easing,
   ReduceMotion,
   useAnimatedStyle,
+  useReducedMotion as useStartupReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
@@ -28,7 +29,9 @@ interface SpeechBubbleProps {
  * Remount it per line (key={line}) so every line starts fresh.
  */
 export function SpeechBubble({ line, tail, show }: SpeechBubbleProps) {
-  const reducedMotion = useReducedMotion();
+  // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
+  const startupReduced = useStartupReducedMotion();
+  const reducedMotion = useReducedMotion() || startupReduced;
   const words = line.split(' ');
   const [count, setCount] = useState(0);
   const announced = useRef(false);

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import onboardingEn from '../../locales/en/onboarding.json';
 import onboardingTl from '../../locales/tl/onboarding.json';
 import i18n from '@/lib/i18n';
-import { createFlowState, flowReducer } from '@/lib/onboardingFlow';
+import { createFlowState, flowReducer, SUB_STEPS } from '@/lib/onboardingFlow';
 import { startOnboarding } from '@/lib/onboardingStart';
 import { saveOnboardingProgress } from '@/lib/onboardingStorage';
 
@@ -64,6 +64,20 @@ describe('onboarding locales', () => {
     }, {});
   const en = flat(onboardingEn);
   const tl = flat(onboardingTl);
+
+  it('has a bubble line for every sub-step', () => {
+    const needed = [
+      ...Object.entries(SUB_STEPS).flatMap(([step, subs]) =>
+        subs.map((sub) => `lines.${step}.${sub}`),
+      ),
+      'lines.welcome.confirmNameBlank',
+      'lines.finish.celebrateSkipped',
+    ];
+    for (const k of needed) {
+      expect(en).toHaveProperty([k]);
+      expect(tl).toHaveProperty([k]);
+    }
+  });
 
   it('en and tl define the same keys and interpolation variables', () => {
     expect(Object.keys(tl).sort()).toEqual(Object.keys(en).sort());

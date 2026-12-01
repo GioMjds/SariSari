@@ -8,6 +8,7 @@ import Animated, {
   ReduceMotion,
   useAnimatedStyle,
   useDerivedValue,
+  useReducedMotion as useStartupReducedMotion,
   useSharedValue,
   withRepeat,
   withSpring,
@@ -53,7 +54,9 @@ interface SariStageProps {
  * Only this one Sari is ever mounted; she is decorative, the bubble talks.
  */
 export function SariStage({ state, line, stepKey, mode, onLanded }: SariStageProps) {
-  const reducedMotion = useReducedMotion();
+  // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
+  const startupReduced = useStartupReducedMotion();
+  const reducedMotion = useReducedMotion() || startupReduced;
   const { width } = useWindowDimensions();
   const size = mode === 'hero' ? HERO : COMPACT;
 

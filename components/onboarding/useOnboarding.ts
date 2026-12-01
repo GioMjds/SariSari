@@ -66,11 +66,15 @@ export function useOnboarding() {
     return () => sub.remove();
   }, []);
 
+  // A ref, not state: a fast double tap must not save and navigate twice.
+  const finishing = useRef(false);
   const finish = async (s: OnboardingFlowState) => {
+    if (finishing.current) return;
     if (isPreview) {
       router.back();
       return;
     }
+    finishing.current = true;
     setSaving(true);
     try {
       await markOnboardingComplete({
@@ -83,6 +87,7 @@ export function useOnboarding() {
       router.replace('/home');
     } catch {
       addToast({ message: t('toastSaveFailed'), variant: 'danger', duration: 4000 });
+      finishing.current = false;
       setSaving(false);
     }
   };

@@ -105,7 +105,8 @@ function WorkArea({ state, ownerError, primary, setStoreName, setOwnerName }: On
   if (!state) return null;
 
   if (state.step === 'welcome') {
-    if (state.subStep !== 'askName' && state.subStep !== 'confirmName') return null;
+    // Only on askName: the confirmName line quotes the name, so editing there would restart the bubble per keystroke.
+    if (state.subStep !== 'askName') return null;
     return (
       <NameField
         label={t('storeNameLabel')}
