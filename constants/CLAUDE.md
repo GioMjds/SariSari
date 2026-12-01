@@ -21,7 +21,6 @@ Static, side-effect-free values shared across the app.
 - Do not hold mutable or runtime state. Use `stores/`.
 - Do not write SQL or call the database.
 - Do not import from `@/components`, `@/hooks` or `@/stores`.
-  Known gap: `onboardingDay.ts` imports a type from `@/components/mascot`. Do not add more.
 
 ## Imports
 

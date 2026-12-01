@@ -5,6 +5,5 @@ export * from './barcodes/types';
 export * from './creditDetails';
 export * from './money';
 export * from './units';
-export * from './onboardingStepMachine';
 export * from './onboardingStorage';
 export * from './images';

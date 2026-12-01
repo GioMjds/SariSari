@@ -1,0 +1,143 @@
+import { useRef } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import {
+  KeyboardAwareScrollView,
+  KeyboardStickyView,
+  useKeyboardState,
+} from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
+import { StyledText } from '@/components/elements';
+import { stepIndex } from '@/lib/onboardingFlow';
+import { NameField } from './NameField';
+import { ONBOARDING_COLORS } from './palette';
+import { SariStage, STAGE_LAYOUT } from './SariStage';
+import { isHeroSubStep, lineFor, sariStateFor } from './stageScript';
+import { StepTransition } from './StepTransition';
+import { TopBar } from './TopBar';
+import type { useOnboarding } from './useOnboarding';
+
+// Primary button (54) plus the bar's top padding, so a focused field scrolls clear of it.
+const ACTION_BAR_HEIGHT = 66;
+
+type OnboardingShellProps = ReturnType<typeof useOnboarding>;
+
+/**
+ * Full-screen onboarding layout, edge to edge: top bar, Sari's stage, a work
+ * area that scrolls on its own, and an action bar that rides above the keyboard.
+ */
+export function OnboardingShell(props: OnboardingShellProps) {
+  const { state, saving, canGoOn, primary, primaryLabel, skip } = props;
+  const { t } = useTranslation('onboarding');
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardState((s) => s.isVisible);
+  const index = state ? stepIndex(state.step) : 0;
+  const previous = useRef(index);
+  const direction: 1 | -1 = index >= previous.current ? 1 : -1;
+  previous.current = index;
+
+  if (!state) {
+    return (
+      <View className="flex-1 items-center justify-center bg-paper-200">
+        <ActivityIndicator color={ONBOARDING_COLORS.action} />
+      </View>
+    );
+  }
+
+  const showSkip = state.step !== 'welcome' && state.step !== 'finish';
+  const hero = isHeroSubStep(state) && !keyboardOpen;
+
+  return (
+    <View className="flex-1 bg-paper-200" style={{ paddingTop: insets.top }}>
+      <StatusBar style="dark" />
+      <TopBar step={state.step} onSkip={showSkip ? skip : undefined} />
+      <SariStage
+        state={sariStateFor(state)}
+        line={lineFor(t, state)}
+        stepKey={index}
+        mode={hero ? 'hero' : 'compact'}
+      />
+      <Animated.View layout={STAGE_LAYOUT} className="flex-1">
+        <KeyboardAwareScrollView
+          className="flex-1"
+          bottomOffset={ACTION_BAR_HEIGHT + 16}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingVertical: 8 }}
+        >
+          <StepTransition stepKey={index} direction={direction}>
+            <WorkArea {...props} />
+          </StepTransition>
+        </KeyboardAwareScrollView>
+      </Animated.View>
+      <KeyboardStickyView offset={{ opened: insets.bottom }}>
+        <View className="bg-paper-200 px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+          <Pressable
+            onPress={primary}
+            disabled={!canGoOn}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canGoOn, busy: saving }}
+            className={`h-[54px] items-center justify-center rounded-lg ${
+              canGoOn ? 'bg-persimmon-600 active:bg-persimmon-700' : 'bg-paper-400'
+            }`}
+          >
+            {saving ? (
+              <ActivityIndicator color={ONBOARDING_COLORS.onAction} />
+            ) : (
+              <StyledText
+                variant="extrabold"
+                className={`text-base ${canGoOn ? 'text-paper-50' : 'text-ink-500'}`}
+              >
+                {primaryLabel}
+              </StyledText>
+            )}
+          </Pressable>
+        </View>
+      </KeyboardStickyView>
+    </View>
+  );
+}
+
+/** The task area. Practice screens arrive in later increments. */
+function WorkArea({ state, ownerError, primary, setStoreName, setOwnerName }: OnboardingShellProps) {
+  const { t } = useTranslation('onboarding');
+  if (!state) return null;
+
+  if (state.step === 'welcome') {
+    if (state.subStep !== 'askName' && state.subStep !== 'confirmName') return null;
+    return (
+      <NameField
+        label={t('storeNameLabel')}
+        hint={t('storeNameHint')}
+        placeholder={t('storeNamePlaceholder')}
+        value={state.storeName}
+        onChangeText={setStoreName}
+        onSubmit={primary}
+      />
+    );
+  }
+
+  if (state.step === 'finish') {
+    if (state.subStep !== 'ownerName') return null;
+    return (
+      <NameField
+        label={t('ownerNameLabel')}
+        hint={t('ownerNameHint')}
+        placeholder={t('ownerNamePlaceholder')}
+        value={state.ownerName}
+        onChangeText={setOwnerName}
+        onSubmit={primary}
+        error={ownerError ? t('ownerNameError') : undefined}
+      />
+    );
+  }
+
+  return (
+    <View className="flex-1 items-center justify-center rounded-card border border-dashed border-paper-400 p-6">
+      <StyledText variant="medium" className="text-center text-base text-ink-500">
+        {t('practiceSoon')}
+      </StyledText>
+    </View>
+  );
+}

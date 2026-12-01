@@ -1,69 +1,192 @@
-import { useState } from 'react';
-import { Image, ImageSourcePropType, View } from 'react-native';
-import { MotiView } from 'moti';
-import { StyledText } from '@/components/elements';
-import { SariMascot, type SariState as MascotState } from '@/components/mascot';
+import { useEffect, useRef, useState } from 'react';
+import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import Animated, {
+  Easing,
+  Extrapolation,
+  interpolate,
+  LinearTransition,
+  ReduceMotion,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withRepeat,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import {
+  SariGroundLift,
+  SariMascot,
+  SARI_HOP_LIFT,
+  SARI_HOP_SCALE_X,
+  SARI_HOP_SCALE_Y,
+  SARI_HOP_T,
+  type SariState,
+} from '@/components/mascot';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { SARI_FALLBACK_ASSET } from '@/constants/onboardingTour.assets';
+import { SpeechBubble } from './SpeechBubble';
+
+const HERO = 144;
+const COMPACT = 72;
+const UNIT = HERO / 200;
+const HOP_MS = 260;
+const HOP_END = Math.max(...SARI_HOP_T);
+const HOPS = 3;
+const RESIZE = { duration: 450, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
+const LAYOUT = LinearTransition.duration(RESIZE.duration).easing(RESIZE.easing);
+/** Same timing as the stage resize, for zones that move when the stage does. */
+export const STAGE_LAYOUT = LAYOUT;
+
+interface SariStageProps {
+  state: SariState;
+  line: string;
+  /** Screen index. A change sends Sari off one side and back in from the other. */
+  stepKey: number;
+  mode: 'hero' | 'compact';
+  /** Fires each time Sari lands and her bubble is about to show. */
+  onLanded?: () => void;
+}
 
 /**
- * SariStage - Sari on a flat paper panel with an optional speech
- * bubble. Changing `poseKey` replays a small spring so pose swaps feel
- * alive. Pass `mascot` for the animated vector Sari, or `source` for a
- * still image; a failed image load falls back to the default Sari.
+ * Sari and her speech bubble. On each new screen she exits in the direction
+ * of travel, then hops in from the other side and lands before she speaks.
+ * Only this one Sari is ever mounted; she is decorative, the bubble talks.
  */
-
-type Props = {
-  source?: ImageSourcePropType | undefined;
-  mascot?: MascotState | undefined;
-  bubble?: string | undefined;
-  poseKey?: string | undefined;
-  size?: number;
-};
-
-export function SariStage({ source, mascot, bubble, poseKey, size = 120 }: Props) {
+export function SariStage({ state, line, stepKey, mode, onLanded }: SariStageProps) {
   const reducedMotion = useReducedMotion();
-  const [failedSource, setFailedSource] = useState<ImageSourcePropType | null>(
-    null,
+  const { width } = useWindowDimensions();
+  const size = mode === 'hero' ? HERO : COMPACT;
+
+  // What is on stage lags the props while Sari is still walking off.
+  const [shown, setShown] = useState({ state, line, stepKey });
+  const [landed, setLanded] = useState(false);
+  const slotX = useRef<number | null>(null);
+  // Bumped per change, so a walk-off cut short by another change never swaps in stale content.
+  const run = useRef(0);
+  // Direction of a walk-off in progress (true = forward), or null when Sari is on stage.
+  const leaving = useRef<boolean | null>(null);
+  const onLandedRef = useRef(onLanded);
+  onLandedRef.current = onLanded;
+
+  const travel = useSharedValue(-width);
+  const fade = useSharedValue(reducedMotion ? 0 : 1);
+  const hop = useSharedValue(0);
+  const scale = useSharedValue(size / HERO);
+  const lift = useDerivedValue(() =>
+    interpolate(hop.value, SARI_HOP_T, SARI_HOP_LIFT, Extrapolation.CLAMP) * UNIT,
   );
-  const shown =
-    source == null || failedSource === source ? SARI_FALLBACK_ASSET : source;
 
+  const land = () => {
+    // An entrance hop can finish after a newer walk-off began; stay quiet then.
+    if (leaving.current !== null) return;
+    setLanded(true);
+    onLandedRef.current?.();
+  };
+
+  const enter = (fromRight: boolean) => {
+    if (reducedMotion) {
+      travel.value = 0;
+      fade.value = 0;
+      fade.value = withTiming(1, { duration: 150, reduceMotion: ReduceMotion.Never }, () =>
+        scheduleOnRN(land),
+      );
+      return;
+    }
+    const offset = (slotX.current ?? 0) + size + 24;
+    travel.value = fromRight ? width : -offset;
+    travel.value = withSpring(0, { damping: 14, stiffness: 140, mass: 1 });
+    hop.value = 0;
+    hop.value = withRepeat(
+      withTiming(HOP_END, { duration: HOP_MS, easing: Easing.linear }),
+      HOPS,
+      false,
+      (finished) => {
+        if (finished) scheduleOnRN(land);
+      },
+    );
+  };
+
+  // First entrance waits for layout, so Sari starts just off the left edge.
+  const onSlotLayout = (e: LayoutChangeEvent) => {
+    const first = slotX.current === null;
+    slotX.current = e.nativeEvent.layout.x;
+    if (first) enter(false);
+  };
+
+  useEffect(() => {
+    const id = ++run.current;
+    if (stepKey === shown.stepKey) {
+      if (shown.state !== state || shown.line !== line) setShown({ state, line, stepKey });
+      // Back on the same screen before the walk-off ended: walk straight back in.
+      if (leaving.current !== null) enter(leaving.current);
+      leaving.current = null;
+      return;
+    }
+    const forward = stepKey > shown.stepKey;
+    const next = { state, line, stepKey };
+    const swap = () => {
+      if (id !== run.current) return;
+      leaving.current = null;
+      setShown(next);
+      enter(!forward);
+    };
+    leaving.current = forward;
+    setLanded(false);
+    if (reducedMotion) {
+      fade.value = withTiming(0, { duration: 150, reduceMotion: ReduceMotion.Never }, () =>
+        scheduleOnRN(swap),
+      );
+      return;
+    }
+    const exitTo = forward ? width : -((slotX.current ?? 0) + size + 24);
+    travel.value = withTiming(exitTo, { duration: 280, easing: Easing.in(Easing.quad) }, () =>
+      scheduleOnRN(swap),
+    );
+    // enter and swap only read refs and shared values, plus the props captured above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, line, stepKey]);
+
+  useEffect(() => {
+    scale.value = withTiming(size / HERO, RESIZE);
+  }, [size, scale]);
+
+  const travelStyle = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [{ translateX: travel.value }],
+  }));
+  const scaleStyle = useAnimatedStyle(() => ({
+    transformOrigin: [0, 0, 0],
+    transform: [{ scale: scale.value }],
+  }));
+  const hopStyle = useAnimatedStyle(() => ({
+    transformOrigin: [100 * UNIT, 185 * UNIT, 0],
+    transform: [
+      { translateY: -lift.value },
+      { scaleX: interpolate(hop.value, SARI_HOP_T, SARI_HOP_SCALE_X, Extrapolation.CLAMP) },
+      { scaleY: interpolate(hop.value, SARI_HOP_T, SARI_HOP_SCALE_Y, Extrapolation.CLAMP) },
+    ],
+  }));
+
+  const hero = mode === 'hero';
   return (
-    <View className="w-full flex-row items-center rounded-card bg-paper-100 px-4 py-3">
-      <MotiView
-        key={poseKey ?? 'static'}
-        from={{
-          scale: reducedMotion ? 1 : 0.9,
-          translateY: reducedMotion ? 0 : 6,
-        }}
-        animate={{ scale: 1, translateY: 0 }}
-        transition={{ type: 'spring', damping: 12 }}
-        style={{ width: size, height: size }}
-      >
-        {mascot ? (
-          <SariMascot state={mascot} size={size} defer />
-        ) : (
-          <Image
-            source={shown}
-            resizeMode="contain"
-            accessibilityIgnoresInvertColors
-            onError={() => setFailedSource(source ?? null)}
-            className="w-full h-full"
-          />
-        )}
-      </MotiView>
-
-      {bubble ? (
-        <View
-          accessibilityLiveRegion="polite"
-          className="flex-1 ml-3 bg-paper-50 border border-paper-400 rounded-lg px-4 py-3"
-        >
-          <StyledText variant="medium" className="text-ink-900 text-sm">
-            {bubble}
-          </StyledText>
-        </View>
-      ) : null}
-    </View>
+    <Animated.View
+      layout={LAYOUT}
+      className={`px-4 py-2 gap-3 ${hero ? 'items-center' : 'flex-row items-center'}`}
+    >
+      <Animated.View layout={LAYOUT} onLayout={onSlotLayout} style={{ width: size, height: size }}>
+        <Animated.View style={travelStyle}>
+          <Animated.View style={scaleStyle}>
+            <SariGroundLift.Provider value={lift}>
+              <Animated.View style={hopStyle}>
+                <SariMascot state={shown.state} size={HERO} />
+              </Animated.View>
+            </SariGroundLift.Provider>
+          </Animated.View>
+        </Animated.View>
+      </Animated.View>
+      <Animated.View layout={LAYOUT} className={hero ? 'self-stretch' : 'flex-1'}>
+        <SpeechBubble key={shown.line} line={shown.line} tail={hero ? 'up' : 'left'} show={landed} />
+      </Animated.View>
+    </Animated.View>
   );
 }

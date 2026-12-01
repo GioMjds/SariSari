@@ -20,3 +20,6 @@ export const PRACTICE_UTANG_ORDER: Record<PracticeSeedKey, number> = {
 
 /** Aling Rosa's first, partial payment; the second one settles the rest. */
 export const PRACTICE_FIRST_PAYMENT = 20;
+
+/** Units bought at the market in the restock story; pre-fills the quantity. */
+export const PRACTICE_RESTOCK_QTY = 10;

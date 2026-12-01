@@ -87,7 +87,7 @@ function Settings() {
           <SettingsRow
             label={t('common:settingsStoreName')}
             value={
-              profileLoading ? t('common:loading') : (profile?.storeName ?? '—')
+              profileLoading ? t('common:loading') : profile?.storeName?.trim() || '—'
             }
             icon="home"
           />
