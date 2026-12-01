@@ -79,7 +79,7 @@ function Settings() {
             </View>
 
             {/* Right: mascot */}
-            <SariMascot state="settings" size={96} defer animated={false} />
+            <SariMascot state="settings" size={96} animated={false} />
           </View>
         </View>
 

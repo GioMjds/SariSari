@@ -1,10 +1,10 @@
 # Sari Art Prompt Sheet
 
-Sari is the jar mascot and the app logo. These prompts produce the missing onboarding poses in the same flat style as `assets/images/sari-emotions/sari-sales-state.png`.
+Sari is the jar mascot and the app logo. These prompts produce the missing onboarding poses in the same flat style as `assets/images/sari-emotions/sari-sales-state.webp`.
 
 ## Style anchor (paste at the start of every prompt)
 
-Flat vector cartoon mascot, a glass jar with a terracotta-orange lid, dark purple outline of even weight, simple oval smiling eyes and a small open smile, thin white arms and legs, soft grey-white jar body with two pale highlight strokes, a flat terracotta oval shadow under the feet, transparent background, no text, square 1024x1024, centered with margin. Match the reference image `sari-sales-state.png` exactly in line weight, palette, and proportions. Avoid gloss, gradients, 3D shading, thick brown outlines, and sticker borders.
+Flat vector cartoon mascot, a glass jar with a terracotta-orange lid, dark purple outline of even weight, simple oval smiling eyes and a small open smile, thin white arms and legs, soft grey-white jar body with two pale highlight strokes, a flat terracotta oval shadow under the feet, transparent background, no text, square 1024x1024, centered with margin. Match the reference image `sari-sales-state.webp` exactly in line weight, palette, and proportions. Avoid gloss, gradients, 3D shading, thick brown outlines, and sticker borders.
 
 ## Poses
 

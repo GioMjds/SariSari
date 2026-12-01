@@ -38,8 +38,8 @@ import { Alert, getDateRangeFromType } from '@/utils';
 const ALL_START = '1970-01-01';
 const ALL_END = '9999-12-31';
 
-/** Keeps the list a readable column on tablets. */
-const CONTENT = 'w-full max-w-[560px]';
+/** Keeps the list a readable column on tablets; self-center so FlatList wrappers still stretch. */
+const CONTENT = 'w-full max-w-[560px] self-center';
 
 const keyOf = (item: DigitalTransaction) => String(item.id);
 
@@ -212,44 +212,44 @@ function EServicesLedger() {
 
   const empty = (
     <View className={`${CONTENT} px-5`}>
-    <View className="items-center rounded-2xl border border-dashed border-ink-200 bg-paper-50 px-6 py-8">
-      <SariMascot state="empty" size={96} style={{ marginBottom: 12 }} />
-      <StyledText
-        variant="extrabold"
-        className="text-lg text-ink-900 text-center"
-      >
-        {query ? t('noResultsTitle', { query }) : t('emptyTitle')}
-      </StyledText>
-      <StyledText
-        variant="regular"
-        className="text-sm text-ink-600 text-center mt-1"
-      >
-        {query ? t('noResultsBody') : t('emptyBody')}
-      </StyledText>
-    </View>
+      <View className="items-center rounded-2xl border border-dashed border-ink-200 bg-paper-50 px-6 py-8">
+        <SariMascot state="empty" size={96} style={{ marginBottom: 12 }} />
+        <StyledText
+          variant="extrabold"
+          className="text-lg text-ink-900 text-center"
+        >
+          {query ? t('noResultsTitle', { query }) : t('emptyTitle')}
+        </StyledText>
+        <StyledText
+          variant="regular"
+          className="text-sm text-ink-600 text-center mt-1"
+        >
+          {query ? t('noResultsBody') : t('emptyBody')}
+        </StyledText>
+      </View>
     </View>
   );
 
   const footer = (
     <View className={CONTENT}>
-    <SettingsSection title={t('incomeTitle')}>
-      <View className="px-4 py-4">
-        <StyledText variant="extrabold" className="text-2xl text-ink-900">
-          {formatPesos(summary?.serviceIncome ?? 0)}
-        </StyledText>
-        <StyledText variant="regular" className="text-sm text-ink-600 mt-1">
-          {t('incomeSummary', {
-            count: summary?.transactionCount ?? 0,
-            drawer: signedPesos(summary?.cashDrawerNet ?? 0),
-          })}
-        </StyledText>
-        {query ? (
-          <StyledText variant="regular" className="text-xs text-ink-600 mt-1">
-            {t('incomeRangeNote')}
+      <SettingsSection title={t('incomeTitle')}>
+        <View className="px-4 py-4">
+          <StyledText variant="extrabold" className="text-2xl text-ink-900">
+            {formatPesos(summary?.serviceIncome ?? 0)}
           </StyledText>
-        ) : null}
-      </View>
-    </SettingsSection>
+          <StyledText variant="regular" className="text-sm text-ink-600 mt-1">
+            {t('incomeSummary', {
+              count: summary?.transactionCount ?? 0,
+              drawer: signedPesos(summary?.cashDrawerNet ?? 0),
+            })}
+          </StyledText>
+          {query ? (
+            <StyledText variant="regular" className="text-xs text-ink-600 mt-1">
+              {t('incomeRangeNote')}
+            </StyledText>
+          ) : null}
+        </View>
+      </SettingsSection>
     </View>
   );
 
@@ -298,11 +298,7 @@ function EServicesLedger() {
           showsVerticalScrollIndicator={false}
           initialNumToRender={8}
           windowSize={7}
-          removeClippedSubviews
-          contentContainerStyle={{
-            alignItems: 'center',
-            paddingBottom: bottomOffset + 24,
-          }}
+          contentContainerStyle={{ paddingBottom: bottomOffset + 24 }}
         />
       )}
 

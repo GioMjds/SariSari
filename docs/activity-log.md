@@ -1611,3 +1611,23 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - `FastLaneCard`: replaced NativeWind `active:` classes with a Pressable style function (same pattern as `ProductRow`); dropped the no-op `active:` on the card `View`.
 - Not changed: `stock-intelligence.ts` stale-plan DELETE (rare, needs a new write trigger).
 - Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. No test covers parked carts. No device run.
+
+## 2026-12-01 - Legal screens in Settings
+
+- Added a Legal section at the end of `app/settings/settings.tsx` with six read-only screens: Privacy Policy, Terms of Service, Open-source licenses, Data and storage, Permissions explained, Credit and customer-data notice.
+- One dynamic route `app/settings/legal/[doc].tsx` renders `components/settings/legal/LegalDocScreen.tsx`. The registry `legalDocs.ts` lists docs, paragraph counts and the open-source package list. Unknown doc id goes back.
+- Text is bundled in the new `legal` namespace (`locales/en/legal.json`, `locales/tl/legal.json`), registered in `lib/i18n.ts`. Section labels are in `settings.json` under `legal`.
+- Test: `tests/lib/locales-legal.test.ts` checks en and tl key parity, derived doc keys, and interpolation variables.
+- Decisions: no acceptance gate, no erase-all button, no hosted URL (`extra.privacyPolicyUrl` in `app.json` is untouched). Drafts are not legal advice and need review.
+- Assumptions: Philippine law wording (RA 10173); no analytics or crash reporting found; no OTA updates configured; Google Drive scope is `drive.appdata`.
+- Open: contact line in the Privacy Policy is a placeholder; Android manifest permissions were not checked; package list was written by hand from `package.json`.
+- Checks: jest legal test 3 pass; eslint clean (existing warnings only); `tsc` shows only the existing `utils/formatters.ts:65` error. No device run, no screenshot or video.
+
+## 2026-12-01 - Image assets to WebP
+
+- Converted to WebP (quality 85, alpha kept): all of `sari-emotions` (also resized 1024 to 768 px), all of `sari-stills`, `e-load/load-2`, `bank-transfer/bank-8`. Old PNGs deleted; they stay in git history.
+- Size: 11.6 MB to 1.2 MB on those files (`sari-emotions` 872 KB, `sari-stills` 344 KB on disk).
+- Updated `require()` paths in `constants/onboardingTour.assets.ts`, `components/mascot/sariStills.ts`, `lib/eload-networks.ts`, `lib/payment-channels.ts`. Updated `scripts/mascot-stills/render.tsx` to re-encode Chrome's PNG to WebP via `sharp-cli@6.1.0`, and `scripts/render-icons.mjs` to read the WebP sprite.
+- Kept PNG on purpose: `logo`, `adaptive-icon`, `splash-icon`, `favicon`, `notification-icon` (`app.json` needs PNG). `app-screenshots` is not bundled by the app and was left alone. Other small logos and SVGs untouched.
+- Risk: `render-icons.mjs` now upscales the 768 px sprite to 1024 px icons; keep the original PNG from git history if sharper icons are ever needed. Shipped icons are unchanged.
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. Render script flags tested on one file only; full script not rerun. No device run.

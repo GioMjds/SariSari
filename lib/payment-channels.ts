@@ -13,7 +13,7 @@ export const PAYMENT_CHANNELS: {
   { id: 'bdo', label: 'BDO', logo: require('@/assets/images/bank-transfer/bank-5.png') },
   { id: 'bpi', label: 'BPI', logo: require('@/assets/images/bank-transfer/bank-6.webp') },
   { id: 'metrobank', label: 'Metrobank', logo: require('@/assets/images/bank-transfer/bank-7.png') },
-  { id: 'unionbank', label: 'UnionBank', logo: require('@/assets/images/bank-transfer/bank-8.png') },
+  { id: 'unionbank', label: 'UnionBank', logo: require('@/assets/images/bank-transfer/bank-8.webp') },
   { id: 'landbank', label: 'Landbank', logo: require('@/assets/images/bank-transfer/bank-9.webp') },
   { id: 'shopeepay', label: 'ShopeePay', logo: require('@/assets/images/bank-transfer/bank-10.png') },
   { id: 'securitybank', label: 'Security Bank', logo: require('@/assets/images/bank-transfer/bank-11.png') },

@@ -5,7 +5,7 @@ import { StyledText } from '@/components/elements';
 import { useTabBarBottomOffset } from '@/components/layout';
 import { goBackToMore, MoreDetailHeader } from '@/components/more';
 import { useAppInfo } from '@/hooks/useAppInfo';
-import { getLegalDoc, OPEN_SOURCE_PACKAGES } from './legalDocs';
+import { getLegalDoc } from './legalDocs';
 
 interface LegalDocScreenProps {
   docId: string | undefined;
@@ -31,52 +31,58 @@ export function LegalDocScreen({ docId }: LegalDocScreenProps) {
         backAccessibilityLabel={t('backA11y')}
       />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: bottomOffset + 24 }}
+        contentContainerStyle={{ paddingBottom: bottomOffset + 32 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="px-5 pt-4">
-          <StyledText variant="regular" className="text-xs text-ink-500">
-            {t('draftNote')}
-          </StyledText>
-          <StyledText variant="regular" className="text-xs text-ink-500 mt-1">
-            {t('updated', { version })}
-          </StyledText>
-        </View>
-
-        {doc.sections.map((count, i) => (
-          <View key={i} className="px-5 mt-6">
+        <View className="w-full max-w-[640px] self-center px-5">
+          <View className="mt-5 rounded-2xl border border-paper-300 bg-paper-50 px-4 py-4">
             <StyledText
-              variant="extrabold"
-              className="text-h3 text-ink-900 mb-2"
-              accessibilityRole="header"
+              variant="regular"
+              className="text-sm leading-6 text-ink-700"
             >
-              {t(`${doc.id}S${i + 1}H`)}
+              {t('draftNote')}
             </StyledText>
-            {Array.from({ length: count }, (_, j) => (
-              <StyledText
-                key={j}
-                variant="regular"
-                className="text-sm text-ink-700 leading-6 mb-2"
-              >
-                {t(`${doc.id}S${i + 1}P${j + 1}`)}
-              </StyledText>
-            ))}
+            <StyledText
+              variant="semibold"
+              className="mt-2 text-xs leading-5 text-ink-600"
+            >
+              {t('updated', { version })}
+            </StyledText>
           </View>
-        ))}
 
-        {doc.id === 'licenses' ? (
-          <View className="px-5 mt-4">
-            {OPEN_SOURCE_PACKAGES.map((name) => (
+          {doc.sections.map((count, i) => (
+            <View
+              key={i}
+              className={`mt-6 ${i === 0 ? '' : 'pt-6 border-t border-paper-300'}`}
+            >
               <StyledText
-                key={name}
-                variant="regular"
-                className="text-sm text-ink-600 py-1"
+                variant="extrabold"
+                className="mb-1 text-xs text-persimmon-700"
+                style={{ letterSpacing: 1.2 }}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
               >
-                {name}
+                {String(i + 1).padStart(2, '0')}
               </StyledText>
-            ))}
-          </View>
-        ) : null}
+              <StyledText
+                variant="extrabold"
+                className="mb-3 text-h2 text-ink-900"
+                accessibilityRole="header"
+              >
+                {t(`${doc.id}S${i + 1}H`)}
+              </StyledText>
+              {Array.from({ length: count }, (_, j) => (
+                <StyledText
+                  key={j}
+                  variant="regular"
+                  className="mb-3 text-base leading-7 text-ink-700"
+                >
+                  {t(`${doc.id}S${i + 1}P${j + 1}`)}
+                </StyledText>
+              ))}
+            </View>
+          ))}
+        </View>
       </ScrollView>
     </View>
   );

@@ -1,4 +1,4 @@
-// Renders each Sari state's still pose to a transparent PNG via static markup and headless Chrome.
+// Renders each Sari state's still pose to a transparent WebP via static markup and headless Chrome.
 // Run: npx tsx --tsconfig scripts/mascot-stills/tsconfig.json scripts/mascot-stills/render.tsx
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -38,7 +38,7 @@ async function main() {
     const htmlPath = join(work, `${state}.html`);
     writeFileSync(htmlPath, html);
 
-    const pngPath = join(OUT_DIR, `${state}.png`);
+    const pngPath = join(work, `${state}.png`);
     execFileSync(CHROME, [
       '--headless=new',
       '--disable-gpu',
@@ -48,6 +48,12 @@ async function main() {
       `--screenshot=${pngPath}`,
       pathToFileURL(htmlPath).href,
     ]);
+    // Chrome only screenshots PNG, so sharp-cli re-encodes it to the bundled WebP.
+    execFileSync(
+      'npx',
+      ['--yes', 'sharp-cli@6.1.0', '-i', pngPath, '-o', OUT_DIR, '-f', 'webp', '-q', '85'],
+      { stdio: 'inherit', shell: true },
+    );
     console.log(`rendered ${state}`);
   }
   rmSync(work, { recursive: true, force: true });
