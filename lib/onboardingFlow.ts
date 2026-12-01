@@ -1,7 +1,9 @@
 import {
   applySandboxOp,
+  balanceOf,
   createSandbox,
   isSandbox,
+  practiceProgress,
   type Sandbox,
   type SandboxOp,
 } from '@/lib/onboardingSandbox';
@@ -129,13 +131,41 @@ function moveTo(
   return { ...state, step, subStep: subStepsOf(step)[index] } as OnboardingFlowState;
 }
 
+/** Whether a screen's practice action is done; advance cannot leave the screen before it. */
+export function stepDone(step: StepId, sandbox: Sandbox): boolean {
+  const progress = practiceProgress(sandbox);
+  switch (step) {
+    case 'welcome':
+    case 'finish':
+      return true;
+    case 'product':
+      return progress.product;
+    case 'sale':
+      return progress.sale;
+    case 'utang':
+      return progress.utang;
+    case 'payment':
+      return (
+        progress.payment &&
+        sandbox.customers.every((c) => balanceOf(sandbox, c.id) === 0)
+      );
+    case 'restock':
+      return sandbox.restocks.length > 0;
+  }
+}
+
 function advance(state: OnboardingFlowState): OnboardingFlowState {
-  const subIndex = subStepsOf(state.step).indexOf(state.subStep);
-  if (subIndex < subStepsOf(state.step).length - 1) {
+  const subs = subStepsOf(state.step);
+  const subIndex = subs.indexOf(state.subStep);
+  if (subIndex < subs.length - 1) {
     return moveTo(state, state.step, subIndex + 1);
   }
   const next = STEPS[stepIndex(state.step) + 1];
-  return next ? moveTo(state, next, 0) : state;
+  if (!next || !stepDone(state.step, state.sandbox)) return state;
+  // A screen already done (forward again after back) opens on its finished sub-step.
+  const reentry = next !== 'finish' && stepDone(next, state.sandbox);
+  const entry = reentry ? subStepsOf(next).length - 1 : 0;
+  return moveTo(state, next, entry);
 }
 
 export function flowReducer(

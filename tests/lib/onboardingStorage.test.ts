@@ -58,6 +58,13 @@ describe('onboarding progress storage', () => {
     expect(await loadOnboardingProgress()).toBeNull();
   });
 
+  it('never saves a completed run, so a kill before finish can be retried', async () => {
+    const running = createFlowState(NAMES);
+    await saveOnboardingProgress(running);
+    await saveOnboardingProgress({ ...running, completed: true });
+    expect(await loadOnboardingProgress()).toEqual(running);
+  });
+
   it('clear removes saved progress', async () => {
     await saveOnboardingProgress(createFlowState(NAMES));
     await clearOnboardingProgress();

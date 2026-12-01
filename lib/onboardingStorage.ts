@@ -65,6 +65,8 @@ export const loadOnboardingProgress =
 export const saveOnboardingProgress = async (
 	state: OnboardingFlowState
 ): Promise<void> => {
+	// A completed run is frozen; resuming one would leave the owner unable to finish.
+	if (state.completed) return;
 	try {
 		await AsyncStorage.setItem(PROGRESS_KEY, JSON.stringify(state));
 	} catch (error) {

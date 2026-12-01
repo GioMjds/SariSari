@@ -9,7 +9,11 @@ import {
   type OnboardingFlowState,
   type StepId,
 } from '@/lib/onboardingFlow';
-import { seedProductId } from '@/lib/onboardingSandbox';
+import {
+  practiceProducts,
+  seedProductId,
+  type SandboxOp,
+} from '@/lib/onboardingSandbox';
 
 jest.mock('@/database', () => {
   throw new Error('onboarding flow imported @/database');
@@ -26,6 +30,58 @@ const advanceFrom = (state: OnboardingFlowState): OnboardingFlowState =>
     from: { step: state.step, subStep: state.subStep } as FlowPosition,
   });
 
+const AT = '2026-12-01T09:00:00.000Z';
+const SOFTDRINKS = seedProductId('softdrinks');
+const BIGAS = seedProductId('bigas');
+
+const ops = (state: OnboardingFlowState, ...list: SandboxOp[]) =>
+  list.reduce((s, op) => flowReducer(s, { type: 'sandbox', op }), state);
+
+const kapeId = (state: OnboardingFlowState) =>
+  practiceProducts(state.sandbox)[0]!.id;
+
+/** Runs the practice action of each named screen, in order. */
+function practice(state: OnboardingFlowState, ...steps: StepId[]) {
+  return steps.reduce((s, step) => {
+    switch (step) {
+      case 'product':
+        return ops(s, { type: 'addProduct', name: 'Kape', price: 10, stock: 25 });
+      case 'sale':
+        return ops(
+          s,
+          { type: 'addToCart', productId: kapeId(s) },
+          { type: 'addToCart', productId: kapeId(s) },
+          { type: 'addToCart', productId: SOFTDRINKS },
+          { type: 'recordSale', payment: 'cash', at: AT },
+        );
+      case 'utang': {
+        const withRosa = ops(s, { type: 'addCustomer', name: 'Rosa', phone: '' });
+        const rosa = withRosa.sandbox.customers[0]!.id;
+        return ops(
+          withRosa,
+          { type: 'addToCart', productId: BIGAS },
+          { type: 'addToCart', productId: SOFTDRINKS },
+          { type: 'recordSale', payment: 'credit', customerId: rosa, at: AT },
+        );
+      }
+      case 'payment': {
+        const rosa = s.sandbox.customers[0]!.id;
+        return ops(
+          s,
+          { type: 'recordPayment', customerId: rosa, amount: 20, at: AT },
+          { type: 'recordPayment', customerId: rosa, amount: 65, at: AT },
+        );
+      }
+      case 'restock':
+        return ops(s, { type: 'restock', productId: kapeId(s), qty: 10, at: AT });
+      default:
+        return s;
+    }
+  }, state);
+}
+
+const doPractice = (state: OnboardingFlowState) => practice(state, state.step);
+
 describe('onboardingFlow', () => {
   it('starts on the welcome greeting in Tagalog with nothing done', () => {
     const state = createFlowState(NAMES);
@@ -40,12 +96,18 @@ describe('onboardingFlow', () => {
     });
   });
 
-  it('advance walks every sub-step in order and crosses into the next screen', () => {
+  it('advance walks every sub-step in order and crosses screens once each practice action is done', () => {
     let state = createFlowState(NAMES);
     const visited: string[] = [];
+    const blockedAt: string[] = [];
     for (;;) {
       visited.push(`${state.step}:${state.subStep}`);
-      const next = advanceFrom(state);
+      let next = advanceFrom(state);
+      if (next === state && state.step !== 'finish') {
+        blockedAt.push(state.step);
+        state = doPractice(state);
+        next = advanceFrom(state);
+      }
       if (next === state) break;
       state = next;
     }
@@ -53,10 +115,39 @@ describe('onboardingFlow', () => {
       SUB_STEPS[step].map((sub) => `${step}:${sub}`),
     );
     expect(visited).toEqual(expected);
+    expect(blockedAt).toEqual(['product', 'sale', 'utang', 'payment', 'restock']);
+  });
+
+  it('cannot leave a screen before its practice action is done', () => {
+    const unsaved = at('product', 'saved');
+    expect(advanceFrom(unsaved)).toBe(unsaved);
+
+    const halfPaid = practice(at('payment', 'ledger'), 'product', 'utang');
+    const rosa = halfPaid.sandbox.customers[0]!.id;
+    const partly = flowReducer(halfPaid, {
+      type: 'sandbox',
+      op: { type: 'recordPayment', customerId: rosa, amount: 20, at: AT },
+    });
+    expect(advanceFrom(partly)).toBe(partly);
+  });
+
+  it('forward after back reopens a finished screen on its last sub-step', () => {
+    const done = practice(at('sale', 'receipt'), 'product', 'sale');
+    const back = flowReducer(done, { type: 'back' });
+    expect(back).toMatchObject({ step: 'product', subStep: 'saved' });
+    expect(advanceFrom(back)).toMatchObject({ step: 'sale', subStep: 'receipt' });
+  });
+
+  it('enters the finish screen at its first sub-step', () => {
+    const state = practice(at('restock', 'lowStockHint'), 'product', 'restock');
+    expect(advanceFrom(state)).toMatchObject({
+      step: 'finish',
+      subStep: 'celebrate',
+    });
   });
 
   it('ignores an advance from a stale position, so a double tap moves once', () => {
-    const state = at('product', 'saved');
+    const state = practice(at('product', 'saved'), 'product');
     const once = advanceFrom(state);
     expect(once).toMatchObject({ step: 'sale', subStep: 'scenario' });
     const stale: FlowAction = {
