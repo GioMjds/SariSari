@@ -3,8 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import {
   View,
   Pressable,
-  ScrollView,
-  RefreshControl,
+  type ScrollView,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -13,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { SariMascot } from '@/components/mascot';
+import { RefreshableScrollView } from '@/components/ui';
 import { InventoryErrorState } from '@/components/inventory';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
@@ -208,7 +208,7 @@ function CategoryScreen() {
         onMore={state.openActions}
       />
 
-      <ScrollView
+      <RefreshableScrollView
         ref={scrollRef}
         className="flex-1"
         contentContainerStyle={[
@@ -217,15 +217,8 @@ function CategoryScreen() {
         ]}
         showsVerticalScrollIndicator={false}
         onScroll={handleScroll}
-        scrollEventThrottle={32}
-        refreshControl={
-          <RefreshControl
-            refreshing={state.refreshing}
-            onRefresh={state.handleRefresh}
-            tintColor="#623418"
-            colors={['#C8460F']}
-          />
-        }
+        isRefreshing={state.refreshing}
+        onRefresh={state.handleRefresh}
       >
         <View>
           <CategoryHeroCard
@@ -270,7 +263,7 @@ function CategoryScreen() {
             </StyledText>
           </View>
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <CategoryStickyBar
         totalValue={summary.stockValue}

@@ -2,9 +2,7 @@ import { withProf } from '@/utils/perf';
 import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
-  RefreshControl,
   TextInput,
   View,
 } from 'react-native';
@@ -21,6 +19,7 @@ import { MotiView } from 'moti';
 import { StyledText } from '@/components/elements';
 import { SariMascot } from '@/components/mascot';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { RefreshableFlatList } from '@/components/ui';
 import { useCorrectionsReport } from '@/hooks/useCorrections';
 import { formatPesos } from '@/lib';
 import type {
@@ -831,7 +830,7 @@ function CorrectionsReportScreen() {
           <CorrectionCardSkeleton />
         </View>
       ) : (
-        <FlatList<SaleCorrectionReportRow>
+        <RefreshableFlatList<SaleCorrectionReportRow>
           data={filteredItems}
           keyExtractor={keyExtractor}
           renderItem={renderCorrectionCard}
@@ -843,14 +842,8 @@ function CorrectionsReportScreen() {
           ListEmptyComponent={renderEmptyState}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.3}
-          refreshControl={
-            <RefreshControl
-              refreshing={isFetching && !isLoading}
-              onRefresh={handleRefresh}
-              tintColor="#623418"
-              colors={['#E85A1F', '#623418']}
-            />
-          }
+          isRefreshing={isFetching && !isLoading}
+          onRefresh={handleRefresh}
           ListFooterComponent={
             isFetchingNextPage ? (
               <View className="py-4 items-center">

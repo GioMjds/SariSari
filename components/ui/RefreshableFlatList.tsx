@@ -14,20 +14,14 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  useAnimatedScrollHandler,
-  useDerivedValue,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { PullToRefreshHeader } from './LoadingBar';
+import { usePullToRefresh } from './usePullToRefresh';
 
 type RefreshableFlatListProps<T> = Omit<
   FlatListProps<T>,
-  'onRefresh' | 'refreshing' | 'onScroll' | 'refreshControl'
+  'onRefresh' | 'refreshing' | 'refreshControl'
 > & {
   isRefreshing: boolean;
   onRefresh: () => void | Promise<void>;
@@ -47,6 +41,7 @@ function RefreshableFlatListInner<T>(
     className = '',
     contentContainerStyle,
     ListHeaderComponent,
+    onScroll,
     ...rest
   } = props;
 
@@ -57,64 +52,15 @@ function RefreshableFlatListInner<T>(
     else if (ref) (ref as any).current = flatListRef.current;
   }, [ref]);
 
-  const isAtTop = useSharedValue(true);
-  const pullY = useSharedValue(0);
-  const virtualScrollY = useDerivedValue(() => -pullY.value);
-
-  const scrollHandler = useAnimatedScrollHandler((event) => {
-    isAtTop.value = event.contentOffset.y <= 0;
+  const { panGesture, virtualScrollY, handleScroll } = usePullToRefresh({
+    isRefreshing,
+    onRefresh,
+    refreshThreshold,
+    onScroll,
   });
-
   const triggerRefresh = useCallback(() => {
-    onRefresh();
+    void onRefresh();
   }, [onRefresh]);
-
-  const touchStartY = useSharedValue(0);
-
-  // Activate only for a downward pull at the top, otherwise fail so the native scroll is never cancelled.
-  const panGesture = Gesture.Pan()
-    .manualActivation(true)
-    .onTouchesDown((event) => {
-      touchStartY.value = event.allTouches[0]?.absoluteY ?? 0;
-    })
-    .onTouchesMove((event, state) => {
-      if (!isAtTop.value) {
-        state.fail();
-        return;
-      }
-      const dy = (event.allTouches[0]?.absoluteY ?? 0) - touchStartY.value;
-      if (dy > 20) state.activate();
-      else if (dy < -10) state.fail();
-    })
-    .onUpdate((event) => {
-      if (!isAtTop.value) return;
-      pullY.value = Math.max(
-        0,
-        Math.min(event.translationY * 0.5, refreshThreshold * 1.6),
-      );
-    })
-    .onEnd(() => {
-      if (pullY.value >= refreshThreshold) {
-        pullY.value = withSpring(refreshThreshold, {
-          damping: 16,
-          stiffness: 140,
-        });
-        scheduleOnRN(triggerRefresh);
-      } else {
-        pullY.value = withTiming(0, { duration: 200 });
-      }
-    });
-
-  useEffect(() => {
-    if (isRefreshing) {
-      pullY.value = withSpring(refreshThreshold, {
-        damping: 16,
-        stiffness: 140,
-      });
-    } else {
-      pullY.value = withTiming(0, { duration: 250 });
-    }
-  }, [isRefreshing, pullY, refreshThreshold]);
 
   const AnimatedFlatList = Animated.FlatList as any;
 
@@ -125,6 +71,7 @@ function RefreshableFlatListInner<T>(
         <FlatList
           {...rest}
           ref={flatListRef}
+          onScroll={onScroll}
           contentContainerStyle={contentContainerStyle}
           ListHeaderComponent={ListHeaderComponent}
           refreshControl={
@@ -150,7 +97,7 @@ function RefreshableFlatListInner<T>(
         <AnimatedFlatList
           {...rest}
           ref={flatListRef}
-          onScroll={scrollHandler}
+          onScroll={handleScroll}
           scrollEventThrottle={16}
           contentContainerStyle={contentContainerStyle}
           bounces={false}

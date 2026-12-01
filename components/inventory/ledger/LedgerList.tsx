@@ -3,8 +3,6 @@ import { useMemo, useCallback, memo } from 'react';
 import {
   View,
   TouchableOpacity,
-  SectionList,
-  RefreshControl,
   StyleSheet,
   NativeSyntheticEvent,
   NativeScrollEvent,
@@ -12,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StyledText } from '@/components/elements';
+import { RefreshableSectionList } from '@/components/ui';
 import { InventoryTransaction } from '@/types/inventory.types';
 import { LedgerTypeFilter } from './types';
 import {
@@ -31,7 +30,7 @@ interface LedgerListProps {
   hideBalance?: boolean;
   unitLabel?: string;
   isRefetching?: boolean;
-  onRefresh?: () => void;
+  onRefresh: () => void;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   ListHeaderComponent?: React.ReactElement | null;
   ListEmptyComponent?: React.ReactElement | null | undefined;
@@ -123,7 +122,7 @@ export const LedgerList = memo(function LedgerList({
   );
 
   return (
-    <SectionList
+    <RefreshableSectionList
       sections={sections}
       renderItem={renderItem}
       renderSectionHeader={renderSectionHeader}
@@ -149,16 +148,8 @@ export const LedgerList = memo(function LedgerList({
           <ListFooterNote text={t('movementsEnd')} />
         ) : null
       }
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={!!isRefetching}
-            onRefresh={onRefresh}
-            tintColor="#E85A1F"
-            colors={['#E85A1F']}
-          />
-        ) : undefined
-      }
+      isRefreshing={!!isRefetching}
+      onRefresh={onRefresh}
     />
   );
 });

@@ -1,5 +1,6 @@
 import { withProf } from '@/utils/perf';
-import { ActivityIndicator, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { RefreshableScrollView } from '@/components/ui';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
@@ -52,7 +53,8 @@ function RepriceScreen() {
         onBack={goBackToMore}
         backAccessibilityLabel={t('back')}
       />
-      <KeyboardAwareScrollView
+      <RefreshableScrollView
+        ScrollComponent={KeyboardAwareScrollView}
         bottomOffset={64}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -61,16 +63,10 @@ function RepriceScreen() {
           paddingBottom: bottomOffset + 16,
           rowGap: 12,
         }}
-        refreshControl={
-          <RefreshControl
-            refreshing={flagsQuery.isRefetching}
-            onRefresh={() => {
-              void flagsQuery.refetch();
-            }}
-            tintColor="#623418"
-            colors={['#E85A1F']}
-          />
-        }
+        isRefreshing={flagsQuery.isRefetching}
+        onRefresh={async () => {
+          await flagsQuery.refetch();
+        }}
       >
         {flagsQuery.isLoading ? (
           <ActivityIndicator color="#E85A1F" />
@@ -101,7 +97,7 @@ function RepriceScreen() {
             />
           ))
         )}
-      </KeyboardAwareScrollView>
+      </RefreshableScrollView>
     </View>
   );
 }

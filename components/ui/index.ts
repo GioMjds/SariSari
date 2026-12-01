@@ -8,6 +8,7 @@ export * from './ProductThumb';
 export * from './ReceiptHero';
 export * from './RefreshableFlatList';
 export * from './RefreshableScrollView';
+export * from './RefreshableSectionList';
 export * from './SearchBar';
 export * from './Sheet';
 export * from './Skeleton';

@@ -5,7 +5,6 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
-  RefreshControl,
   ScrollView,
   View,
 } from 'react-native';
@@ -20,7 +19,7 @@ import { useGetProduct, useGetSupplier, useProducts } from '@/hooks';
 import { useInventoryTransactionsByProduct } from '@/hooks/useInventory';
 import { useOwnerPinGuard } from '@/hooks/useOwnerPinGuard';
 import { useStocktakeGuard } from '@/hooks/useStocktake';
-import { Modal } from '@/components/ui';
+import { Modal, RefreshableScrollView } from '@/components/ui';
 import { InventoryErrorState } from '@/components/inventory';
 import { LogTransactionForm } from '@/components/inventory/ledger';
 import { buildLedgerRows } from '@/components/inventory/ledger/ledgerMath';
@@ -282,23 +281,16 @@ function ProductDetailsPage() {
     );
   } else {
     body = (
-      <ScrollView
+      <RefreshableScrollView
         ref={scrollRef}
         className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={SCROLL_CONTENT_STYLE}
         onScroll={handleScroll}
-        scrollEventThrottle={32}
-        refreshControl={
-          <RefreshControl
-            refreshing={
-              productQuery.isRefetching || transactionsQuery.isRefetching
-            }
-            onRefresh={handleRefresh}
-            tintColor="#E85A1F"
-            colors={['#E85A1F']}
-          />
+        isRefreshing={
+          productQuery.isRefetching || transactionsQuery.isRefetching
         }
+        onRefresh={handleRefresh}
       >
         <ProductDetailsHero
           product={product}
@@ -351,7 +343,7 @@ function ProductDetailsPage() {
             />
           )}
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
     );
   }
 

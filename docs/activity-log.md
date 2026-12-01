@@ -1549,3 +1549,14 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Skipped: `StyledTab.tsx` stable `onPress`. `handlePress` depends on the current pathname, so it changes on every navigation and memoizing the buttons would gain nothing without a larger refactor.
 - Trade-off: the products list no longer reloads on focus; changes made elsewhere reach it only through invalidation.
 - Not done: no device measurement; no screenshot or video.
+
+## 2026-12-01 - Custom pull-to-refresh on the remaining screens
+
+- Added `components/ui/usePullToRefresh.ts` (pull gesture, header progress, scroll handler) and moved `RefreshableFlatList` and `RefreshableScrollView` onto it. Both now forward the caller's `onScroll` instead of omitting it.
+- `RefreshableScrollView` takes an optional `ScrollComponent` (used with `KeyboardAwareScrollView`) and now accepts extra props for it.
+- New `RefreshableSectionList` (custom pull on Android, native control on iOS, same as `RefreshableFlatList`).
+- Converted the five remaining `RefreshControl` users: `category/[id].tsx`, `product-details/[id].tsx`, `reports/corrections.tsx`, `settings/reprice.tsx`, `LedgerList.tsx` (now requires `onRefresh`; both callers already passed it).
+- Only `RefreshableFlatList` and `RefreshableSectionList` still use `RefreshControl`, for the iOS branch.
+- Behavior change: scroll position now reaches `isAtTop` from the JS scroll event, not a UI-thread worklet, so a pull can lag a frame behind a fast scroll to the top.
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. Jest unchanged (same 3 DB suites fail).
+- Not done: no device test, screenshot or video.
