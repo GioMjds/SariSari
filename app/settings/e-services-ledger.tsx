@@ -157,9 +157,16 @@ function EServicesLedger() {
               type: t(TYPE_LABEL_KEY[type]),
             })}
             style={{ minHeight: 48 }}
-            className="flex-1 items-center justify-center rounded-xl bg-persimmon-600 active:opacity-80"
+            className={`flex-1 items-center justify-center rounded-xl active:opacity-80 ${
+              type === 'cash_in'
+                ? 'bg-persimmon-600'
+                : 'bg-paper-50 border border-paper-300'
+            }`}
           >
-            <StyledText variant="extrabold" className="text-paper-50">
+            <StyledText
+              variant="extrabold"
+              className={type === 'cash_in' ? 'text-paper-50' : 'text-ink-900'}
+            >
               {t(TYPE_LABEL_KEY[type])}
             </StyledText>
           </Pressable>
@@ -175,9 +182,9 @@ function EServicesLedger() {
               type: t(TYPE_LABEL_KEY[type]),
             })}
             style={{ minHeight: 48 }}
-            className="flex-1 items-center justify-center rounded-xl bg-paper-50 border border-paper-300 active:opacity-70"
+            className="flex-1 items-center justify-center rounded-xl active:opacity-70"
           >
-            <StyledText variant="extrabold" className="text-ink-900">
+            <StyledText variant="semibold" className="text-persimmon-700">
               {type === 'replenish' ? t('actionAddFloat') : t('actionAdjust')}
             </StyledText>
           </Pressable>
@@ -234,20 +241,51 @@ function EServicesLedger() {
     <View className={CONTENT}>
       <SettingsSection title={t('incomeTitle')}>
         <View className="px-4 py-4">
-          <StyledText variant="extrabold" className="text-2xl text-ink-900">
-            {formatPesos(summary?.serviceIncome ?? 0)}
-          </StyledText>
-          <StyledText variant="regular" className="text-sm text-ink-600 mt-1">
-            {t('incomeSummary', {
-              count: summary?.transactionCount ?? 0,
-              drawer: signedPesos(summary?.cashDrawerNet ?? 0),
-            })}
-          </StyledText>
-          {query ? (
-            <StyledText variant="regular" className="text-xs text-ink-600 mt-1">
-              {t('incomeRangeNote')}
-            </StyledText>
-          ) : null}
+          {summary ? (
+            <>
+              <StyledText variant="extrabold" className="text-2xl text-ink-900">
+                {formatPesos(summary.serviceIncome)}
+              </StyledText>
+              <StyledText
+                variant="regular"
+                className="text-sm text-ink-600 mt-1"
+              >
+                {t('incomeSummary', {
+                  count: summary.transactionCount,
+                  drawer: signedPesos(summary.cashDrawerNet),
+                })}
+              </StyledText>
+              {query ? (
+                <StyledText
+                  variant="regular"
+                  className="text-xs text-ink-600 mt-1"
+                >
+                  {t('incomeRangeNote')}
+                </StyledText>
+              ) : null}
+            </>
+          ) : summaryQuery.isError ? (
+            <View className="flex-row items-center justify-between gap-3">
+              <StyledText
+                variant="medium"
+                className="flex-1 text-sm text-ink-700"
+              >
+                {t('summaryError')}
+              </StyledText>
+              <Pressable
+                onPress={() => void summaryQuery.refetch()}
+                accessibilityRole="button"
+                style={{ minHeight: 48 }}
+                className="px-4 justify-center rounded-xl bg-paper-50 border border-paper-300 active:opacity-70"
+              >
+                <StyledText variant="semibold" className="text-ink-900">
+                  {t('retry')}
+                </StyledText>
+              </Pressable>
+            </View>
+          ) : (
+            <Skeleton height={56} />
+          )}
         </View>
       </SettingsSection>
     </View>
@@ -295,6 +333,7 @@ function EServicesLedger() {
           ListEmptyComponent={empty}
           ListFooterComponent={footer}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           initialNumToRender={8}
           windowSize={7}

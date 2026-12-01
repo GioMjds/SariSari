@@ -23,6 +23,7 @@
   "noResultsBody": "Check the number or try fewer digits.",
   "loadError": "Could not load e-services.",
   "retry": "Try again",
+  "summaryError": "Could not load service income.",
   "incomeTitle": "Kita sa serbisyo",
   "incomeSummary": "{{count}} transactions. Drawer cash {{drawer}}.",
   "proofAttached": "Proof saved",

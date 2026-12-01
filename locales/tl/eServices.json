@@ -23,6 +23,7 @@
   "noResultsBody": "Tingnan ang numero o bawasan ang mga digit.",
   "loadError": "Hindi ma-load ang e-services.",
   "retry": "Subukan ulit",
+  "summaryError": "Hindi ma-load ang kita sa serbisyo.",
   "incomeTitle": "Kita sa serbisyo",
   "incomeSummary": "{{count}} transaksyon. Cash sa drawer {{drawer}}.",
   "proofAttached": "May patunay",

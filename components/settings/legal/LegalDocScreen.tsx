@@ -57,15 +57,6 @@ export function LegalDocScreen({ docId }: LegalDocScreenProps) {
             >
               <StyledText
                 variant="extrabold"
-                className="mb-1 text-xs text-persimmon-700"
-                style={{ letterSpacing: 1.2 }}
-                accessibilityElementsHidden
-                importantForAccessibility="no"
-              >
-                {String(i + 1).padStart(2, '0')}
-              </StyledText>
-              <StyledText
-                variant="extrabold"
                 className="mb-3 text-h2 text-ink-900"
                 accessibilityRole="header"
               >
@@ -75,7 +66,7 @@ export function LegalDocScreen({ docId }: LegalDocScreenProps) {
                 <StyledText
                   key={j}
                   variant="regular"
-                  className="mb-3 text-base leading-7 text-ink-700"
+                  className="mb-3 text-base leading-7 text-ink-900"
                 >
                   {t(`${doc.id}S${i + 1}P${j + 1}`)}
                 </StyledText>

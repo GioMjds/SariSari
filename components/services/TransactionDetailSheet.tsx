@@ -4,7 +4,8 @@ import { formatPesos } from '@/lib/money';
 import type { DigitalTransaction } from '@/types/digitalServices.types';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, ScrollView, View } from 'react-native';
 import { ProofViewer } from './ProofViewer';
 import { ProviderLogo } from './ProviderLogo';
 import {
@@ -63,7 +64,7 @@ export function TransactionDetailSheet({
             >
               <Image
                 source={{ uri }}
-                resizeMode="contain"
+                contentFit="contain"
                 className="w-full rounded-xl bg-paper-100"
                 style={{ height: 320 }}
               />

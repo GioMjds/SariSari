@@ -42,7 +42,10 @@ export function DateRangeSelector({
                   : 'bg-paper-50 border-ink-200'
               }`}
             >
-              <View className="px-4 py-3 flex-row items-center">
+              <View
+                className="px-4 flex-row items-center"
+                style={{ minHeight: 44 }}
+              >
                 {isActive && (
                   <View className="w-1.5 h-1.5 rounded-full bg-persimmon-500 mr-1.5" />
                 )}
