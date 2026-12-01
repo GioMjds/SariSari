@@ -35,8 +35,7 @@ export interface ParkCartInput {
 export async function getParkedCarts(
   db: SQLiteDatabase,
 ): Promise<ParkedCart[]> {
-  await cleanupExpiredCarts(db);
-
+  // Expired rows are filtered here and deleted on park, so reads never write.
   const rows = await db.getAllAsync<ParkedCartRow>(
     `SELECT * FROM parked_carts 
      WHERE datetime(expires_at) > datetime('now')
@@ -63,6 +62,7 @@ export async function parkCart(
     throw new Error('Cannot park an empty cart.');
   }
 
+  await cleanupExpiredCarts(db);
   const existing = await getParkedCarts(db);
   if (existing.length >= 3) {
     throw new Error('Maximum limit of 3 parked carts reached.');
@@ -100,6 +100,7 @@ export async function swapParkedCart(
   let newParkedId = 0;
   await db.withTransactionAsync(async () => {
     await discardParkedCart(db, discardId);
+    await cleanupExpiredCarts(db);
 
     const existing = await getParkedCarts(db);
     if (existing.length >= 3) {

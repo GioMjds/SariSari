@@ -1560,3 +1560,45 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Behavior change: scroll position now reaches `isAtTop` from the JS scroll event, not a UI-thread worklet, so a pull can lag a frame behind a fast scroll to the top.
 - Checks: `tsc` shows only the existing `utils/formatters.ts:65` error. Jest unchanged (same 3 DB suites fail).
 - Not done: no device test, screenshot or video.
+
+## 2026-12-01 - Performance: Tier 4 (partial) slim mount queries
+
+- `components/sales/pos/useCart.ts`: removed the unused `useTodayStats` query and the `todayStats` return field (no consumer; Home has its own). `useCart(loadCustomers = false)` now gates the customer list; `pos.tsx` passes `showCustomerPicker || checkoutOpen`, so the heavy `getAllCustomers` runs only when a picker or checkout opens. `resolveCustomerForCart` already falls back to `getCustomer(id)`, so a resume before the list loads still works.
+- `hooks/useGettingStarted.ts`: the customer list is fetched only while the card is not dismissed.
+- `hooks/useBackup.ts` `useLocalSnapshots(subscribed = true)`; More passes `useIsFocused()`, so the snapshot folder is not re-read while More is hidden.
+- Not done, on purpose:
+  - `useBarcodeResolver` per-scan lookup: behavior change, needs a continuous-scanner test on device.
+  - Inventory mutation-only `useProducts()`/`useCategories()` split: `InventoryModalsHost` loads all products to resolve a product from a signal, so splitting `products.tsx` gains nothing until the host resolves products lazily.
+  - Count-only queries for the header alert badge and More reprice flags: need new COUNT queries in `database/`.
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error; Jest unchanged (same 3 DB suites fail). No new tests.
+
+## 2026-12-01 - Redesign: reports/corrections screen
+
+- `app/reports/corrections.tsx` cut from 874 to about 200 lines. UI and filter logic moved to new `components/corrections/` (`CorrectionCard`, `CorrectionsControls`, `CorrectionsSummary`, `CorrectionsEmpty`, `CorrectionCardSkeleton`, `correctionMeta.ts`, `correctionsFilter.ts`).
+- Look: shared `ScreenHeader`, flat `rounded-2xl` cards like `DeliveryReceiptRow`, `StatusPill` kind badges (refund now uses warning-700 text), single persimmon accent for the active filter chip, min text 12px, icon colors from `ICON_COLOR`.
+- Performance: memoized card; search and chips pinned outside the list so typing does not re-render rows; `useDeferredValue` plus `SearchBar debounceMs=200`; search haystack built once per data change; one-pass count, filter and volume; FlatList windowing props; Moti and the spinning refresh icon removed (pull-to-refresh stays).
+- i18n: reason and badge labels now use `corrections` keys (en and tl); new keys for card, filter and search accessibility labels.
+- Assumption: counts, filter and search still cover loaded pages only (DB query has no server filter). Summary says "loaded" while more pages exist, and the empty-filter state offers "Load more".
+- Checks: jest `components/corrections` 7 pass; eslint clean; `tsc` shows only the existing `utils/formatters.ts:65` error.
+- Not done: no device run, screenshot or video.
+
+## 2026-12-01 - Performance: Tier 4 remaining items
+
+- Barcode scans: `createBarcodeResolver` now takes `findProducts(barcode)` and `useBarcodeResolver` no longer loads or watches all products. New `getProductsMatchingScan` in `database/products.ts` returns every row that matches a scan by barcode, wholesale barcode or sku, so the barcode > wholesale > sku priority still holds. A failed read returns `store_products_unavailable`. Scans also see fresh data right after a sale, with no refetch wait. New test: `tests/lib/resolve-barcode.test.ts`.
+- `InventoryModalsHost`: stopped loading all products. The restock sheet gets `{ id }` directly, and adjust or damaged signals read the one product with the new `fetchProductById` (always fresh). Restock, stock-adjust, add-category and scanner sheets mount on first open and then stay mounted.
+- `useProducts(loadList = true)`: `products.tsx` and `BulkMoveCategoryModal` pass `false` since they only need mutations.
+- More reprice badge: new `getRepriceFlagCount` plus `useRepriceFlagCount`, replacing the full flag list that was read only for `.length`.
+- Not done: header alert badge. It needs the same low-stock and collection-queue results the notifications screen lists, so a separate count would not be cheaper.
+- Check on device: continuous scanning in POS, add-sale and receiving; opening restock, adjust, damaged and add-category sheets from Inventory for the first time (enter animation); the More reprice badge after a cost change.
+- Checks: `tsc` shows only the existing `utils/formatters.ts:65` error; Jest 58 suites pass, same 3 DB suites fail.
+
+## 2026-12-01 - Corrections screen: audit fixes (adapt, harden, clarify, layout, polish)
+
+- adapt: list bottom padding is `insets.bottom + 32` again (was a fixed 24).
+- harden: first-load failure shows `CorrectionsLoadError` with retry instead of a false "no corrections" state; a failed refresh with data shows `CorrectionsRefreshFailed` above the list; refresh ignores taps while one is running; search capped at 80 characters.
+- `components/ui/ListFooterStatus.tsx`: optional `retryLabel` and `loadingLabel` props (English defaults, so other screens are unchanged); corrections passes translated text.
+- clarify: card accessibility label now includes reason, time and who authorized; sentence-case copy ("No matching corrections", "Price edits", "Clear search and filters"); new error and retry strings in en and tl.
+- layout: filter chips scroll to the screen edge (padding moved inside the ScrollView).
+- polish: `ICON_COLOR.cinnamon` replaces raw hex; `Chip` imported from the `@/components/inventory/ledger` barrel; `removeClippedSubviews` dropped (Android blank-row risk).
+- Checks: jest `components/corrections` 7 pass; eslint clean; `tsc` shows only the existing `utils/formatters.ts:65` error.
+- Not done: no device run; the unused `immutable_badge`, `sari_clean`, `sari_idle`, `sari_flagged_*` and `sari_no_match` keys were left in place (not searched for other usages).

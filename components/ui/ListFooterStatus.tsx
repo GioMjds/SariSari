@@ -11,6 +11,10 @@ interface ListFooterStatusProps {
   endLabel: string;
   /** Replaces the spinner while more pages load, e.g. skeleton rows. */
   loadingPlaceholder?: ReactElement | undefined;
+  /** Translated retry text; defaults to English. */
+  retryLabel?: string | undefined;
+  /** Translated spinner label; defaults to English. */
+  loadingLabel?: string | undefined;
 }
 
 /** Infinite-list footer: one fixed-height slot for loading, retry, and end states. */
@@ -22,6 +26,8 @@ export const ListFooterStatus = memo(function ListFooterStatus({
   onRetry,
   endLabel,
   loadingPlaceholder,
+  retryLabel = 'Could not load more. Tap to retry.',
+  loadingLabel = 'Loading more',
 }: ListFooterStatusProps) {
   if (itemCount === 0) return null;
 
@@ -30,11 +36,11 @@ export const ListFooterStatus = memo(function ListFooterStatus({
       <Pressable
         onPress={onRetry}
         accessibilityRole="button"
-        accessibilityLabel="Could not load more. Tap to retry."
+        accessibilityLabel={retryLabel}
         className="h-14 items-center justify-center active:opacity-60"
       >
         <StyledText variant="semibold" className="text-semantic-danger text-xs">
-          Could not load more. Tap to retry.
+          {retryLabel}
         </StyledText>
       </Pressable>
     );
@@ -48,7 +54,7 @@ export const ListFooterStatus = memo(function ListFooterStatus({
         <ActivityIndicator
           size="small"
           color="#623418"
-          accessibilityLabel="Loading more"
+          accessibilityLabel={loadingLabel}
         />
       </View>
     );
