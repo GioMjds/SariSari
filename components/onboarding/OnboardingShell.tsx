@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import type { TargetRect } from '@/components/guides';
+import { LegalConsentNote } from '@/components/settings/legal';
 import { stepIndex, type StepId } from '@/lib/onboardingFlow';
 import { LanguageToggle } from './LanguageToggle';
 import { NameField } from './NameField';
@@ -122,13 +123,17 @@ export function OnboardingShell(props: OnboardingShellProps) {
           className="bg-paper-200 px-4 pt-3"
           style={{ paddingBottom: insets.bottom + 12 }}
         >
+          {state.step === 'welcome' && state.subStep === 'greet' ? (
+            <LegalConsentNote />
+          ) : null}
           <Pressable
             onPress={primary}
             disabled={!canGoOn}
             accessibilityRole="button"
             accessibilityLabel={primaryLabel}
             accessibilityState={{ disabled: !canGoOn, busy: saving }}
-            className={`min-h-[54px] items-center justify-center rounded-lg ${
+            style={{ minHeight: 56 }}
+            className={`items-center justify-center rounded-lg px-4 py-4 ${
               canGoOn
                 ? 'bg-persimmon-600 active:bg-persimmon-700'
                 : 'bg-paper-400'
