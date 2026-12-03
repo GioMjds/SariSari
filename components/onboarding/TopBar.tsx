@@ -15,10 +15,13 @@ export function TopBar({ step, onSkip }: TopBarProps) {
   const current = stepIndex(step);
 
   return (
-    <View className="h-14 flex-row items-center justify-between px-4">
+    <View className="min-h-[56px] flex-row items-center justify-between px-4">
       <View
         accessible
-        accessibilityLabel={t('progressA11y', { current: current + 1, total: STEPS.length })}
+        accessibilityLabel={t('progressA11y', {
+          current: current + 1,
+          total: STEPS.length,
+        })}
         className="flex-row items-center gap-1.5"
       >
         {STEPS.map((s, i) => (
@@ -41,7 +44,10 @@ export function TopBar({ step, onSkip }: TopBarProps) {
           accessibilityLabel={t('skipA11y')}
           className="min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-3 active:bg-paper-300"
         >
-          <StyledText variant="semibold" className="text-base text-persimmon-700">
+          <StyledText
+            variant="semibold"
+            className="text-base text-persimmon-700"
+          >
             {t('skip')}
           </StyledText>
         </Pressable>

@@ -126,8 +126,9 @@ export function OnboardingShell(props: OnboardingShellProps) {
             onPress={primary}
             disabled={!canGoOn}
             accessibilityRole="button"
+            accessibilityLabel={primaryLabel}
             accessibilityState={{ disabled: !canGoOn, busy: saving }}
-            className={`h-[54px] items-center justify-center rounded-lg ${
+            className={`min-h-[54px] items-center justify-center rounded-lg ${
               canGoOn
                 ? 'bg-persimmon-600 active:bg-persimmon-700'
                 : 'bg-paper-400'
