@@ -39,6 +39,8 @@ const RADIUS = guideTheme.cutoutRadius;
 // Lighter than the app guides' dim: the owner works inside the lit field and still reads the rest.
 const SCRIM_OPACITY = 0.5;
 const SCROLL_MARGIN = 24;
+// The keyboard grows the scroll content every frame; re-measure once it stops, not per frame.
+const SETTLE_MS = 120;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -89,7 +91,9 @@ export function Spotlight({ targetId, scrollRef, onTarget, children }: Spotlight
   const lit = useRef(false);
   // Bumped per measure, so a slow measure never overrides a newer one.
   const run = useRef(0);
-  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const [sized, setSized] = useState(false);
+  const frameWidth = useRef(0);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const frameW = useSharedValue(0);
   const frameH = useSharedValue(0);
@@ -166,12 +170,26 @@ export function Spotlight({ targetId, scrollRef, onTarget, children }: Spotlight
     void measure();
   }, [targetId, measure]);
 
+  useEffect(
+    () => () => {
+      if (settle.current) clearTimeout(settle.current);
+    },
+    [],
+  );
+
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
     frameW.value = w;
     frameH.value = h;
-    setFrame((f) => (f.width === w && f.height === h ? f : { width: w, height: h }));
-    void measure();
+    setSized(w > 0);
+    if (settle.current) clearTimeout(settle.current);
+    if (w !== frameWidth.current) {
+      frameWidth.current = w;
+      void measure();
+      return;
+    }
+    // A height-only change is the keyboard spacer or content growing; measure after it settles.
+    settle.current = setTimeout(() => void measure(), SETTLE_MS);
   };
 
   const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
@@ -201,8 +219,8 @@ export function Spotlight({ targetId, scrollRef, onTarget, children }: Spotlight
         accessibilityElementsHidden
         style={[StyleSheet.absoluteFill, fade]}
       >
-        {frame.width > 0 && (
-          <Svg width={frame.width} height={frame.height}>
+        {sized && (
+          <Svg width="100%" height="100%">
             <AnimatedPath
               animatedProps={dimProps}
               fill={ONBOARDING_COLORS.scrim}
