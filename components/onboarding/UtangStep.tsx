@@ -141,7 +141,7 @@ export function UtangStep({
             <StyledText variant="semibold" className="text-sm text-ink-700">
               {t('methodLabel')}
             </StyledText>
-            <View className="flex-row gap-x-2">
+            <View className="flex-row gap-x-3">
               {(['cash', 'credit'] as const).map((method) => (
                 <Pressable
                   key={method}
@@ -150,7 +150,7 @@ export function UtangStep({
                   accessibilityLabel={t(
                     method === 'cash' ? 'methodCash' : 'methodCredit',
                   )}
-                  className="min-h-[44px] flex-1 items-center justify-center rounded-lg border border-paper-400 bg-paper-50 px-3 active:bg-paper-100"
+                  className="min-h-[48px] flex-1 items-center justify-center rounded-lg border border-paper-400 bg-paper-50 px-3 active:bg-paper-100"
                 >
                   <StyledText
                     variant="extrabold"
@@ -244,12 +244,12 @@ export function UtangStep({
           >
             {t('reminderTitle')}
           </StyledText>
-          <View className="flex-row gap-x-2">
+          <View className="flex-row gap-x-3">
             <Pressable
               onPress={advanceHere}
               accessibilityRole="button"
               accessibilityLabel={t('remindLater')}
-              className="min-h-[44px] flex-1 items-center justify-center rounded-lg border border-paper-400 active:bg-paper-100"
+              className="min-h-[48px] flex-1 items-center justify-center rounded-lg border border-paper-400 active:bg-paper-100"
             >
               <StyledText
                 variant="extrabold"
@@ -262,7 +262,7 @@ export function UtangStep({
               onPress={enableReminders}
               accessibilityRole="button"
               accessibilityLabel={t('remindYes')}
-              className="min-h-[44px] flex-1 items-center justify-center rounded-lg bg-persimmon-600 active:bg-persimmon-700"
+              className="min-h-[48px] flex-1 items-center justify-center rounded-lg bg-persimmon-600 active:bg-persimmon-700"
             >
               <StyledText
                 variant="extrabold"

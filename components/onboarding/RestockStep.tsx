@@ -58,7 +58,7 @@ function ProductCard({ product, stock, onOpen }: ProductCardProps) {
       accessibilityRole="button"
       accessibilityLabel={product.name}
       accessibilityHint={t('restockCardHint')}
-      className={`min-h-[44px] ${frame} active:bg-paper-100`}
+      className={`min-h-[48px] ${frame} active:bg-paper-100`}
     >
       {body}
     </Pressable>
@@ -123,7 +123,7 @@ export function RestockStep({
             onPress={advanceHere}
             accessibilityRole="button"
             accessibilityLabel={tInventory('logTitle_restock')}
-            className="min-h-[52px] flex-row items-center justify-center rounded-xl bg-persimmon-600 px-4 active:bg-persimmon-700"
+            className="mt-2 min-h-[52px] flex-row items-center justify-center rounded-xl bg-persimmon-600 px-4 active:bg-persimmon-700"
           >
             <Ionicons
               name="add-circle"

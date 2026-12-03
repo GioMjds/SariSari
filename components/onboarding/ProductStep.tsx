@@ -91,7 +91,7 @@ export function ProductStep({
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View className="flex-row gap-x-2">
+          <View className="flex-row gap-x-3">
             {PRACTICE_SAMPLE_PRODUCTS.map((sample) => {
               const name = t(`samples.${sample.key}`);
               return (
@@ -104,7 +104,7 @@ export function ProductStep({
                     price: formatPesos(sample.price),
                     stock: sample.stock,
                   })}
-                  className="min-h-[44px] justify-center rounded-lg border border-dashed border-paper-400 bg-paper-50 px-3 py-2 active:bg-paper-100"
+                  className="min-h-[48px] justify-center rounded-lg border border-dashed border-paper-400 bg-paper-50 px-3 py-2 active:bg-paper-100"
                 >
                   <StyledText
                     variant="extrabold"

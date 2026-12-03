@@ -90,7 +90,7 @@ export function PaymentStep({
             onPress={advanceHere}
             accessibilityRole="button"
             accessibilityLabel={t('payButton')}
-            className="min-h-[48px] items-center justify-center rounded-lg bg-persimmon-600 px-4 active:bg-persimmon-700"
+            className="mt-2 min-h-[48px] items-center justify-center rounded-lg bg-persimmon-600 px-4 active:bg-persimmon-700"
           >
             <StyledText variant="extrabold" className="text-base text-paper-50">
               {t('payButton')}
