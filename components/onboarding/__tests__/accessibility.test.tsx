@@ -89,5 +89,13 @@ describe('TopBar accessibility', () => {
   it('hides Skip where skipping makes no sense', async () => {
     await render(<TopBar step="welcome" />);
     expect(screen.queryByLabelText('skipA11y')).toBeNull();
+    expect(screen.queryByLabelText('backA11y')).toBeNull();
+  });
+
+  it('offers a labelled Back button on middle screens', async () => {
+    const onBack = jest.fn();
+    await render(<TopBar step="utang" onBack={onBack} />);
+    await fireEvent.press(screen.getByLabelText('backA11y'));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

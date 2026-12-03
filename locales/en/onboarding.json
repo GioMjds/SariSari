@@ -2,6 +2,7 @@
   "progressA11y": "Step {{current}} of {{total}}",
   "skip": "Skip",
   "skipA11y": "Skip the practice and go to the end",
+  "backA11y": "Go back to the previous screen",
   "next": "Next",
   "start": "Start",
   "openStore": "Open the store",

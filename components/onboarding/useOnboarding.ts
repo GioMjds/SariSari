@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { BackHandler } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/lib/i18n';
@@ -158,6 +159,7 @@ export function useOnboarding() {
     (s: OnboardingFlowState, found: Issue) => {
       setIssue(found);
       setMoment({ kind: 'issue', issue: found });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       track({
         name: 'onboarding_error',
         step: s.step,
@@ -210,6 +212,11 @@ export function useOnboarding() {
 
     void saveOnboardingProgress(snapshot).catch(() => {});
   }, [state?.step, state?.subStep, state?.sandbox, isPreview]);
+
+  // A light tap on each correct action, alongside Sari's hop.
+  useEffect(() => {
+    if (cheer > 0) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, [cheer]);
 
   useEffect(() => {
     if (!moment) return;
@@ -341,6 +348,8 @@ export function useOnboarding() {
     dispatch({ type: 'skip' });
   }, [track]);
 
+  const back = useCallback(() => dispatch({ type: 'back' }), []);
+
   const setKeepProducts = useCallback(
     (keep: boolean) => dispatch({ type: 'setKeepProducts', keep }),
     [],
@@ -370,6 +379,7 @@ export function useOnboarding() {
     primary,
     primaryLabel,
     skip,
+    back,
     setStoreName,
     setOwnerName,
     setKeepProducts,

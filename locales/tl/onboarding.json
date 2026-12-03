@@ -2,6 +2,7 @@
   "progressA11y": "Hakbang {{current}} sa {{total}}",
   "skip": "Laktawan",
   "skipA11y": "Laktawan ang pagsasanay at pumunta sa dulo",
+  "backA11y": "Bumalik sa nakaraang screen",
   "next": "Susunod",
   "start": "Simulan",
   "openStore": "Buksan ang tindahan",

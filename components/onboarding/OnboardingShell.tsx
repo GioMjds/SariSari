@@ -39,8 +39,8 @@ import { StepTransition } from './StepTransition';
 import { TopBar } from './TopBar';
 import type { useOnboarding } from './useOnboarding';
 
-// Primary button (54) plus the bar's top padding, so a focused field scrolls clear of it.
-const ACTION_BAR_HEIGHT = 66;
+// Primary button (60) plus the bar's top padding, so a focused field scrolls clear of it.
+const ACTION_BAR_HEIGHT = 76;
 
 type OnboardingShellProps = ReturnType<typeof useOnboarding>;
 
@@ -77,16 +77,29 @@ export function OnboardingShell(props: OnboardingShellProps) {
   const onLanded = useCallback(() => setLandedStep(step ?? null), [step]);
 
   // Paint the page colour while progress loads, so the screen never flashes blank.
-  if (!state) return <View className="flex-1 bg-paper-200" />;
+  if (!state)
+    return (
+      <View className="flex-1 bg-paper-200">
+        <StatusBar style="dark" hidden />
+      </View>
+    );
 
   const showSkip = state.step !== 'welcome' && state.step !== 'finish';
   const hero = isHeroSubStep(state) && !keyboardOpen;
   const spotTarget = landedStep === state.step ? targetFor(state) : null;
 
   return (
-    <View className="flex-1 bg-paper-200" style={{ paddingTop: insets.top }}>
-      <StatusBar style="dark" />
-      <TopBar step={state.step} onSkip={showSkip ? skip : undefined} />
+    <View
+      className="flex-1 bg-paper-200"
+      // The status bar is hidden; the inset still keeps content clear of a notch.
+      style={{ paddingTop: Math.max(insets.top, 8) }}
+    >
+      <StatusBar style="dark" hidden />
+      <TopBar
+        step={state.step}
+        onSkip={showSkip ? skip : undefined}
+        onBack={showSkip ? props.back : undefined}
+      />
       <SariStage
         state={sariStateFor(state, moment)}
         line={lineFor(t, state, moment)}
@@ -106,7 +119,9 @@ export function OnboardingShell(props: OnboardingShellProps) {
           contentContainerStyle={{
             flexGrow: 1,
             paddingHorizontal: 16,
-            paddingVertical: 8,
+            paddingTop: 8,
+            // Keeps the last work-area button well clear of the action bar.
+            paddingBottom: 24,
           }}
         >
           <Spotlight
@@ -122,7 +137,7 @@ export function OnboardingShell(props: OnboardingShellProps) {
       </Animated.View>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View
-          className="bg-paper-200 px-4 pt-3"
+          className="border-t border-paper-300 bg-paper-200 px-4 pt-4"
           style={{ paddingBottom: insets.bottom + 12 }}
         >
           {state.step === 'welcome' && state.subStep === 'greet' ? (
@@ -134,7 +149,7 @@ export function OnboardingShell(props: OnboardingShellProps) {
             accessibilityRole="button"
             accessibilityLabel={primaryLabel}
             accessibilityState={{ disabled: !canGoOn, busy: saving }}
-            style={{ minHeight: 56 }}
+            style={{ minHeight: 60 }}
             className={`items-center justify-center rounded-lg px-4 py-4 ${
               canGoOn
                 ? 'bg-persimmon-600 active:bg-persimmon-700'
@@ -146,7 +161,7 @@ export function OnboardingShell(props: OnboardingShellProps) {
             ) : (
               <StyledText
                 variant="extrabold"
-                className={`text-base ${canGoOn ? 'text-paper-50' : 'text-ink-500'}`}
+                className={`text-lg ${canGoOn ? 'text-paper-50' : 'text-ink-500'}`}
               >
                 {primaryLabel}
               </StyledText>
