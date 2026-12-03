@@ -18,7 +18,6 @@ import { StyledText } from '@/components/elements';
 import type { TargetRect } from '@/components/guides';
 import { LegalConsentNote } from '@/components/settings/legal';
 import { stepIndex, type StepId } from '@/lib/onboardingFlow';
-import { LanguageToggle } from './LanguageToggle';
 import { NameField } from './NameField';
 import { ONBOARDING_COLORS } from './palette';
 import { FinishStep } from './FinishStep';
@@ -157,39 +156,24 @@ export function OnboardingShell(props: OnboardingShellProps) {
 }
 
 function WorkArea(props: OnboardingShellProps) {
-  const {
-    state,
-    ownerError,
-    primary,
-    setStoreName,
-    setOwnerName,
-    fixedT,
-    setLanguage,
-  } = props;
+  const { state, ownerError, primary, setStoreName, setOwnerName, fixedT } =
+    props;
   const { t } = useTranslation('onboarding');
   const storeTarget = useOnboardingTarget(TARGET.storeName);
   if (!state) return null;
 
   if (state.step === 'welcome') {
-    const showToggle = ['askName', 'confirmName', 'ready'].includes(
-      state.subStep,
-    );
-    if (!showToggle) return null;
+    if (state.subStep !== 'askName') return null;
     return (
-      <View>
-        {state.subStep === 'askName' ? (
-          <View {...storeTarget}>
-            <NameField
-              label={t('storeNameLabel')}
-              hint={t('storeNameHint')}
-              placeholder={fixedT('storeNamePlaceholder')}
-              value={state.storeName}
-              onChangeText={setStoreName}
-              onSubmit={primary}
-            />
-          </View>
-        ) : null}
-        <LanguageToggle value={state.language} onChange={setLanguage} />
+      <View {...storeTarget}>
+        <NameField
+          label={t('storeNameLabel')}
+          hint={t('storeNameHint')}
+          placeholder={fixedT('storeNamePlaceholder')}
+          value={state.storeName}
+          onChangeText={setStoreName}
+          onSubmit={primary}
+        />
       </View>
     );
   }

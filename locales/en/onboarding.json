@@ -17,9 +17,6 @@
 
   "save": "Save",
   "payNow": "Paid",
-  "languageTl": "Filipino",
-  "languageEn": "English",
-  "languageHint": "This only changes the name example and the Start button.",
   "samplesTitle": "Sample products",
   "sampleHint": "{{price}}, {{stock}} in stock. Tap to fill the form.",
   "productNameLabel": "Product name",

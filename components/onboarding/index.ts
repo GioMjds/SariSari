@@ -1,6 +1,5 @@
 export * from './cutoutPath';
 export * from './FinishStep';
-export * from './LanguageToggle';
 export * from './NameField';
 export * from './OnboardingShell';
 export * from './palette';

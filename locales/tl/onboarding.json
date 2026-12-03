@@ -17,9 +17,6 @@
 
   "save": "I-save",
   "payNow": "Bayad na",
-  "languageTl": "Filipino",
-  "languageEn": "English",
-  "languageHint": "Binabago lang nito ang halimbawa sa pangalan at ang Simulan.",
   "samplesTitle": "Halimbawa ng paninda",
   "sampleHint": "{{price}}, {{stock}} ang stock. Pindutin para ilagay sa form.",
   "productNameLabel": "Pangalan ng paninda",

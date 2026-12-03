@@ -34,7 +34,12 @@ import {
   saveOnboardingProgress,
 } from '@/lib/onboardingStorage';
 import { useToastStore } from '@/stores';
-import { PRACTICE_SAMPLE_PRODUCTS, type PracticeSampleKey } from '@/constants';
+import {
+  LEGAL_VERSION,
+  PRACTICE_SAMPLE_PRODUCTS,
+  type PracticeSampleKey,
+} from '@/constants';
+import { saveLegalConsent } from '@/lib/legalConsentStorage';
 import {
   EMPTY_DRAFT,
   issueField,
@@ -251,6 +256,8 @@ export function useOnboarding() {
             quantity: p.stock,
           });
         }
+        // Consent first: a failed save leaves the run retryable instead of completed without it.
+        await saveLegalConsent(LEGAL_VERSION);
         await markOnboardingComplete({
           ownerName: s.ownerName.trim(),
           storeName: s.storeName.trim(),
@@ -364,8 +371,6 @@ export function useOnboarding() {
     moment,
     cheer,
     fixedT,
-    setLanguage: (next: 'tl' | 'en') =>
-      dispatch({ type: 'setLanguage', language: next }),
     setDraftField: (field: keyof Draft, value: string) => {
       setIssue(null);
       setDraft((d) => ({ ...d, [field]: value }));
