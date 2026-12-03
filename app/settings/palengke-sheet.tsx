@@ -34,7 +34,7 @@ function PalengkeSheet() {
     if (!plan || plan.totalItemsCount === 0) return;
     const ok = await exportMutation.mutateAsync({
       plan,
-      storeName: profile?.storeName ?? 'SariSari',
+      storeName: profile?.storeName?.trim() || 'SariSari',
       format,
     });
     if (!ok && format === 'pdf') {

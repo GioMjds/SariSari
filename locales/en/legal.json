@@ -19,7 +19,6 @@
   "privacyS5P1": "You can back up, restore, and remove your data at any time. See Data and storage for how. If you enter data about other people, you are responsible for handling it fairly. See the Credit and customer-data notice.",
   "privacyS6H": "Changes and contact",
   "privacyS6P1": "If this policy changes, the new text appears here with a new date. Continuing to use the app after a change means you accept it.",
-  "privacyS6P2": "Contact: [contact details to be added by the app owner before release].",
 
   "termsTitle": "Terms of Service",
   "termsS1H": "Using the app",
@@ -75,5 +74,11 @@
   "creditS3H": "Keep it private",
   "creditS3P1": "Do not post or share customer records without their consent. Protect your phone with a lock, and keep your Owner PIN private.",
   "creditS4H": "Customer requests",
-  "creditS4P1": "If a customer asks to see or correct their information, you can show or update the record in the app. Keep any unpaid balance on the books until it is settled."
+  "creditS4P1": "If a customer asks to see or correct their information, you can show or update the record in the app. Keep any unpaid balance on the books until it is settled.",
+
+  "consentUpdateTitle": "We updated our terms",
+  "consentUpdateBody": "Please take a moment to read how SariSari handles your data and the rules for using it. Your store records stay on your phone.",
+  "consentContinue": "Continue",
+  "consentDialogTitle": "Terms and policies",
+  "consentCheck": "I have read and agree to the Terms of Service, Privacy Policy, and the notices above."
 }

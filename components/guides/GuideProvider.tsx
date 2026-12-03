@@ -21,6 +21,7 @@ import { isOnScreen, isWithinBand, toHole } from './layout';
 import { GUIDES, stepsOf, type GuideId } from './registry';
 import { markGuideSeen } from './storage';
 import {
+  measureNode,
   measureScrollViewport,
   scrollNodeIntoView,
   type ScrollRef,
@@ -90,17 +91,6 @@ function createTask() {
       timers.clear();
     },
   };
-}
-
-function measureNode(
-  node: ViewInstance | null | undefined,
-): Promise<TargetRect | null> {
-  if (!node) return Promise.resolve(null);
-  return new Promise((resolve) =>
-    node.measureInWindow((x, y, width, height) =>
-      resolve(width === 0 && height === 0 ? null : { x, y, width, height }),
-    ),
-  );
 }
 
 async function locate(

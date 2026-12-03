@@ -2,6 +2,9 @@ import { format, subDays } from 'date-fns';
 import type { SalesDataPoint } from '@/types/reports.types';
 import type { PayablesDueSummary } from '@/types/supplierPayables.types';
 
+/** Rows the Home feed shows before See all. */
+export const HOME_ACTIVITY_LIMIT = 5;
+
 export type HomeDestination =
   | 'addProduct'
   | 'inventory'
@@ -11,6 +14,7 @@ export type HomeDestination =
   | 'newSale'
   | 'reports'
   | 'cashEntries'
+  | 'activity'
   | 'receipts'
   | 'supplierPayables';
 

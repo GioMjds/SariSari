@@ -4,13 +4,15 @@ import {
   DashboardErrorState,
   DashboardMoneyToday,
   DashboardQuickActions,
-  DashboardRecentSales,
+  DashboardRecentActivity,
   DashboardTodayCard,
   DashboardTopSellers,
   GettingStartedCard,
   HomeDestination,
   HomeOverviewSkeleton,
 } from '@/components/home';
+import { activityHref } from '@/components/activity';
+import type { ActivityItem } from '@/types/activity.types';
 import { GuideTarget, useScreenGuide } from '@/components/guides';
 import { useTabBarBottomOffset } from '@/components/layout';
 import { RefreshableScrollView } from '@/components/ui';
@@ -30,11 +32,11 @@ const routes = {
   newSale: '/(tabs)/sales/pos',
   reports: '/settings/reports',
   cashEntries: '/settings/cash-entries',
+  activity: '/activity' as Href,
   receipts: '/(tabs)/sales/receipts' as Href,
   supplierPayables: '/(edit-forms)/supplier-payables' as Href,
 } satisfies Record<HomeDestination, Href>;
 
-const SALE_DETAILS = '/(edit-forms)/sale-details/';
 // Tablet and landscape widths get two columns instead of one stretched phone column.
 const WIDE_MIN_WIDTH = 768;
 const CONTENT_MAX_WIDTH = 1200;
@@ -49,7 +51,9 @@ function HomeScreen() {
   const {
     stats,
     productCount,
-    recentSales,
+    recentActivity,
+    activityFailed,
+    retryActivity,
     topSellers,
     today,
     week,
@@ -85,9 +89,9 @@ function HomeScreen() {
   const goUtang = useCallback(() => go('utang'), [go]);
   const goReports = useCallback(() => go('reports'), [go]);
   const goCashEntries = useCallback(() => go('cashEntries'), [go]);
-  const goReceipts = useCallback(() => go('receipts'), [go]);
-  const openSale = useCallback(
-    (id: number) => router.push(`${SALE_DETAILS}${id}` as Href),
+  const goActivity = useCallback(() => go('activity'), [go]);
+  const openActivity = useCallback(
+    (item: ActivityItem) => router.push(activityHref(item)),
     [router],
   );
 
@@ -168,11 +172,13 @@ function HomeScreen() {
               />
             </Prof>
 
-            <Prof id="Home:DashboardRecentSales">
-              <DashboardRecentSales
-                sales={recentSales}
-                onOpenSale={openSale}
-                onSeeAll={goReceipts}
+            <Prof id="Home:DashboardRecentActivity">
+              <DashboardRecentActivity
+                items={recentActivity}
+                isError={activityFailed}
+                onRetry={retryActivity}
+                onOpenItem={openActivity}
+                onSeeAll={goActivity}
               />
             </Prof>
           </View>

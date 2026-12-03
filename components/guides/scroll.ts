@@ -3,6 +3,18 @@ import type { TargetRect, ViewInstance } from './types';
 /** What a screen hands to useScreenGuide: a ref to its ScrollView, FlatList or RefreshableScrollView. */
 export type ScrollRef = { readonly current: unknown };
 
+/** Window rect of a view, or null when it is missing or has no size yet. */
+export function measureNode(
+  node: ViewInstance | null | undefined,
+): Promise<TargetRect | null> {
+  if (!node) return Promise.resolve(null);
+  return new Promise((resolve) =>
+    node.measureInWindow((x, y, width, height) =>
+      resolve(width === 0 && height === 0 ? null : { x, y, width, height }),
+    ),
+  );
+}
+
 type ScrollViewLike = {
   scrollTo: (options: { y: number; animated?: boolean }) => void;
   getInnerViewRef?: () => unknown;

@@ -79,7 +79,7 @@ export function SettingsRow({
         </View>
       ) : null}
       <View className="flex-1">
-        <StyledText variant="semibold" className="text-sm text-ink-700">
+        <StyledText variant="semibold" className="text-base text-ink-700">
           {label}
         </StyledText>
         <StyledText variant="regular" className="text-sm text-ink-500 mt-0.5">

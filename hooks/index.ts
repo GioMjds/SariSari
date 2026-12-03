@@ -1,3 +1,4 @@
+export * from './useActivity';
 export * from './useAppInfo';
 export * from './useBackup';
 export * from './useBarcodeResolver';

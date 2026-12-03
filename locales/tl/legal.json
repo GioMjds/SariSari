@@ -19,7 +19,6 @@
   "privacyS5P1": "Maaari mong i-back up, i-restore, at alisin ang data mo anumang oras. Tingnan ang Data at storage para sa paraan. Kung maglalagay ka ng data tungkol sa ibang tao, ikaw ang responsable sa maayos na paghawak nito. Tingnan ang Paunawa sa utang at data ng customer.",
   "privacyS6H": "Mga pagbabago at contact",
   "privacyS6P1": "Kapag nagbago ang patakarang ito, lalabas dito ang bagong teksto na may bagong petsa. Ang patuloy na paggamit ng app pagkatapos ng pagbabago ay nangangahulugang tinatanggap mo ito.",
-  "privacyS6P2": "Contact: [ilalagay ng may-ari ng app ang contact details bago ang release].",
 
   "termsTitle": "Mga Tuntunin ng Serbisyo",
   "termsS1H": "Paggamit ng app",
@@ -75,5 +74,11 @@
   "creditS3H": "Ingatan ito",
   "creditS3P1": "Huwag mag-post o magbahagi ng tala ng customer nang walang pahintulot nila. Lagyan ng lock ang telepono mo at ingatan ang Owner PIN mo.",
   "creditS4H": "Hiling ng customer",
-  "creditS4P1": "Kung gustong makita o ipaayos ng customer ang impormasyon nila, maaari mong ipakita o i-update ang tala sa app. Panatilihin sa libro ang anumang hindi pa bayad hanggang maayos ito."
+  "creditS4P1": "Kung gustong makita o ipaayos ng customer ang impormasyon nila, maaari mong ipakita o i-update ang tala sa app. Panatilihin sa libro ang anumang hindi pa bayad hanggang maayos ito.",
+
+  "consentUpdateTitle": "Na-update ang aming mga tuntunin",
+  "consentUpdateBody": "Maglaan ng sandali para basahin kung paano hinahawakan ng SariSari ang data mo at ang mga patakaran sa paggamit nito. Nananatili sa telepono mo ang mga tala ng tindahan.",
+  "consentContinue": "Magpatuloy",
+  "consentDialogTitle": "Mga tuntunin at patakaran",
+  "consentCheck": "Nabasa ko at sumasang-ayon ako sa Tuntunin ng Serbisyo, Patakaran sa Privacy, at sa mga abiso sa itaas."
 }

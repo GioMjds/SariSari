@@ -149,6 +149,13 @@
   "legal": {
     "section": "Legal",
     "intro": "Paano hinahawakan ng app ang data mo, at ang mga patakaran sa paggamit nito.",
-    "hint": "Binubuksan ang dokumentong ito"
+    "hint": "Binubuksan ang dokumentong ito",
+    "sub": {
+      "privacy": "Ano ang kinokolekta at paano ginagamit",
+      "terms": "Ang mga patakaran sa paggamit ng SariSari",
+      "data": "Saan naka-save ang mga record mo",
+      "permissions": "Bakit humihingi ng access ang app",
+      "credit": "Paghawak sa utang at detalye ng customer"
+    }
   }
 }

@@ -17,3 +17,4 @@ export * from './ui/Tooltip.types';
 export * from './stocktake.types';
 export * from './settings.types';
 export * from './corrections.types';
+export * from './activity.types';

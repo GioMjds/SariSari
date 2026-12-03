@@ -9,6 +9,7 @@ import { SariDelete } from './states/SariDelete';
 import { SariEmpty } from './states/SariEmpty';
 import { SariError } from './states/SariError';
 import { SariExit } from './states/SariExit';
+import { SariGuide } from './states/SariGuide';
 import { SariInventory } from './states/SariInventory';
 import { SariLoading } from './states/SariLoading';
 import { SariLowStock } from './states/SariLowStock';
@@ -133,6 +134,8 @@ function renderState(state: SariState, size: number, animate: boolean) {
       return <SariSaleRecorded size={size} animate={animate} />;
     case 'utang-recorded':
       return <SariUtangRecorded size={size} animate={animate} />;
+    case 'guide':
+      return <SariGuide size={size} animate={animate} />;
     case 'unimplemented':
       return <SariUnimplemented size={size} animate={animate} />;
   }

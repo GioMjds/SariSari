@@ -93,7 +93,7 @@ function SalesExport() {
   const onShare = async () => {
     if (!rows) return;
     const ok = await share.mutateAsync({
-      storeName: profile?.storeName ?? 'SariSari',
+      storeName: profile?.storeName?.trim() || 'SariSari',
       rows,
     });
     if (!ok) Alert.alert(t('shareFailed'));

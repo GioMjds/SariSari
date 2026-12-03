@@ -118,18 +118,21 @@ void i18n.use(initReactI18next).init({
  * default is never visible.
  */
 export const initI18n = async (): Promise<void> => {
-  let savedLanguage: string | null = null;
-  try {
-    savedLanguage = await AsyncStorage.getItem(LANGUAGE_KEY);
-  } catch (error) {
-    console.warn('Could not read saved language preference:', error);
-  }
-
-  const initialLanguage: SupportedLanguage =
-    savedLanguage === 'tl' ? 'tl' : 'en';
+  const initialLanguage: SupportedLanguage = (await getSavedLanguage()) ?? 'en';
 
   if (i18n.language !== initialLanguage) {
     await i18n.changeLanguage(initialLanguage);
+  }
+};
+
+/** The language the owner chose, or null when no choice was ever saved. */
+export const getSavedLanguage = async (): Promise<SupportedLanguage | null> => {
+  try {
+    const saved = await AsyncStorage.getItem(LANGUAGE_KEY);
+    return saved === 'tl' || saved === 'en' ? saved : null;
+  } catch (error) {
+    console.warn('Could not read saved language preference:', error);
+    return null;
   }
 };
 

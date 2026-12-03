@@ -21,4 +21,5 @@ export const SARI_STILLS: Record<SariState, number> = {
   customers: require('@/assets/images/sari-stills/customers.webp'),
   'sale-recorded': require('@/assets/images/sari-stills/sale-recorded.webp'),
   'utang-recorded': require('@/assets/images/sari-stills/utang-recorded.webp'),
+  guide: require('@/assets/images/sari-stills/guide.webp'),
 };

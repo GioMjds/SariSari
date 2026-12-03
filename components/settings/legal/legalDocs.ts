@@ -11,7 +11,7 @@ export interface LegalDoc {
 }
 
 export const LEGAL_DOCS = [
-  { id: 'privacy', icon: 'lock', sections: [2, 2, 1, 2, 1, 2] },
+  { id: 'privacy', icon: 'lock', sections: [2, 2, 1, 2, 1, 1] },
   { id: 'terms', icon: 'file-text-o', sections: [1, 1, 1, 2, 1, 2] },
   { id: 'data', icon: 'database', sections: [2, 2, 1, 2] },
   { id: 'permissions', icon: 'shield', sections: [1, 1, 1, 2] },

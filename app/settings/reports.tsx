@@ -321,9 +321,9 @@ function ReportsScreen() {
             }}
           />
           {sari.state ? (
-            <SariMascot state={sari.state} size={96} animated={false} defer />
+            <SariMascot state={sari.state} size={130} animated={false} />
           ) : (
-            <View style={{ width: 96, height: 96 }} />
+            <View style={{ width: 130, height: 130 }} />
           )}
         </View>
 
