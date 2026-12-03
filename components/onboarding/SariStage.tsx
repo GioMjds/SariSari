@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
@@ -64,7 +64,7 @@ interface SariStageProps {
  * of travel, then hops in from the other side and lands before she speaks.
  * Only this one Sari is ever mounted; she is decorative, the bubble talks.
  */
-export function SariStage({ state, line, stepKey, mode, onLanded, pointAt, cheer = 0, onPress }: SariStageProps) {
+export const SariStage = memo(function SariStage({ state, line, stepKey, mode, onLanded, pointAt, cheer = 0, onPress }: SariStageProps) {
   // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
   const startupReduced = useStartupReducedMotion();
   const reducedMotion = useReducedMotion() || startupReduced;
@@ -231,4 +231,4 @@ export function SariStage({ state, line, stepKey, mode, onLanded, pointAt, cheer
       </Animated.View>
     </Animated.View>
   );
-}
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
@@ -10,7 +11,7 @@ interface TopBarProps {
 }
 
 /** Onboarding top bar: step progress dots on the left, Laktawan on the right. */
-export function TopBar({ step, onSkip }: TopBarProps) {
+export const TopBar = memo(function TopBar({ step, onSkip }: TopBarProps) {
   const { t } = useTranslation('onboarding');
   const current = stepIndex(step);
 
@@ -54,4 +55,4 @@ export function TopBar({ step, onSkip }: TopBarProps) {
       ) : null}
     </View>
   );
-}
+});

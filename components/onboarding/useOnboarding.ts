@@ -94,7 +94,8 @@ export function useOnboarding() {
   const isPreview = preview === '1';
   const addToast = useToastStore((s) => s.addToast);
   const { t } = useTranslation('onboarding');
-  const { mutateAsync: insertProduct } = useProducts(false).insertProductMutation;
+  const { mutateAsync: insertProduct } =
+    useProducts(false).insertProductMutation;
 
   const [state, dispatch] = useReducer(reducer, null);
   const [saving, setSaving] = useState(false);
@@ -350,6 +351,12 @@ export function useOnboarding() {
     [],
   );
 
+  // Reads the latest state through the ref, so the memoized stage keeps one handler while the owner types.
+  const wave = useCallback(() => {
+    if (latest.current?.step === 'welcome' && !issue)
+      setMoment({ kind: 'wave' });
+  }, [issue]);
+
   const setOwnerName = useCallback((name: string) => {
     setOwnerError(false);
     dispatch({ type: 'setOwnerName', name });
@@ -419,8 +426,6 @@ export function useOnboarding() {
         track({ name: 'notif_prime_accepted' });
       if (alive.current) dispatch({ type: 'advance', from: s });
     },
-    wave: () => {
-      if (state?.step === 'welcome' && !issue) setMoment({ kind: 'wave' });
-    },
+    wave,
   };
 }

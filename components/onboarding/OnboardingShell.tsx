@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -73,8 +73,11 @@ export function OnboardingShell(props: OnboardingShellProps) {
   const step = state?.step;
 
   useEffect(() => setLandedStep(null), [step]);
+  // Stable, so the memoized stage skips renders caused by typing.
+  const onLanded = useCallback(() => setLandedStep(step ?? null), [step]);
 
-  if (!state) return null;
+  // Paint the page colour while progress loads, so the screen never flashes blank.
+  if (!state) return <View className="flex-1 bg-paper-200" />;
 
   const showSkip = state.step !== 'welcome' && state.step !== 'finish';
   const hero = isHeroSubStep(state) && !keyboardOpen;
@@ -89,7 +92,7 @@ export function OnboardingShell(props: OnboardingShellProps) {
         line={lineFor(t, state, moment)}
         stepKey={index}
         mode={hero ? 'hero' : 'compact'}
-        onLanded={() => setLandedStep(state.step)}
+        onLanded={onLanded}
         pointAt={spotTarget ? pointAt : null}
         cheer={cheer}
         onPress={state.step === 'welcome' ? wave : undefined}
