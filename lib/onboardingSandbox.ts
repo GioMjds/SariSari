@@ -153,6 +153,40 @@ export function cartTotal(sandbox: Sandbox): Pesos {
 export const practiceProducts = (sandbox: Sandbox): SandboxProduct[] =>
   sandbox.products.filter((p) => !p.seeded);
 
+/** The stock the owner typed when adding the product, before practice sales and restocks moved it. */
+export function enteredStock(sandbox: Sandbox, product: SandboxProduct): number {
+  const sold = sandbox.sales.reduce(
+    (sum, sale) =>
+      sum +
+      sale.lines.reduce(
+        (n, line) => n + (line.productId === product.id ? line.qty : 0),
+        0,
+      ),
+    0,
+  );
+  const restocked = sandbox.restocks.reduce(
+    (sum, r) => sum + (r.productId === product.id ? r.qty : 0),
+    0,
+  );
+  return product.stock + sold - restocked;
+}
+
+export type KeptProduct = { name: string; price: Pesos; stock: number };
+
+/**
+ * What the finish step may write to the real store: the owner's own products
+ * when they chose to keep them, nothing otherwise. Sales, utang and the seeded
+ * store items are never included.
+ */
+export const productsToKeep = (sandbox: Sandbox, keep: boolean): KeptProduct[] =>
+  keep
+    ? practiceProducts(sandbox).map((p) => ({
+        name: p.name,
+        price: p.price,
+        stock: enteredStock(sandbox, p),
+      }))
+    : [];
+
 /** Which core actions the owner has done once; drives the finish checklist. */
 export function practiceProgress(sandbox: Sandbox) {
   return {

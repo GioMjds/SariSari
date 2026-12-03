@@ -231,6 +231,26 @@ describe('onboardingFlow', () => {
     expect(flowReducer(done, { type: 'setOwnerName', name: 'X' })).toBe(done);
   });
 
+  it('stores the keep-products choice, which starts as start clean', () => {
+    const state = at('finish', 'choice');
+    expect(state.keepProducts).toBe(false);
+    expect(flowReducer(state, { type: 'setKeepProducts', keep: true }).keepProducts).toBe(true);
+  });
+
+  it('asks the choice only when the owner added a product', () => {
+    const skipped = flowReducer(at('product', 'intro'), { type: 'skip' });
+    const named = flowReducer(skipped, { type: 'setOwnerName', name: 'Nena' });
+    expect(skipped.skipped).toBe(true);
+    expect(advanceFrom(advanceFrom(advanceFrom(named))).subStep).toBe('ready');
+
+    let withProduct = flowReducer(at('finish', 'ownerName'), {
+      type: 'sandbox',
+      op: { type: 'addProduct', name: 'Kape', price: 10, stock: 25 },
+    });
+    withProduct = flowReducer(withProduct, { type: 'setOwnerName', name: 'Nena' });
+    expect(advanceFrom(withProduct).subStep).toBe('choice');
+  });
+
   it('stores the store name and Screen 1 language choice', () => {
     let state = createFlowState(NAMES);
     state = flowReducer(state, { type: 'setStoreName', name: 'Tindahan ni Nena' });

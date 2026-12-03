@@ -10,6 +10,7 @@ import {
   createSandbox,
   practiceProducts,
   practiceProgress,
+  productsToKeep,
   seedProductId,
   validatePayment,
   validateProduct,
@@ -286,6 +287,32 @@ describe('onboardingSandbox', () => {
 });
 
 describe('onboarding finish cleanup', () => {
-  it.todo('"start clean" writes nothing to the real stores');
-  it.todo('"keep products" copies owner products only, never sales or utang');
+  // The owner's Kape: 25 entered, 2 sold, 10 restocked, so 33 on hand.
+  const practiced = (): Sandbox => {
+    let sandbox = run(createSandbox(NAMES), {
+      type: 'addProduct',
+      name: 'Kape',
+      price: 10,
+      stock: 25,
+    });
+    const kape = practiceProducts(sandbox)[0]!.id;
+    sandbox = run(sandbox, { type: 'addToCart', productId: kape });
+    sandbox = run(sandbox, { type: 'addToCart', productId: kape });
+    sandbox = run(sandbox, { type: 'recordSale', payment: 'cash', at: AT });
+    return run(sandbox, { type: 'restock', productId: kape, qty: 10, at: AT });
+  };
+
+  it('"start clean" keeps nothing, however much was practiced', () => {
+    expect(productsToKeep(practiced(), false)).toEqual([]);
+  });
+
+  it('"keep products" copies the owner products only, never seeds, sales or utang', () => {
+    // Seeded store items alone leave nothing to copy.
+    expect(productsToKeep(createSandbox(NAMES), true)).toEqual([]);
+    // Utang and sales ride along in the sandbox but never in the copy.
+    expect(productsToKeep(withRosaUtang().sandbox, true)).toHaveLength(1);
+    expect(productsToKeep(practiced(), true)).toEqual([
+      { name: 'Kape', price: 10, stock: 25 },
+    ]);
+  });
 });

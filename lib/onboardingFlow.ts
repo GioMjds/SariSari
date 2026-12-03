@@ -3,6 +3,7 @@ import {
   balanceOf,
   createSandbox,
   isSandbox,
+  practiceProducts,
   practiceProgress,
   type Sandbox,
   type SandboxOp,
@@ -85,6 +86,8 @@ export type OnboardingFlowState = FlowPosition & {
   language: OnboardingLanguage;
   storeName: string;
   ownerName: string;
+  /** Finish choice: keep the owner's practice products (default) or start clean. */
+  keepProducts: boolean;
   completed: boolean;
   skipped: boolean;
 };
@@ -96,6 +99,7 @@ export type FlowAction =
   | { type: 'skip' }
   | { type: 'setStoreName'; name: string }
   | { type: 'setOwnerName'; name: string }
+  | { type: 'setKeepProducts'; keep: boolean }
   | { type: 'setLanguage'; language: OnboardingLanguage }
   /** Applies the op; advances too when the op is accepted and the state is at `advanceFrom`. */
   | { type: 'sandbox'; op: SandboxOp; advanceFrom?: FlowPosition }
@@ -111,6 +115,7 @@ export function createFlowState(
     language: 'tl',
     storeName: '',
     ownerName: '',
+    keepProducts: false,
     completed: false,
     skipped: false,
   };
@@ -158,7 +163,12 @@ function advance(state: OnboardingFlowState): OnboardingFlowState {
   const subs = subStepsOf(state.step);
   const subIndex = subs.indexOf(state.subStep);
   if (subIndex < subs.length - 1) {
-    return moveTo(state, state.step, subIndex + 1);
+    // Nothing to keep when no product was added (a skipped run), so the choice is not asked.
+    const skipChoice =
+      state.step === 'finish' &&
+      subs[subIndex + 1] === 'choice' &&
+      practiceProducts(state.sandbox).length === 0;
+    return moveTo(state, state.step, subIndex + (skipChoice ? 2 : 1));
   }
   const next = STEPS[stepIndex(state.step) + 1];
   if (!next || !stepDone(state.step, state.sandbox)) return state;
@@ -190,6 +200,8 @@ export function flowReducer(
       return { ...state, storeName: action.name };
     case 'setOwnerName':
       return { ...state, ownerName: action.name };
+    case 'setKeepProducts':
+      return { ...state, keepProducts: action.keep };
     case 'setLanguage':
       return { ...state, language: action.language };
     case 'sandbox': {
@@ -218,6 +230,7 @@ export function isFlowState(value: unknown): value is OnboardingFlowState {
     (v.language === 'tl' || v.language === 'en') &&
     typeof v.storeName === 'string' &&
     typeof v.ownerName === 'string' &&
+    typeof v.keepProducts === 'boolean' &&
     typeof v.completed === 'boolean' &&
     typeof v.skipped === 'boolean' &&
     isSandbox(v.sandbox)
