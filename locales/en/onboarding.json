@@ -14,7 +14,6 @@
   "ownerNameHint": "So the app knows you as the owner.",
   "ownerNamePlaceholder": "e.g. Aling Nena",
   "ownerNameError": "Enter your name to open the store.",
-  "practiceSoon": "You will practice here. This part is coming soon.",
 
   "save": "Save",
   "payNow": "Paid",
@@ -36,7 +35,8 @@
     "customer": "Enter the customer name.",
     "amount": "Enter an amount above ₱0.",
     "amountMatch": "Enter {{expected}} for this practice.",
-    "overpay": "Only {{owed}} is left to pay."
+    "overpay": "Only {{owed}} is left to pay.",
+    "qty": "Enter a quantity above 0."
   },
   "samples": {
     "kape": "Coffee",
@@ -112,7 +112,7 @@
       "story": "Lots of buyers, so stock is running low. You went to the market early!",
       "bought": "You bought {{qty}} {{product}}. Let's bring them to the store!",
       "productCard": "Back home, tap {{product}}.",
-      "restockButton": "Tap 'Add stock'.",
+      "restockButton": "Tap '{{button}}'.",
       "quantity": "How many did you buy at the market? You brought {{qty}} today.",
       "done": "Nice! {{product}} now has {{stock}} in stock. Ready to sell again!",
       "lowStockHint": "I'll tell you when a product is running low."
@@ -126,7 +126,8 @@
       "notCredit": "She has no cash today. Choose 'Utang'.",
       "amount": "Let's enter an amount above ₱0.",
       "amountMatch": "For practice, let's enter {{expected}}.",
-      "overpay": "Only {{owed}} is left to pay."
+      "overpay": "Only {{owed}} is left to pay.",
+      "qty": "How many did you buy? Let us enter it first."
     },
     "finish": {
       "celebrate": "Great job! Practice is done!",
@@ -167,5 +168,18 @@
   "amountLabel": "Payment amount",
   "reminderTitle": "Utang reminders",
   "remindYes": "Yes, remind me",
-  "remindLater": "Maybe later"
+  "remindLater": "Maybe later",
+  "restockConfirm": "Add the stock",
+  "marketCard": "Bought at the market: {{qty}} {{product}}",
+  "restockCardHint": "Open the product to add stock",
+  "restockQtyLabel": "Quantity bought",
+  "restockOptionalHint": "You can also enter the buying price and the supplier. You do not need them now.",
+  "stockHistoryTitle": "Stock history",
+  "checkProduct": "Added a product",
+  "checkSale": "Made a sale",
+  "checkUtang": "Listed an utang",
+  "checkPayment": "Received a payment",
+  "choiceClear": "Delete the practice data and start",
+  "choiceKeep": "Keep the sample product",
+  "choiceKeepHint": "Only the product is kept, not the sales or the utang."
 }

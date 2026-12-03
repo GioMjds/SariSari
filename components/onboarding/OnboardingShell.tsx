@@ -20,8 +20,10 @@ import { stepIndex, type StepId } from '@/lib/onboardingFlow';
 import { LanguageToggle } from './LanguageToggle';
 import { NameField } from './NameField';
 import { ONBOARDING_COLORS } from './palette';
+import { FinishStep } from './FinishStep';
 import { PaymentStep } from './PaymentStep';
 import { ProductStep } from './ProductStep';
+import { RestockStep } from './RestockStep';
 import { SaleStep } from './SaleStep';
 import { UtangStep } from './UtangStep';
 import { SariStage, STAGE_LAYOUT } from './SariStage';
@@ -231,8 +233,23 @@ function WorkArea(props: OnboardingShellProps) {
     );
   }
 
+  if (state.step === 'restock') {
+    return (
+      <RestockStep
+        state={state}
+        draft={props.draft}
+        issue={props.issue}
+        setDraftField={props.setDraftField}
+        advanceHere={props.advanceHere}
+      />
+    );
+  }
+
   if (state.step === 'finish') {
-    if (state.subStep !== 'ownerName') return null;
+    if (state.subStep !== 'ownerName')
+      return (
+        <FinishStep state={state} setKeepProducts={props.setKeepProducts} />
+      );
     return (
       <NameField
         label={t('ownerNameLabel')}
@@ -246,14 +263,5 @@ function WorkArea(props: OnboardingShellProps) {
     );
   }
 
-  return (
-    <View className="flex-1 items-center justify-center rounded-card border border-dashed border-paper-400 p-6">
-      <StyledText
-        variant="medium"
-        className="text-center text-base text-ink-500"
-      >
-        {t('practiceSoon')}
-      </StyledText>
-    </View>
-  );
+  return null;
 }

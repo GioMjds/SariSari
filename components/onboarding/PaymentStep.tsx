@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
@@ -7,7 +6,6 @@ import {
   INPUT_TEXT_CLASS,
   inputClass,
 } from '@/components/inventory/products/form';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { OnboardingFlowState } from '@/lib/onboardingFlow';
 import { balanceOf } from '@/lib/onboardingSandbox';
 import {
@@ -20,29 +18,8 @@ import {
 } from './practiceStep';
 import { useOnboardingTarget } from './Spotlight';
 import { TARGET } from './stageScript';
+import { useCountTo } from './useCountTo';
 import { BalanceCard, LedgerList } from './UtangCards';
-
-const COUNT_MS = 900;
-
-/** Counts a balance from `from` down to `to` once `run` is true; jumps when motion is reduced. */
-function useCountDown(from: number, to: number, run: boolean): number {
-  const reduced = useReducedMotion();
-  const [value, setValue] = useState(run && !reduced ? from : to);
-  useEffect(() => {
-    if (!run || reduced) {
-      setValue(to);
-      return;
-    }
-    const start = Date.now();
-    const id = setInterval(() => {
-      const t = Math.min(1, (Date.now() - start) / COUNT_MS);
-      setValue(Math.round(from + (to - from) * t));
-      if (t >= 1) clearInterval(id);
-    }, 40);
-    return () => clearInterval(id);
-  }, [from, to, run, reduced]);
-  return value;
-}
 
 interface PaymentStepProps {
   state: OnboardingFlowState;
@@ -76,7 +53,7 @@ export function PaymentStep({
   const last = sandbox.ledger.at(-1);
   const cleared = subStep === 'cleared';
   // The payment that cleared the balance is what it counts down from.
-  const shown = useCountDown(
+  const shown = useCountTo(
     owed + (last?.kind === 'payment' ? last.amount : 0),
     owed,
     cleared,

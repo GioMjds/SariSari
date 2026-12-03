@@ -14,7 +14,6 @@
   "ownerNameHint": "Para kilala ka ng app bilang may-ari.",
   "ownerNamePlaceholder": "hal. Aling Nena",
   "ownerNameError": "Ilagay ang pangalan mo para mabuksan ang tindahan.",
-  "practiceSoon": "Dito ka magsasanay. Paparating pa ang bahaging ito.",
 
   "save": "I-save",
   "payNow": "Bayad na",
@@ -36,7 +35,8 @@
     "customer": "Ilagay ang pangalan ng suki.",
     "amount": "Ilagay ang halagang higit sa ₱0.",
     "amountMatch": "Ilagay ang {{expected}} para sa pagsasanay.",
-    "overpay": "{{owed}} na lang ang utang niya."
+    "overpay": "{{owed}} na lang ang utang niya.",
+    "qty": "Ilagay ang dami na higit sa 0."
   },
   "samples": {
     "kape": "Kape",
@@ -112,7 +112,7 @@
       "story": "Maraming bumili kaya paubos na ang paninda. Maaga kang namalengke!",
       "bought": "Nakabili ka ng {{qty}} {{product}}. Iuwi na natin sa tindahan!",
       "productCard": "Pagdating sa bahay, pindutin ang {{product}}.",
-      "restockButton": "Pindutin ang 'Dagdag stock'.",
+      "restockButton": "Pindutin ang '{{button}}'.",
       "quantity": "Ilan ang binili mo sa palengke? {{qty}} ang dala mo ngayon.",
       "done": "Ayos! {{stock}} na ang stock ng {{product}}. Handa na ulit magbenta!",
       "lowStockHint": "Sasabihan kita kapag paubos na ang paninda."
@@ -126,7 +126,8 @@
       "notCredit": "Wala siyang dalang pera ngayon. Piliin ang 'Utang'.",
       "amount": "Ilagay ang halagang higit sa ₱0.",
       "amountMatch": "Para sa pagsasanay, ilagay natin ang {{expected}}.",
-      "overpay": "{{owed}} na lang ang utang niya."
+      "overpay": "{{owed}} na lang ang utang niya.",
+      "qty": "Ilan ang binili mo? Ilagay muna natin."
     },
     "finish": {
       "celebrate": "Ang galing mo! Tapos na ang pagsasanay!",
@@ -167,5 +168,18 @@
   "amountLabel": "Halaga ng bayad",
   "reminderTitle": "Paalala sa utang",
   "remindYes": "Sige",
-  "remindLater": "Mamaya na"
+  "remindLater": "Mamaya na",
+  "restockConfirm": "Idagdag ang stock",
+  "marketCard": "Binili sa palengke: {{qty}} {{product}}",
+  "restockCardHint": "Buksan ang paninda para magdagdag ng stock",
+  "restockQtyLabel": "Dami ng binili",
+  "restockOptionalHint": "Pwede mo ring ilagay ang presyo ng bili at ang supplier. Hindi ito kailangan ngayon.",
+  "stockHistoryTitle": "Kasaysayan ng stock",
+  "checkProduct": "Nagdagdag ng paninda",
+  "checkSale": "Nagbenta",
+  "checkUtang": "Naglista ng utang",
+  "checkPayment": "Tumanggap ng bayad",
+  "choiceClear": "Burahin ang pampraktis na datos at magsimula",
+  "choiceKeep": "Itabi ang halimbawang paninda",
+  "choiceKeepHint": "Ang paninda lang ang itatabi, hindi ang mga benta at utang."
 }

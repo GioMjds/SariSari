@@ -6,7 +6,7 @@ import {
   type OnboardingFlowState,
   type StepId,
 } from '@/lib/onboardingFlow';
-import { balanceOf, cartQty, cartTotal, seedProductId } from '@/lib/onboardingSandbox';
+import { balanceOf, cartQty, cartTotal, productsToKeep, seedProductId } from '@/lib/onboardingSandbox';
 import { TARGET, targetFor } from '../stageScript';
 import { toCartLine, toProduct } from '../practiceAdapters';
 import {
@@ -17,6 +17,7 @@ import {
   paymentText,
   practiceCustomer,
   primaryAction,
+  restockQtyText,
   tapTargets,
   tileAction,
   type Draft,
@@ -228,5 +229,59 @@ describe('spotlight targets for Screens 4 and 5', () => {
   it('lights the cart rows on the cart sub-step and the balance once cleared', () => {
     expect(targetFor(withRosa())).toBe(TARGET.cartRows);
     expect(targetFor(pressTo(withRosa(), 'payment.cleared', ROSA))).toBe(TARGET.balance);
+  });
+});
+
+const atRestock = () => pressTo(withRosa(), 'restock.story', ROSA);
+const typedQty = (qty: string): Draft => ({ ...ROSA, qty });
+
+describe('Screen 6 restock', () => {
+  it('opens on the stock the sale left, 23', () => {
+    expect(ownerProduct(atRestock().sandbox)!.stock).toBe(23);
+  });
+
+  it('asks for the story quantity until the owner changes it', () => {
+    expect(restockQtyText(ROSA)).toBe('10');
+    expect(restockQtyText(typedQty('0'))).toBe('0');
+  });
+
+  it('refuses a quantity that is zero or not a whole number, and records nothing', () => {
+    const state = pressTo(atRestock(), 'restock.quantity', ROSA);
+    for (const qty of ['0', '-3', '1.5']) {
+      expect(primaryAction(state, typedQty(qty), NOW)).toEqual({ type: 'issue', issue: 'qty' });
+    }
+    expect(state.sandbox.restocks).toHaveLength(0);
+  });
+
+  it('records the restock, raises stock from 23 to 33 and keeps one history entry', () => {
+    const state = pressTo(atRestock(), 'restock.quantity', ROSA);
+    const done = press(state, ROSA);
+    expect(at(done)).toBe('restock.done');
+    expect(ownerProduct(done.sandbox)!.stock).toBe(33);
+    expect(done.sandbox.restocks).toEqual([
+      { id: expect.any(Number), productId: ownerProduct(done.sandbox)!.id, qty: 10, at: NOW },
+    ]);
+  });
+
+  it('cannot leave the screen before the restock is recorded', () => {
+    const state = pressTo(atRestock(), 'restock.quantity', ROSA);
+    expect(at(press(state, ROSA))).toBe('restock.done');
+    expect(at(pressTo(press(state, ROSA), 'finish.celebrate', ROSA))).toBe('finish.celebrate');
+  });
+
+  it('lights the card, the button and the quantity field in turn', () => {
+    expect(targetFor(pressTo(atRestock(), 'restock.productCard', ROSA))).toBe(TARGET.productCard);
+    expect(targetFor(pressTo(atRestock(), 'restock.restockButton', ROSA))).toBe(TARGET.restockButton);
+    expect(targetFor(pressTo(atRestock(), 'restock.quantity', ROSA))).toBe(TARGET.qtyField);
+  });
+});
+
+describe('Screen 7 finish', () => {
+  const atFinish = () => pressTo(atRestock(), 'finish.ownerName', ROSA);
+
+  it('keeps nothing by default and the kept product holds the stock the owner typed', () => {
+    const state = atFinish();
+    expect(productsToKeep(state.sandbox, state.keepProducts)).toEqual([]);
+    expect(productsToKeep(state.sandbox, true)).toEqual([{ name: 'Kape', price: 10, stock: 25 }]);
   });
 });

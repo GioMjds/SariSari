@@ -1,6 +1,7 @@
 import {
   MIN_PRACTICE_STOCK,
   PRACTICE_FIRST_PAYMENT,
+  PRACTICE_RESTOCK_QTY,
   PRACTICE_SALE_QTY,
   PRACTICE_SEED_PRODUCTS,
   PRACTICE_UTANG_ORDER,
@@ -17,6 +18,7 @@ import {
   practiceProducts,
   seedProductId,
   validatePayment,
+  validateRestockQty,
   validateProduct,
   type ProductField,
   type Sandbox,
@@ -31,6 +33,8 @@ export interface Draft {
   phone: string;
   /** Payment amount; blank means the story's amount for this sub-step. */
   amount: string;
+  /** Restock quantity; blank means the story's quantity. */
+  qty: string;
 }
 
 export const EMPTY_DRAFT: Draft = {
@@ -40,12 +44,14 @@ export const EMPTY_DRAFT: Draft = {
   customer: '',
   phone: '',
   amount: '',
+  qty: '',
 };
 
 /**
  * Why an entry was refused. `nameTaken` is a product name that matches a store
  * item, `amountMatch` is a payment that differs from the story's amount, and
- * `notCredit` is a tap on Cash when the story needs Utang.
+ * `notCredit` is a tap on Cash when the story needs Utang, and `qty` is a
+ * restock quantity that is not a whole number above zero.
  */
 export type Issue =
   | ProductField
@@ -54,7 +60,8 @@ export type Issue =
   | 'notCredit'
   | 'amount'
   | 'amountMatch'
-  | 'overpay';
+  | 'overpay'
+  | 'qty';
 
 const ISSUE_FIELD: Record<Issue, keyof Draft | null> = {
   name: 'name',
@@ -66,6 +73,7 @@ const ISSUE_FIELD: Record<Issue, keyof Draft | null> = {
   amount: 'amount',
   amountMatch: 'amount',
   overpay: 'amount',
+  qty: 'qty',
 };
 
 /** The form field an issue marks, or null when it belongs to no field. */
@@ -222,6 +230,10 @@ export function expectedPayment(state: OnboardingFlowState): number {
 export const paymentText = (state: OnboardingFlowState, draft: Draft): string =>
   draft.amount || String(expectedPayment(state));
 
+/** Text the restock quantity field shows: what the owner set, else the story's quantity. */
+export const restockQtyText = (draft: Draft): string =>
+  draft.qty || String(PRACTICE_RESTOCK_QTY);
+
 /** Values the issue lines and field errors interpolate. */
 export function issueParams(state: OnboardingFlowState) {
   const customer = practiceCustomer(state.sandbox);
@@ -364,6 +376,22 @@ export function primaryAction(
               amount: toWhole(paymentText(state, draft)),
               at: now,
             },
+            advanceFrom: at,
+          },
+        ],
+        true,
+      );
+    }
+    case 'restock.quantity': {
+      const product = ownerProduct(state.sandbox);
+      const qty = toWhole(restockQtyText(draft));
+      if (!validateRestockQty(qty)) return { type: 'issue', issue: 'qty' };
+      if (!product) return advance;
+      return dispatch(
+        [
+          {
+            type: 'sandbox',
+            op: { type: 'restock', productId: product.id, qty, at: now },
             advanceFrom: at,
           },
         ],

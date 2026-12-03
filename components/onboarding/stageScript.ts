@@ -53,6 +53,9 @@ export const TARGET = {
   notifPrime: 'notifPrime',
   payButton: 'payButton',
   amountField: 'amountField',
+  productCard: 'productCard',
+  restockButton: 'restockButton',
+  qtyField: 'qtyField',
 } as const;
 
 // Save, Bayad na and the confirm buttons live in the action bar, which is never dimmed, so they need no target.
@@ -81,6 +84,10 @@ const SUB_STEP_TARGETS: Readonly<Record<string, string>> = {
   'payment.nextDay': TARGET.amountField,
   'payment.cleared': TARGET.balance,
   'payment.ledger': TARGET.ledger,
+  'restock.productCard': TARGET.productCard,
+  'restock.restockButton': TARGET.restockButton,
+  'restock.quantity': TARGET.qtyField,
+  'restock.done': TARGET.productCard,
 };
 
 /** The target the spotlight lights on this sub-step, or null for none. */
@@ -109,6 +116,9 @@ const GUIDE_SUB_STEPS = new Set([
   'payment.payButton',
   'payment.amount',
   'payment.nextDay',
+  'restock.productCard',
+  'restock.restockButton',
+  'restock.quantity',
 ]);
 
 /** A short reaction that overrides Sari's pose and line: a refused field, or a tap on Sari. */
@@ -137,7 +147,13 @@ export function sariStateFor(
         ? 'balance-cleared'
         : 'outstanding-balance';
     case 'finish':
-      return 'onboarding';
+      if (state.subStep === 'bye') return 'default';
+      // Clearing practice data shows the delete pose; with nothing to clear she stays happy.
+      return state.subStep === 'ready' &&
+        !state.keepProducts &&
+        practiceProducts(state.sandbox).length > 0
+        ? 'delete'
+        : 'onboarding';
   }
 }
 
@@ -183,6 +199,8 @@ export function lineFor(
     first: formatPesos(PRACTICE_FIRST_PAYMENT),
     rest: formatPesos(UTANG_TOTAL - PRACTICE_FIRST_PAYMENT),
     qty: PRACTICE_RESTOCK_QTY,
-    stock: (product?.stock ?? 0) + PRACTICE_RESTOCK_QTY,
+    // The restock has already raised the stock by the time Sari reports it.
+    stock: product?.stock ?? 0,
+    button: t('logTitle_restock', { ns: 'inventory' }),
   });
 }

@@ -13,11 +13,20 @@ import i18n from '@/lib/i18n';
 import {
   flowReducer,
   stepDone,
+  stepIndex,
   SUB_STEPS,
+  type StepId,
   type FlowAction,
   type OnboardingFlowState,
 } from '@/lib/onboardingFlow';
+import { generateSku } from '@/components/inventory/products/form';
+import { useProducts } from '@/hooks/useProducts';
 import { requestNotificationPermissions } from '@/lib/notifications';
+import {
+  trackOnboarding,
+  type OnboardingEvent,
+} from '@/lib/onboardingAnalytics';
+import { productsToKeep } from '@/lib/onboardingSandbox';
 import { startOnboarding } from '@/lib/onboardingStart';
 import {
   clearOnboardingProgress,
@@ -28,6 +37,7 @@ import { useToastStore } from '@/stores';
 import { PRACTICE_SAMPLE_PRODUCTS, type PracticeSampleKey } from '@/constants';
 import {
   EMPTY_DRAFT,
+  issueField,
   primaryAction,
   tileAction,
   type Draft,
@@ -79,6 +89,7 @@ export function useOnboarding() {
   const isPreview = preview === '1';
   const addToast = useToastStore((s) => s.addToast);
   const { t } = useTranslation('onboarding');
+  const { mutateAsync: insertProduct } = useProducts(false).insertProductMutation;
 
   const [state, dispatch] = useReducer(reducer, null);
   const [saving, setSaving] = useState(false);
@@ -103,6 +114,52 @@ export function useOnboarding() {
   useEffect(() => {
     latest.current = state;
   }, [state]);
+
+  // Analytics only for a real run; a replay from Settings must not count.
+  const track = useCallback(
+    (event: OnboardingEvent) => {
+      if (!isPreview) void trackOnboarding(event);
+    },
+    [isPreview],
+  );
+
+  const viewed = useRef<{ step: StepId; at: number } | null>(null);
+  useEffect(() => {
+    const s = latest.current;
+    if (!s) return;
+    const prev = viewed.current;
+    if (prev?.step === s.step) return;
+    if (!prev && s.step === 'welcome' && s.subStep === 'greet')
+      track({ name: 'onboarding_started' });
+    // Skipping jumps to the finish; that is not a completed screen.
+    if (prev && stepIndex(s.step) > stepIndex(prev.step) && !s.skipped)
+      track({
+        name: 'onboarding_step_completed',
+        step: prev.step,
+        ms: Date.now() - prev.at,
+      });
+    viewed.current = { step: s.step, at: Date.now() };
+    track({ name: 'onboarding_step_viewed', step: s.step });
+  }, [state?.step, track]);
+
+  useEffect(() => {
+    if (state?.step === 'utang' && state.subStep === 'notifPrime')
+      track({ name: 'notif_prime_shown' });
+  }, [state?.step, state?.subStep, track]);
+
+  // A refused entry marks the field, makes Sari react, and is counted.
+  const raise = useCallback(
+    (s: OnboardingFlowState, found: Issue) => {
+      setIssue(found);
+      setMoment({ kind: 'issue', issue: found });
+      track({
+        name: 'onboarding_error',
+        step: s.step,
+        field: issueField(found) ?? found,
+      });
+    },
+    [track],
+  );
 
   useEffect(() => {
     alive.current = true;
@@ -184,12 +241,26 @@ export function useOnboarding() {
       setSaving(true);
 
       try {
+        // Start clean writes nothing; keep copies only the owner's products.
+        const kept = productsToKeep(s.sandbox, s.keepProducts);
+        for (const p of kept) {
+          await insertProduct({
+            name: p.name,
+            sku: generateSku(p.name),
+            price: p.price,
+            quantity: p.stock,
+          });
+        }
         await markOnboardingComplete({
           ownerName: s.ownerName.trim(),
           storeName: s.storeName.trim(),
         });
         await clearOnboardingProgress();
 
+        track({
+          name: 'onboarding_completed',
+          kept_sample_products: kept.length,
+        });
         if (!alive.current) return;
 
         dispatch({ type: 'complete' });
@@ -206,7 +277,7 @@ export function useOnboarding() {
         setSaving(false);
       }
     },
-    [isPreview, router, addToast, t],
+    [isPreview, router, addToast, t, insertProduct, track],
   );
 
   const atLast = state ? isLastSubStep(state) : false;
@@ -227,13 +298,12 @@ export function useOnboarding() {
 
     const action = primaryAction(state, draft, new Date().toISOString());
     if (action.type === 'issue') {
-      setIssue(action.issue);
-      setMoment({ kind: 'issue', issue: action.issue });
+      raise(state, action.issue);
       return;
     }
     action.actions.forEach(dispatch);
     if (action.cheer) setCheer((n) => n + 1);
-  }, [state, canGoOn, atLast, finish, draft]);
+  }, [state, canGoOn, atLast, finish, draft, raise]);
 
   const language = state?.language ?? 'tl';
   const fixedT = useMemo(
@@ -251,12 +321,22 @@ export function useOnboarding() {
     if (key === 'product.save') return t('save');
     if (key === 'sale.confirm') return t('payNow');
     if (key === 'utang.confirm') return t('listUtang');
+    if (key === 'restock.quantity') return t('restockConfirm');
     if (key === 'payment.amount' || key === 'payment.nextDay')
       return t('receivePayment');
     return t('next');
   })();
 
-  const skip = useCallback(() => dispatch({ type: 'skip' }), []);
+  const skip = useCallback(() => {
+    const s = latest.current;
+    if (s) track({ name: 'onboarding_skipped', step: s.step });
+    dispatch({ type: 'skip' });
+  }, [track]);
+
+  const setKeepProducts = useCallback(
+    (keep: boolean) => dispatch({ type: 'setKeepProducts', keep }),
+    [],
+  );
 
   const setStoreName = useCallback(
     (name: string) => dispatch({ type: 'setStoreName', name }),
@@ -278,6 +358,7 @@ export function useOnboarding() {
     skip,
     setStoreName,
     setOwnerName,
+    setKeepProducts,
     draft,
     issue,
     moment,
@@ -314,8 +395,7 @@ export function useOnboarding() {
       if (!state || state.step !== 'utang' || state.subStep !== 'credit')
         return;
       if (method === 'cash') {
-        setIssue('notCredit');
-        setMoment({ kind: 'issue', issue: 'notCredit' });
+        raise(state, 'notCredit');
         return;
       }
       if (!state.sandbox.customers.length) return;
@@ -330,7 +410,8 @@ export function useOnboarding() {
     enableReminders: async () => {
       const s = latest.current;
       if (!s || s.step !== 'utang' || s.subStep !== 'notifPrime') return;
-      await requestNotificationPermissions();
+      if (await requestNotificationPermissions())
+        track({ name: 'notif_prime_accepted' });
       if (alive.current) dispatch({ type: 'advance', from: s });
     },
     wave: () => {
