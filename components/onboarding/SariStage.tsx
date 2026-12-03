@@ -28,9 +28,12 @@ import { computeCaretLeft, type TargetRect } from '@/components/guides';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { SpeechBubble } from './SpeechBubble';
 
-const HERO = 144;
-const COMPACT = 72;
-const UNIT = HERO / 200;
+// Sari's size scales with the screen, within these bounds.
+const HERO_MIN = 160;
+const HERO_MAX = 240;
+const COMPACT_MIN = 84;
+const COMPACT_MAX = 104;
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n)));
 const HOP_MS = 260;
 const HOP_END = Math.max(...SARI_HOP_T);
 const HOPS = 3;
@@ -38,10 +41,10 @@ const RESIZE = { duration: 450, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
 const LAYOUT = LinearTransition.duration(RESIZE.duration).easing(RESIZE.easing);
 /** Same timing as the stage resize, for zones that move when the stage does. */
 export const STAGE_LAYOUT = LAYOUT;
-// Mirror the container's px-4 and gap-3 and the tail's w-3, to place the tail without measuring.
+// Mirror the container's px-4 and gap-3 and the tail's w-4, to place the tail without measuring.
 const STAGE_PAD = 16;
 const STAGE_GAP = 12;
-const TAIL = 12;
+const TAIL = 16;
 
 interface SariStageProps {
   state: SariState;
@@ -68,8 +71,11 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
   // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
   const startupReduced = useStartupReducedMotion();
   const reducedMotion = useReducedMotion() || startupReduced;
-  const { width } = useWindowDimensions();
-  const size = mode === 'hero' ? HERO : COMPACT;
+  const { width, height } = useWindowDimensions();
+  const heroSize = clamp(Math.min(width * 0.5, height * 0.3), HERO_MIN, HERO_MAX);
+  const compactSize = clamp(width * 0.24, COMPACT_MIN, COMPACT_MAX);
+  const unit = heroSize / 200;
+  const size = mode === 'hero' ? heroSize : compactSize;
 
   // What is on stage lags the props while Sari is still walking off.
   const [shown, setShown] = useState({ state, line, stepKey });
@@ -85,9 +91,9 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
   const travel = useSharedValue(-width);
   const fade = useSharedValue(reducedMotion ? 0 : 1);
   const hop = useSharedValue(0);
-  const scale = useSharedValue(size / HERO);
+  const scale = useSharedValue(size / heroSize);
   const lift = useDerivedValue(() =>
-    interpolate(hop.value, SARI_HOP_T, SARI_HOP_LIFT, Extrapolation.CLAMP) * UNIT,
+    interpolate(hop.value, SARI_HOP_T, SARI_HOP_LIFT, Extrapolation.CLAMP) * unit,
   );
 
   const land = () => {
@@ -161,8 +167,8 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
   }, [state, line, stepKey]);
 
   useEffect(() => {
-    scale.value = withTiming(size / HERO, RESIZE);
-  }, [size, scale]);
+    scale.value = withTiming(size / heroSize, RESIZE);
+  }, [size, heroSize, scale]);
 
   // One hop per new cheer; a mount with a cheer already counted stays still.
   const lastCheer = useRef(cheer);
@@ -183,7 +189,7 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
     transform: [{ scale: scale.value }],
   }));
   const hopStyle = useAnimatedStyle(() => ({
-    transformOrigin: [100 * UNIT, 185 * UNIT, 0],
+    transformOrigin: [100 * unit, 185 * unit, 0],
     transform: [
       { translateY: -lift.value },
       { scaleX: interpolate(hop.value, SARI_HOP_T, SARI_HOP_SCALE_X, Extrapolation.CLAMP) },
@@ -193,7 +199,7 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
 
   const hero = mode === 'hero';
   // The stage spans the window, so the bubble's edges follow from the layout constants.
-  const bubbleLeft = hero ? STAGE_PAD : STAGE_PAD + COMPACT + STAGE_GAP;
+  const bubbleLeft = hero ? STAGE_PAD : STAGE_PAD + compactSize + STAGE_GAP;
   const tailX = pointAt
     ? computeCaretLeft(pointAt, bubbleLeft, width - bubbleLeft - STAGE_PAD, TAIL)
     : undefined;
@@ -213,7 +219,7 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
                   accessible={false}
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <SariMascot state={shown.state} size={HERO} />
+                  <SariMascot state={shown.state} size={heroSize} />
                 </Pressable>
               </Animated.View>
             </SariGroundLift.Provider>

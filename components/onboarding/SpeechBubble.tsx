@@ -82,9 +82,9 @@ export function SpeechBubble({ line, tail, pointX, show }: SpeechBubbleProps) {
         onPress={() => setCount(words.length)}
         accessible
         accessibilityLabel={line}
-        className="min-h-[68px] justify-center rounded-card border border-paper-300 bg-paper-50 px-4 py-3"
+        className="min-h-[80px] justify-center rounded-card border border-paper-300 bg-paper-50 px-5 py-4"
       >
-        <StyledText variant="medium" className="text-base leading-[22px] text-ink-900">
+        <StyledText variant="medium" className="text-lg leading-[26px] text-ink-900">
           {visible}
           {/* Unrevealed words keep their space so the bubble never resizes mid-line. */}
           <StyledText variant="medium" style={{ color: 'transparent' }}>
@@ -93,12 +93,12 @@ export function SpeechBubble({ line, tail, pointX, show }: SpeechBubbleProps) {
         </StyledText>
         <View
           pointerEvents="none"
-          className={`absolute h-3 w-3 rotate-45 border-paper-300 bg-paper-50 ${
+          className={`absolute h-4 w-4 rotate-45 border-paper-300 bg-paper-50 ${
             pointX !== undefined
-              ? '-bottom-1.5 border-b border-r'
+              ? '-bottom-2 border-b border-r'
               : tail === 'up'
-                ? '-top-1.5 left-1/2 -ml-1.5 border-l border-t'
-                : '-left-1.5 top-1/2 -mt-1.5 border-b border-l'
+                ? '-top-2 left-1/2 -ml-2 border-l border-t'
+                : '-left-2 top-1/2 -mt-2 border-b border-l'
           }`}
           style={pointX !== undefined ? { left: pointX } : undefined}
         />
