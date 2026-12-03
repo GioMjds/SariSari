@@ -4,6 +4,21 @@ A running log of work in progress, fixes in flight, and decisions worth referrin
 
 ---
 
+## 2026-12-03: Home Recent Activity is now a store-wide feed
+
+- Problem: "Recent Activity" on Home showed only the last 3 sales (Cash or Utang), not what happened in the store.
+- `database/activity.ts` `getRecentActivity(limit, kind)`: merges sales, utang payments, restocks/adjustments/damaged stock, expenses and owner drawings (`financial_entries`), and sale corrections, newest first. No new table, no migration. Each source returns its newest `limit` rows, so the merged newest `limit` is exact.
+- Decision: "cash entries" reads `financial_entries` (what `/settings/cash-entries` shows), not the internal `cash_entries` drawer ledger, which sales also write to and would duplicate the sale rows. Stock rows skip type `sale` for the same reason.
+- Timestamps are mixed across tables (ISO, SQLite UTC text, epoch ms); `toMs` normalizes before sorting.
+- `hooks/useActivity.ts`: `useRecentActivity` with `staleTime: 0` so Home and the Activity screen refetch on every focus. Assumption: this is simpler than adding `activityKeys` to every mutation that touches these tables. Pull to refresh on Home also invalidates it.
+- `components/activity/`: `ActivityRow`, `ActivityFilterBar`, `activityMeta` (icons, filters, tap route). `components/home/DashboardRecentSales.tsx` renamed to `DashboardRecentActivity.tsx`, shows 5 rows.
+- `app/activity.tsx`: full Activity screen, type filter chips, "show more" by raising the limit by 30 when the list ends.
+- Tap routes: sale and correction open sale details, payment opens the customer, stock opens the product, cash opens `/settings/cash-entries`.
+- Locale keys under `common:dashboard.recentActivity.*` (en, tl). Test: `tests/database/activity.test.ts`.
+- Out of scope: who did it, editing from the feed, navigation or settings audit trail.
+- Audit follow-up (same day): filter chips reuse `components/inventory/ledger/Chip` (count now optional, min height 44 to 48 for every screen using it). Activity screen pages with a cursor (`ActivityCursor`, `useActivityFeed`) instead of a growing limit; payments are ordered through `strftime` so ISO and SQLite-format dates sort by real time. Feed read errors now show a retry row on Home and a Sari error state on `/activity` (`ActivityEmpty`). Stock rows show a unit, cash rows show expense category and note, badge text is 11pt, and the result count is announced to screen readers after a filter change.
+- Left alone: `ScreenHeader` is still imported from `components/receiving` (shared with Corrections), FontAwesome stays the icon set.
+
 ## 2026-11-29: Notifications setting
 
 - `components/settings/NotificationsCard.tsx` + new "Notifications" section in `app/settings/settings.tsx`: shows On/Off, button turns notifications on, or opens phone settings when the system will not ask again. Re-checks on app resume.
@@ -1680,3 +1695,217 @@ Branch `feat/owner-pin-policy`. Spec: `docs/superpowers/specs/2026-11-14-owner-p
 - Removed the success toast shown when a beat finishes; Sari's bubble already shows the outcome. Screen readers still hear it via `announceForAccessibility`.
 - Locked Next button is now flat `paper-300` with `ink-500` text and muted arrow instead of faded persimmon at 50% opacity. Unlocked stays `persimmon-600`.
 - Welcome toast on "Open my store" kept.
+
+## 2026-12-01 - Sari-guided onboarding, increment 1 (state machine, sandbox, persistence)
+
+Branch `feat/sari-guided-onboarding`. Spec: `docs/onboarding-instruction.md`. Replaces the simulated-day onboarding.
+
+Decisions (approved):
+- Replace the simulated-day flow. Old modules (`lib/onboardingDay.ts`, `lib/onboardingStepMachine.ts`, replicas, BeatScene, ProfileStep, ReadyStep) stay until the screen is rebuilt in increment 2, then get deleted with their tests.
+- Match production: no cash-tendered/change step, full ₱85 utang (bigas ₱65 + softdrinks ₱20), payments ₱20 then ₱65, no cost/supplier line on restock.
+- Owner name is a required field on the finish screen, because `isOwnerAuthorized` needs `profile.ownerName`. A blank store name saves as empty; "Ang tindahan mo" is display-only.
+- Tagalog: onboarding calls `changeAppLanguage('tl')` at start only when no language is saved. The global i18n default stays `en`.
+- No repository DI: onboarding mounts prop-driven production components with sandbox containers. Production data hooks are untouched.
+
+Added:
+- `constants/onboarding.ts`: seed products (softdrinks, bigas), `MIN_PRACTICE_STOCK` (2), utang order, first payment.
+- `lib/onboardingSandbox.ts`: pure sandbox ops (products, cart, cash/credit sale, customers, payments, restock), validators, `balanceOf`, `practiceProgress`. Ledger is append-only.
+- `lib/onboardingFlow.ts`: FSM. `STEPS`, `SUB_STEPS`, typed `FlowPosition`. Actions: guarded `advance`, `back` (to previous screen's finished sub-step; none from finish), `skip` (to finish; not on welcome/finish), `sandbox` (optional atomic advance), `complete` (needs finish + owner name).
+- `lib/onboardingStorage.ts`: `load/save/clearOnboardingProgress` on key `onboarding_progress_v2`. Damaged or old progress returns null (restart). `onboarding_state_v1` is only written at finish.
+- `stepDone(step, sandbox)`: `advance` cannot leave a screen until its practice action is done (owner product, cash sale, utang entry, all balances at 0, a restock). Forward after back reopens a finished screen on its last sub-step; finish always opens on `celebrate`.
+- `saveOnboardingProgress` skips completed states, so a kill between "complete" and writing `onboarding_state_v1` resumes on the finish screen instead of a frozen run.
+- Tests: `tests/lib/onboardingSandbox.test.ts`, `onboardingFlow.test.ts`, `onboardingStorage.test.ts`. `@/database` modules are mocked to throw. Cleanup tests are `it.todo` until increment 6.
+
+Checks: new suites 38 pass, 2 todo. `tsc` only the existing `utils/formatters.ts:65` error. Full jest: 17 failures in `tests/database/{credit-limit,price-correction,credit-void-aging-loyalty}` (`no such table: digital_transactions`), also failing on HEAD without these changes.
+
+## 2026-12-02 - Sari-guided onboarding, increment 2 (shell, Sari travel, speech bubble)
+
+Commits `fbeb1ab`, `9eac523` on `feat/sari-guided-onboarding`.
+
+Added:
+- `components/onboarding/OnboardingShell.tsx`: edge-to-edge layout. Top bar (56dp), Sari's stage, a work area in `KeyboardAwareScrollView`, and an action bar in `KeyboardStickyView` (primary 54dp). The stage drops to compact while the keyboard is open.
+- `TopBar.tsx`: seven step dots with an a11y label ("Hakbang 2 sa 7") and Laktawan (44dp or larger). Laktawan shows on every screen except welcome and finish.
+- `SariStage.tsx`: a single Sari. On a new screen she exits in the direction of travel (280ms, ease-in), then springs in from the other side (damping 14, stiffness 140, mass 1) with three hops on `SARI_HOP_T`, and lands. Hero (144) and compact (72) sizes switch via scale plus `LinearTransition` (450ms, bezier 0.2/0.8/0.2/1). A run token stops a walk-off that was cut short from swapping in stale content.
+- `SpeechBubble.tsx`: appears 120ms after landing with scale 0.96 plus a fade. Words reveal every 35ms; a tap shows the whole line. Unrevealed words are transparent so the bubble never resizes. Each line is announced once via `announceForAccessibility`.
+- `SariGroundLift` context in `components/mascot/useSariMotion.ts`: an outer hop lifts Sari while all 19 states keep their shadow on the floor, shrinking and fading it. The default is null, so the rest of the app is unchanged.
+- `stageScript.ts`: maps each sub-step to Sari's pose, decides hero or compact, and builds the bubble line from the store name, seed names and amounts.
+- `useOnboarding.ts`:
+  - Loads progress via `lib/onboardingStart.ts`.
+  - Saves on screen, sub-step or sandbox change (not on each keystroke).
+  - Handles hardware back: welcome leaves the app; other screens go back one screen.
+  - Finish: `markOnboardingComplete`, then clear progress, then go home. A ref guards against a double tap.
+- `lib/i18n.ts` `getSavedLanguage()`: `startOnboarding` switches to Tagalog only when no language was ever saved.
+
+Removed: the simulated-day flow (`lib/onboardingDay.ts`, `lib/onboardingStepMachine.ts`, `constants/onboardingDay.ts`, BeatScene, DayClock, HintRing, ProfileStep, ReadyStep, SuccessCheck, LanguageToggle, replicas, and their tests).
+
+Decisions:
+- Locale keys `lines.<step>.<subStep>` and `seeds.*` are nested, like `guides.json` and `settings.json`, against the "flat keys" note in `locales/CLAUDE.md`. Each line is looked up by building the key from the step and sub-step.
+- The store-name field shows only on `askName`. `confirmName` quotes the name and is a hero moment. Bubble names are cut to 24 characters.
+- Reduce Motion reads both the app hook and Reanimated's synchronous `useReducedMotion`, because the app hook is false on the first frame.
+- Empty store names: settings shows a dash and the exports fall back to "SariSari" (`?.trim() ||`). Backup metadata already maps null to an empty string.
+- Middle screens show a placeholder card, so only welcome, back and Laktawan move between screens until increments 4 to 6.
+
+Known gaps:
+- Several middle-step lines likely wrap to three lines in compact mode at 360dp (`product.samples`, `sale.tapProduct`, `utang.entry`, `utang.notifPrime`). Split them into extra sub-steps when those screens are built.
+- Back is only the Android hardware back. iOS has no back control yet.
+- Not run on a device.
+
+Checks:
+- `tsc`: only the existing `utils/formatters.ts:65` error.
+- Onboarding suites: 44 pass, 2 todo.
+- Full jest: 22 failures in 4 database suites (`credit-limit`, `price-correction`, `credit-void-aging-loyalty`, `digital-services`). These also fail on HEAD.
+
+## 2026-12-02 - Onboarding increment 3: spotlight and target system
+
+Commit `09bd758` on `feat/sari-guided-onboarding`.
+
+Added:
+- `components/onboarding/Spotlight.tsx`:
+  - `useOnboardingTarget(id)` returns `{ ref, onLayout, collapsable }` to spread on a View. The ref registers the node in a ref Map. Its React 19 cleanup unregisters it. `onLayout` re-measures when the active target moves or resizes.
+  - `Spotlight` takes `targetId`, `scrollRef` and `onTarget`. It renders the provider plus an absoluteFill overlay as a direct child of the work area's scroll content.
+  - The overlay is an SVG evenodd path (frame plus rounded hole) and a 2px ring in the action color. The hole moves over 300 ms via `useAnimatedProps` on the UI thread. It fades in and out over 150 ms.
+- `components/onboarding/cutoutPath.ts`: worklet path builders `roundedRectPath` and `cutoutPath`.
+- `stageScript.ts`: `TARGET` ids and `targetFor(state)`. Only `welcome.askName` lights the store name field.
+- `SariStage` `pointAt`: the bubble tail flips to the bottom and points at the target's centre x. The x comes from the guides `computeCaretLeft` and the stage layout constants (no bubble measuring).
+- `OnboardingShell`:
+  - `landedStep` gates the spotlight until Sari lands on the current step. It is cleared on every step change.
+  - The `KeyboardAwareScrollView` ref drives scroll-into-view.
+- `components/onboarding/__tests__/spotlight.test.ts`: covers the path strings and the target mapping.
+
+Changed:
+- `measureNode` moved from `GuideProvider.tsx` to `components/guides/scroll.ts`.
+- The guides barrel now exports the shared spotlight helpers: `guideTheme`, `computeCutout`, `computeCaretLeft`, `isWithinBand`, `measureNode`, `measureScrollViewport`, `scrollNodeIntoView`, and the types.
+
+Decisions:
+- `GuideOverlay` is not reused. It sets `accessibilityViewIsModal`, which traps focus, and its card UI is not wanted here. Its math, scroll helpers and theme are reused instead.
+- The overlay sits inside the scroll content, so scrolling, the step slide and the stage resize move it together with its targets. Holes are the target's window rect minus the overlay's window rect.
+- Only the work area is dimmed. The stage, bubble, top bar and action bar stay bright, so the instruction and the way forward stay readable. The spec says "everything except that target".
+- The cutout is an evenodd `Path` with an animated `d`, not the `<Mask>` the spec names. An animated child inside a Mask is unreliable on Android.
+- The scrim is ink-900 at 0.5 (the guides use black at 0.72), because the owner works inside the lit field.
+- The whole name field (label, input and hint) is lit.
+- Reduce Motion: the hole move uses the System setting and jumps. The fade is always 150 ms.
+
+Known gaps:
+- Not run on a device. No adb or emulator is on this machine. Still unverified:
+  - the animated `d` on Fabric;
+  - the overlay reaching the content padding edges;
+  - the overlay drawing above the MotiView;
+  - hole alignment;
+  - the tail position.
+- Scroll-into-view and the keyboard shortcut are not exercised until increment 4, because the only target sits at the top.
+- The jest Reanimated mock lacks `useAnimatedProps` and `ReduceMotion`. Extend `jest.setup.ts` before rendering `OnboardingShell` in a test.
+- The spec's Screen 1 and 2 copy still differs from the locale lines. Deferred to increment 4.
+
+Checks:
+- `tsc`: only the existing `utils/formatters.ts:65` error. It comes from `0a0008b` on main, which changed the `CreditTransaction` status union, and is not from this branch.
+- Onboarding and guides suites: 7 suites, 74 pass, 2 todo.
+- Full jest: the same 22 failures in 4 database suites. No new failures.
+- eslint: clean on `components/onboarding` and `components/guides`.
+
+## Onboarding increment 4: Screens 1 to 3
+
+Added:
+- `practiceStep.ts`: pure step logic (draft validation, tap targets, what the primary button does per sub-step). `practiceAdapters.ts` maps sandbox products and cart lines to the production `Product` and `NewSaleItem` shapes.
+- `ProductStep.tsx` (Screen 2): sample chips plus a slim form (name, price, stock) built from the production `Field`, `inputClass` and `QuantityStepper`, then a saved card.
+- `SaleStep.tsx` (Screen 3): scenario card, real production `ProductRow` (list variant) fed from the sandbox, cinnamon total card, receipt with the stock change.
+- `LanguageToggle.tsx` (Screen 1): Filipino or English, affecting only the name placeholder and the Start label via `i18n.getFixedT`.
+- Sari reactions: she hops on each correct action, shows the error pose and a line when a field is refused, and waves when tapped on Screen 1.
+- Locale keys in tl and en for all of the above. `practiceStep.test.ts` covers validation, tap rules, per-sub-step primary actions and the adapters.
+
+Decisions:
+- The primary button performs each step itself (checks a field, fills the cart, saves, records the sale), so a screen-reader user can finish without touching the work area.
+- Save and "Bayad na" live in the action bar, so they are not spotlit.
+- A name that matches a store item is refused, because Screen 3 finds the owner's product and softdrinks by name.
+- The Screen 2 draft is not saved with progress; a resumed run re-asks the fields in order.
+- Screen 3 has no cash or change step, matching production.
+- The `guide` Sari state is deferred to increment 5; `inventory` and `sales` are used now.
+- The POS tiles get a no-op favorite handler.
+
+Known gaps:
+- Not run on a device, so animation, layout and keyboard scroll-into-view are unverified.
+- No screenshot or video: no emulator on this machine.
+
+Checks:
+- `tsc`: only the existing `utils/formatters.ts:65` error.
+- eslint clean on `components/onboarding`.
+- jest: 17 failures in 3 database suites, all existing; no new failures.
+
+## Onboarding increment 5: Screens 4 and 5
+
+Added:
+- `guide` Sari state (`SariGuide.tsx`, still `guide.webp`): she offers an open palm toward the next thing to do. It is used on the sub-steps where the owner acts (Screens 2 to 5); the hero and story sub-steps keep their own poses.
+- `UtangStep.tsx` (Screen 4): suki name and optional phone, the order rows (real `ProductRow` plus the shared `TotalCard`), a Cash or Utang choice with the suki shown, a confirm summary, the balance card, the ledger row and the reminder offer.
+- `PaymentStep.tsx` (Screen 5): balance card, the lit "Tumanggap ng bayad" button, an amount field, a count down to zero with "Bayad na" in sage, and the full three-row ledger.
+- `UtangCards.tsx` holds `BalanceCard` and `LedgerList`; `TotalCard.tsx` and `PracticeRow.tsx` were pulled out of `SaleStep.tsx` so Screens 3 and 4 share them.
+- `practiceStep.ts`: tap targets became a list (Screen 4 lights two items), new issues (`customer`, `notCredit`, `amount`, `amountMatch`, `overpay`), payment helpers, and primary actions for the new sub-steps.
+- Locale keys in tl and en; the utang and payment story lines now take the suki name.
+
+Decisions:
+- The suki name field starts with "Aling Rosa" (from `customerDefault`) and the owner may rename her; lines use the typed name.
+- Payments are limited to the story amounts (20, then what is owed). A larger amount gets the `overpay` reaction, any other valid amount gets `amountMatch`. The payment text resets on each sub-step.
+- Tapping Cash on the credit sub-step gives a gentle `notCredit` reaction; tapping Utang moves on. The primary button performs the same steps for screen-reader users.
+- "Sige" on the reminder card asks the system for notification permission only (`requestNotificationPermissions`); it does not schedule reminders. Any answer moves on.
+- The production customer picker, record-entry and add-payment modals are not reused: they depend on database hooks, and the sandbox must never touch the real ledger.
+- Prettier ran over the edited onboarding files, so some diffs include formatting changes.
+
+Known gaps:
+- Not run on a device: animation, the count down, keyboard behaviour and the permission prompt are unverified.
+- No screenshot or video: no emulator on this machine.
+- The `balance-cleared` pose stays for the whole cleared sub-step, not only about 1.5 s.
+
+## Onboarding increment 6: Screens 6 and 7, cleanup, analytics
+
+Added:
+- `RestockStep.tsx` (Screen 6): market purchase card, the practice product card, the real "Magdagdag ng stock" button label (`inventory:logTitle_restock`), a quantity stepper pre-filled with 10, then the stock counting from 23 to 33 and a stock history row. Writes to the sandbox only.
+- `FinishStep.tsx` (Screen 7): four-item checklist with a sage progress bar, then a radio choice between "start clean" (default) and keeping the owner's product.
+- `useCountTo.ts`: the count hook moved out of `PaymentStep.tsx` so Screens 5 and 6 share it.
+- `lib/onboardingAnalytics.ts`: offline queue in AsyncStorage (cap 200, appends chained, never throws). Events: started, step viewed and completed (with ms), error (with field), skipped, completed (with kept count), notif prime shown and accepted. Replays from Settings track nothing.
+- `lib/onboardingSandbox.ts`: `enteredStock` and `productsToKeep`. Flow state gains `keepProducts`; the `choice` sub-step is skipped when no product was added.
+- `useOnboarding.ts`: finish writes kept products through `useProducts` `insertProductMutation`, then marks onboarding complete. Start clean writes nothing.
+- `practiceStep.ts`: `qty` draft field and issue, restock primary action. Locale keys in tl and en; `practiceSoon` removed.
+
+Decisions:
+- Kept products get the stock the owner typed on Screen 2 (current stock plus practice sales minus restocks), not the practice leftovers.
+- The restock button line uses the real inventory label, so it follows the language.
+- Quantity accepts any whole number above 0; 10 is only the pre-fill.
+- Sari shows the `delete` pose on the ready sub-step only when practice products are being cleared; `bye` uses `default`.
+- The bubble line for the done sub-step now reads the stock after the restock (it previously added 10 again).
+
+Known gaps:
+- Not run on a device: animation, count up, keyboard and the real product insert are unverified.
+- Compact bubble lines that wrap to three lines were not measured or split; that needs a device.
+- Kept product insert also shows the existing "Product added successfully" toast (English).
+- A failed insert shows the save-failed toast; the owner can press the button again.
+- `delete` pose lasts the whole ready sub-step, not one loop.
+
+## Onboarding increment 7: accessibility, Reduce Motion, performance review
+
+Audited every onboarding file against the Accessibility, Reduce Motion and Performance sections of the spec.
+
+Already in place (no change needed):
+- Sari is hidden from screen readers; the bubble is announced once per line and labelled with the full line.
+- Every interactive control is 44dp or larger; progress, totals, balance cards and the checklist have text labels; radio groups and the progress bar carry roles and values.
+- Reduce Motion: entrances, count-ups, the total pulse, Sari travel, hops and loops are skipped or shortened; the bubble shows the whole line with a 150 ms fade.
+- Body text contrast: ink-500 on paper-50 is 7.8:1, sage-500 on paper-50 is 4.85:1, white on persimmon-600 is 4.84:1.
+- Sari's loops pause when the screen is unfocused (`useScreenFocused`); only one Sari is mounted.
+
+Changed:
+- Action bar button and top bar use minimum heights instead of fixed heights, so large font sizes do not clip them.
+- The action bar button has an explicit accessibility label, so it is still named while it shows the saving spinner.
+- New render tests (`components/onboarding/__tests__/accessibility.test.tsx`): the bubble announces once and stays silent while Sari travels, shows the full line under Reduce Motion, reveals by word otherwise and a tap shows all; the top bar labels progress and Skip and hides Skip on Screen 1.
+
+Known gaps:
+- The 60 fps check on a low-end Android device, a TalkBack and VoiceOver walkthrough, and a large-font visual check were not run: no device on this machine.
+- Reduce Motion follows the system setting only; the app has no setting of its own.
+- `ink-400` is 4.59:1 on paper-50 and 4.2:1 on paper-100, but onboarding does not use it for text.
+
+## Legal screens polish and terms notice
+
+- Settings, Legal rows now show a one-line description (`settings:legal.sub.<id>`, en and tl).
+- Legal doc screens: new `LegalHero` card (SariSari wordmark, doc icon, draft note, updated pill); each section is a card with a numbered badge; body text is `ink-700`.
+- Terms consent: on the last onboarding step, pressing Open store shows `LegalConsentDialog` (links to Terms and Privacy, Not yet / I agree). I agree runs `finish()`, which saves `legal_consent_v1` (AsyncStorage, `lib/legalConsentStorage.ts`) before `markOnboardingComplete`. Preview runs save nothing.
+- `app/index.tsx` routes a finished owner with no consent, or an old `LEGAL_VERSION` (`constants/legal.ts`), to `/legal-update`, shown once.
+- Bump `LEGAL_VERSION` together with the "Last updated" date in `locales/*/legal.json`.
+- Assumption: implied agreement is enough for now; the docs are drafts and need legal review against the Data Privacy Act.
+- Not run: device checks (375px, tablet, largest font, TalkBack), screenshots, and a test that `finish()` saves consent.
+- Existing tsc error in `utils/formatters.ts` (TS7030) and 3 failing `tests/database` suites are unrelated.

@@ -1,21 +1,24 @@
 import { withProf } from '@/utils/perf';
 import { SplashWordmark } from '@/components/splash/SplashWordmark';
-import { loadOnboardingState } from '@/lib';
+import { loadLegalConsent, loadOnboardingState, needsLegalConsent } from '@/lib';
+import { LEGAL_VERSION } from '@/constants';
 import { whenDatabaseReady } from '@/configs/startup';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-type Target = '/onboarding' | '/home';
+type Target = '/onboarding' | '/home' | '/legal-update';
 
 const FORCE_ONBOARDING = process.env.EXPO_PUBLIC_FORCE_ONBOARDING === 'true';
 
 async function resolveEntryTarget(): Promise<Target> {
-  const [state] = await Promise.all([
+  const [state, consent] = await Promise.all([
     loadOnboardingState(),
+    loadLegalConsent(),
     whenDatabaseReady(),
   ]);
-  return !FORCE_ONBOARDING && state?.completed ? '/home' : '/onboarding';
+  if (FORCE_ONBOARDING || !state?.completed) return '/onboarding';
+  return needsLegalConsent(consent, LEGAL_VERSION) ? '/legal-update' : '/home';
 }
 
 function EntryGate() {

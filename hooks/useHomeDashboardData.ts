@@ -3,11 +3,11 @@ import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { format, parseISO } from 'date-fns';
 import { FINANCIAL_QUERY_KEY, useFinancialTotals } from './useFinancial';
+import { activityKeys, useRecentActivity } from './useActivity';
 import { useCreditKPIs } from './useCredits';
 import { usePayablesDueSummary } from './useSupplierPayables';
 import { useProductStockSummary } from './useProducts';
 import {
-  useRecentSales,
   useTodayStats,
   useYesterdaySoFarStats,
 } from './useSales';
@@ -22,10 +22,11 @@ import {
   stocktakeKeys,
 } from './useStocktake';
 import { getDateRangeFromType } from '@/utils';
-import { SaleWithItems } from '@/types/sales.types';
+import type { ActivityItem } from '@/types/activity.types';
 import {
   buildAttentionItems,
   buildWeekSeries,
+  HOME_ACTIVITY_LIMIT,
   percentChange,
   resolveStocktakeReminder,
 } from '@/components/home/home-state';
@@ -85,8 +86,11 @@ export function useHomeDashboardData(subscribed = true) {
 
   const stockSummaryQuery = useProductStockSummary();
   const todayStatsQuery = useTodayStats();
-  // Only 3 recent sales are rendered, so fetch only what we need.
-  const { data: recentSalesData } = useRecentSales(3, subscribed);
+  const { data: recentActivityData, isError: activityFailed } = useRecentActivity(
+    HOME_ACTIVITY_LIMIT,
+    'all',
+    subscribed,
+  );
   const {
     data: creditKpis,
     error: creditKpisError,
@@ -152,9 +156,9 @@ export function useHomeDashboardData(subscribed = true) {
   }, [queryClient]);
 
   const productCount = stockSummary?.total ?? 0;
-  const recentSales = useMemo<SaleWithItems[]>(
-    () => recentSalesData ?? [],
-    [recentSalesData],
+  const recentActivity = useMemo<ActivityItem[]>(
+    () => recentActivityData ?? [],
+    [recentActivityData],
   );
 
   const stats = useMemo<DashboardStatsSummary>(() => {
@@ -237,6 +241,7 @@ export function useHomeDashboardData(subscribed = true) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['sales-stats'] }),
         queryClient.invalidateQueries({ queryKey: ['sales'] }),
+        queryClient.invalidateQueries({ queryKey: activityKeys.all }),
         queryClient.invalidateQueries({ queryKey: ['products'] }),
         queryClient.invalidateQueries({ queryKey: ['credit-kpis'] }),
         queryClient.invalidateQueries({ queryKey: [FINANCIAL_QUERY_KEY] }),
@@ -253,10 +258,18 @@ export function useHomeDashboardData(subscribed = true) {
     }
   }, [queryClient]);
 
+  const retryActivity = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: activityKeys.all }),
+    [queryClient],
+  );
+
   return {
     stats,
     productCount,
-    recentSales,
+    recentActivity,
+    // An empty list after a failed read must not look like a quiet day.
+    activityFailed: activityFailed && !recentActivityData,
+    retryActivity,
     topSellers,
     today,
     week,

@@ -5,7 +5,7 @@ export * from './DashboardQuickActions';
 export * from './DashboardAttention';
 export * from './DashboardMoneyToday';
 export * from './DashboardTopSellers';
-export * from './DashboardRecentSales';
+export * from './DashboardRecentActivity';
 export * from './DashboardEmptyState';
 export * from './DashboardErrorState';
 export * from './HomeOverviewSkeleton';

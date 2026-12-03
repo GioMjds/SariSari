@@ -7,3 +7,4 @@ export * from './money';
 export * from './units';
 export * from './onboardingStorage';
 export * from './images';
+export * from './legalConsentStorage';

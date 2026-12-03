@@ -16,7 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import type { TargetRect } from '@/components/guides';
-import { LegalConsentNote } from '@/components/settings/legal';
+import { LegalConsentDialog } from '@/components/settings/legal';
 import { stepIndex, type StepId } from '@/lib/onboardingFlow';
 import { NameField } from './NameField';
 import { ONBOARDING_COLORS } from './palette';
@@ -142,9 +142,6 @@ export function OnboardingShell(props: OnboardingShellProps) {
           className="border-t border-paper-300 bg-paper-200 px-4 pt-4"
           style={{ paddingBottom: insets.bottom + 12 }}
         >
-          {state.step === 'welcome' && state.subStep === 'greet' ? (
-            <LegalConsentNote />
-          ) : null}
           <Pressable
             onPress={primary}
             disabled={!canGoOn}
@@ -172,6 +169,11 @@ export function OnboardingShell(props: OnboardingShellProps) {
         </View>
       </KeyboardStickyView>
       </View>
+      <LegalConsentDialog
+        visible={props.consentOpen}
+        onAccept={props.acceptConsent}
+        onClose={props.closeConsent}
+      />
     </View>
   );
 }

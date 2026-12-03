@@ -100,6 +100,7 @@ export function useOnboarding() {
 
   const [state, dispatch] = useReducer(reducer, null);
   const [saving, setSaving] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
   const [ownerError, setOwnerError] = useState(false);
   // Practice form text (Screens 2, 4 and 5). Not saved with progress: a run resumed mid-form re-asks the fields in order.
   const [draft, setDraft] = useState<Draft>(() => ({
@@ -307,7 +308,8 @@ export function useOnboarding() {
     }
 
     if (state.step === 'finish' && atLast) {
-      void finish(state);
+      // Preview shows the dialog too; finish() exits it before saving anything.
+      setConsentOpen(true);
       return;
     }
 
@@ -318,7 +320,15 @@ export function useOnboarding() {
     }
     action.actions.forEach(dispatch);
     if (action.cheer) setCheer((n) => n + 1);
-  }, [state, canGoOn, atLast, finish, draft, raise]);
+  }, [state, canGoOn, atLast, draft, raise]);
+
+  const acceptConsent = useCallback(() => {
+    setConsentOpen(false);
+    const s = latest.current;
+    if (s) void finish(s);
+  }, [finish]);
+
+  const closeConsent = useCallback(() => setConsentOpen(false), []);
 
   const language = state?.language ?? 'tl';
   const fixedT = useMemo(
@@ -378,6 +388,9 @@ export function useOnboarding() {
     canGoOn,
     primary,
     primaryLabel,
+    consentOpen,
+    acceptConsent,
+    closeConsent,
     skip,
     back,
     setStoreName,
