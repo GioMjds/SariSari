@@ -13,6 +13,7 @@ import { StyledText } from '@/components/elements';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 const WORD_MS = 35;
+const TAIL = 16;
 const APPEAR_DELAY_MS = 120;
 
 interface SpeechBubbleProps {
@@ -91,18 +92,26 @@ export function SpeechBubble({ line, tail, pointX, show }: SpeechBubbleProps) {
             {count > 0 && hidden ? ` ${hidden}` : hidden}
           </StyledText>
         </StyledText>
-        <View
-          pointerEvents="none"
-          className={`absolute h-4 w-4 rotate-45 border-paper-300 bg-paper-50 ${
-            pointX !== undefined
-              ? '-bottom-2 border-b border-r'
-              : tail === 'up'
-                ? '-top-2 left-1/2 -ml-2 border-l border-t'
-                : '-left-2 top-1/2 -mt-2 border-b border-l'
-          }`}
-          style={pointX !== undefined ? { left: pointX } : undefined}
-        />
       </Pressable>
+      {/* Sits outside the rounded box so Android never clips it, and covers the border where they meet. */}
+      <View
+        pointerEvents="none"
+        className={`absolute rotate-45 border-paper-300 bg-paper-50 ${
+          pointX !== undefined
+            ? 'border-b border-r'
+            : tail === 'up'
+              ? 'border-l border-t'
+              : 'border-b border-l'
+        }`}
+        style={[
+          { width: TAIL, height: TAIL },
+          pointX !== undefined
+            ? { bottom: -TAIL / 2, left: pointX }
+            : tail === 'up'
+              ? { top: -TAIL / 2, left: '50%', marginLeft: -TAIL / 2 }
+              : { left: -TAIL / 2, top: '50%', marginTop: -TAIL / 2 },
+        ]}
+      />
     </Animated.View>
   );
 }
