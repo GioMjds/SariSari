@@ -19,6 +19,7 @@ export const SARI_STATES = [
   'customers',
   'sale-recorded',
   'utang-recorded',
+  'guide',
 ] as const;
 
 export type SariState = (typeof SARI_STATES)[number];
