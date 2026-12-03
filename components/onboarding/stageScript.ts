@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { SariState } from '@/components/mascot';
 import {
+  MIN_PRACTICE_STOCK,
   PRACTICE_FIRST_PAYMENT,
   PRACTICE_RESTOCK_QTY,
   PRACTICE_SEED_PRODUCTS,
@@ -9,6 +10,7 @@ import {
 import { formatPesos } from '@/lib/money';
 import type { OnboardingFlowState } from '@/lib/onboardingFlow';
 import { practiceProducts, seedProductId } from '@/lib/onboardingSandbox';
+import type { Issue } from './practiceStep';
 
 /** Sub-steps that show Sari large: story, intro and celebration moments. */
 const HERO_SUB_STEPS = new Set([
@@ -31,18 +33,43 @@ export const isHeroSubStep = ({ step, subStep }: OnboardingFlowState) =>
   HERO_SUB_STEPS.has(`${step}.${subStep}`);
 
 /** Spotlight target ids; the work area passes them to useOnboardingTarget. */
-export const TARGET = { storeName: 'storeName' } as const;
+export const TARGET = {
+  storeName: 'storeName',
+  samples: 'samples',
+  nameField: 'nameField',
+  priceField: 'priceField',
+  stockField: 'stockField',
+  tileOwner: 'tileOwner',
+  tileSoftdrinks: 'tileSoftdrinks',
+  total: 'total',
+  receipt: 'receipt',
+} as const;
 
-const SUB_STEP_TARGETS: Record<string, string> = {
+// Save and Bayad na live in the action bar, which is never dimmed, so they need no target.
+const SUB_STEP_TARGETS = {
   'welcome.askName': TARGET.storeName,
-};
+  'product.samples': TARGET.samples,
+  'product.name': TARGET.nameField,
+  'product.price': TARGET.priceField,
+  'product.stock': TARGET.stockField,
+  'sale.tapProduct': TARGET.tileOwner,
+  'sale.tapSoftdrinks': TARGET.tileSoftdrinks,
+  'sale.total': TARGET.total,
+  'sale.confirm': TARGET.total,
+  'sale.receipt': TARGET.receipt,
+} as const satisfies Record<string, string>;
 
 /** The target the spotlight lights on this sub-step, or null for none. */
 export const targetFor = ({ step, subStep }: OnboardingFlowState): string | null =>
   SUB_STEP_TARGETS[`${step}.${subStep}`] ?? null;
 
-/** Sari's pose for the current sub-step. */
-export function sariStateFor(state: OnboardingFlowState): SariState {
+/** A short reaction that overrides Sari's pose and line: a refused field, or a tap on Sari. */
+export type Moment = { kind: 'issue'; issue: Issue } | { kind: 'wave' };
+
+/** Sari's pose for the current sub-step; a moment replaces it for a beat. */
+export function sariStateFor(state: OnboardingFlowState, moment: Moment | null = null): SariState {
+  if (moment?.kind === 'issue') return 'error';
+  if (moment?.kind === 'wave') return 'default';
   switch (state.step) {
     case 'welcome':
       return state.storeName.trim() ? 'onboarding' : 'default';
@@ -73,7 +100,13 @@ const UTANG_TOTAL = PRACTICE_SEED_PRODUCTS.reduce(
 );
 
 /** The bubble line for the current sub-step, with names and amounts filled in. */
-export function lineFor(t: TFunction, state: OnboardingFlowState): string {
+export function lineFor(
+  t: TFunction,
+  state: OnboardingFlowState,
+  moment: Moment | null = null,
+): string {
+  if (moment?.kind === 'wave') return t('lines.welcome.wave');
+  if (moment?.kind === 'issue') return t(`lines.issues.${moment.issue}`, { min: MIN_PRACTICE_STOCK });
   const { step, subStep, sandbox, skipped } = state;
   const storeName = state.storeName.trim();
   const nameOf = (id: number) =>

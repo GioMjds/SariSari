@@ -16,6 +16,38 @@
   "ownerNameError": "Enter your name to open the store.",
   "practiceSoon": "You will practice here. This part is coming soon.",
 
+  "save": "Save",
+  "payNow": "Paid",
+  "languageTl": "Filipino",
+  "languageEn": "English",
+  "languageHint": "This only changes the name example and the Start button.",
+  "samplesTitle": "Sample products",
+  "sampleHint": "{{price}}, {{stock}} in stock. Tap to fill the form.",
+  "productNameLabel": "Product name",
+  "productNamePlaceholder": "e.g. Coffee",
+  "productPriceLabel": "Price",
+  "productStockLabel": "Stock",
+  "savedCard": "{{price}} each, {{stock}} in stock",
+  "fieldErrors": {
+    "name": "Enter the product name.",
+    "nameTaken": "The store already has this. Pick another name.",
+    "price": "Enter a price above ₱0.",
+    "stock": "Stock must be at least {{min}}."
+  },
+  "samples": {
+    "kape": "Coffee",
+    "pandesal": "Pandesal",
+    "sitsirya": "Chips",
+    "sabon": "Soap"
+  },
+  "scenarioCard": "Mang Ben took 2 {{product}} and 1 {{softdrinks}}.",
+  "totalLabel": "Total, {{count}} items",
+  "totalA11y": "Total {{total}}, {{count}} items",
+  "receiptTitle": "Receipt",
+  "receiptTotal": "Total",
+  "stockChange": "{{name}} stock: {{from}} → {{to}}",
+
+  "toastLoadFailed": "Could not load the practice run. Close and reopen the app.",
   "toastWelcome": "Welcome! Your store is ready.",
   "toastSaveFailed": "Couldn't save your store. Tap Open the store to try again.",
 
@@ -26,6 +58,7 @@
 
   "lines": {
     "welcome": {
+      "wave": "Hehe, that's me, Sari!",
       "greet": "Hi there! I'm Sari!",
       "intro": "I'll help you with products, sales, and your utang list.",
       "askName": "Wait, what's the name of your store?",
@@ -79,6 +112,12 @@
       "quantity": "How many did you buy at the market? You brought {{qty}} today.",
       "done": "Nice! {{product}} now has {{stock}} in stock. Ready to sell again!",
       "lowStockHint": "I'll tell you when a product is running low."
+    },
+    "issues": {
+      "name": "What's the product called? Let's add a name first.",
+      "nameTaken": "The store already has that. Let's pick another name.",
+      "price": "Let's add a price so your profit comes out right.",
+      "stock": "Stock must be at least {{min}} so we have something to sell."
     },
     "finish": {
       "celebrate": "Great job! Practice is done!",

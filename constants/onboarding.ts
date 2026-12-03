@@ -23,3 +23,16 @@ export const PRACTICE_FIRST_PAYMENT = 20;
 
 /** Units bought at the market in the restock story; pre-fills the quantity. */
 export const PRACTICE_RESTOCK_QTY = 10;
+
+/** Ready-made products on Screen 2; names come from the onboarding locale by key. */
+export const PRACTICE_SAMPLE_PRODUCTS = [
+  { key: 'kape', price: 10, stock: 25 },
+  { key: 'pandesal', price: 5, stock: 30 },
+  { key: 'sitsirya', price: 15, stock: 20 },
+  { key: 'sabon', price: 12, stock: 15 },
+] as const;
+
+export type PracticeSampleKey = (typeof PRACTICE_SAMPLE_PRODUCTS)[number]['key'];
+
+/** Mang Ben buys two of the owner's product and one softdrinks. */
+export const PRACTICE_SALE_QTY = 2;

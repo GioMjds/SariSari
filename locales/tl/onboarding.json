@@ -16,6 +16,38 @@
   "ownerNameError": "Ilagay ang pangalan mo para mabuksan ang tindahan.",
   "practiceSoon": "Dito ka magsasanay. Paparating pa ang bahaging ito.",
 
+  "save": "I-save",
+  "payNow": "Bayad na",
+  "languageTl": "Filipino",
+  "languageEn": "English",
+  "languageHint": "Binabago lang nito ang halimbawa sa pangalan at ang Simulan.",
+  "samplesTitle": "Halimbawa ng paninda",
+  "sampleHint": "{{price}}, {{stock}} ang stock. Pindutin para ilagay sa form.",
+  "productNameLabel": "Pangalan ng paninda",
+  "productNamePlaceholder": "hal. Kape",
+  "productPriceLabel": "Presyo",
+  "productStockLabel": "Stock",
+  "savedCard": "{{price}} bawat isa, {{stock}} ang stock",
+  "fieldErrors": {
+    "name": "Ilagay ang pangalan ng paninda.",
+    "nameTaken": "Nasa tindahan na ito. Pumili ng ibang pangalan.",
+    "price": "Lagyan ng presyong higit sa ₱0.",
+    "stock": "Hindi bababa sa {{min}} ang stock."
+  },
+  "samples": {
+    "kape": "Kape",
+    "pandesal": "Pandesal",
+    "sitsirya": "Sitsirya",
+    "sabon": "Sabon"
+  },
+  "scenarioCard": "Si Mang Ben, kumuha ng 2 {{product}} at 1 {{softdrinks}}.",
+  "totalLabel": "Kabuuan, {{count}} piraso",
+  "totalA11y": "Kabuuan {{total}}, {{count}} piraso",
+  "receiptTitle": "Resibo",
+  "receiptTotal": "Kabuuan",
+  "stockChange": "Stock ng {{name}}: {{from}} → {{to}}",
+
+  "toastLoadFailed": "Hindi ma-load ang pagsasanay. Isara at buksan ulit ang app.",
   "toastWelcome": "Maligayang pagdating! Handa na ang tindahan mo.",
   "toastSaveFailed": "Hindi na-save ang tindahan mo. Pindutin ulit ang Buksan ang tindahan.",
 
@@ -26,15 +58,16 @@
 
   "lines": {
     "welcome": {
+      "wave": "Hehe, ako nga si Sari!",
       "greet": "Uy, kumusta! Ako si Sari!",
-      "intro": "Tutulungan kita sa paninda, benta, at listahan ng utang.",
+      "intro": "Katuwang mo ako sa paninda, benta, at sa paglilista ng utang ng iyong mga suki.",
       "askName": "Teka, ano'ng pangalan ng tindahan mo?",
       "confirmName": "Wow, {{storeName}}! Ang ganda ng pangalan!",
       "confirmNameBlank": "Ayos lang kung wala pa. 'Ang tindahan mo' muna ang tawag natin.",
       "ready": "Tara, simulan na natin! Madali lang 'to, pangako."
     },
     "product": {
-      "intro": "Kailangan ng paninda ang tindahan. Idagdag natin ang una mo!",
+      "intro": "Kailangan ng tindahan ng paninda. Idagdag natin ang iyong unang paninda!",
       "samples": "Pwede kang pumili sa mga halimbawa, o mag-type ng sarili mo.",
       "name": "Una, ang pangalan ng paninda. Halimbawa: 'Kape'.",
       "price": "Magkano mo ito ibinebenta? Halimbawa: ₱10.",
@@ -79,6 +112,12 @@
       "quantity": "Ilan ang binili mo sa palengke? {{qty}} ang dala mo ngayon.",
       "done": "Ayos! {{stock}} na ang stock ng {{product}}. Handa na ulit magbenta!",
       "lowStockHint": "Sasabihan kita kapag paubos na ang paninda."
+    },
+    "issues": {
+      "name": "Ano'ng pangalan ng paninda? Ilagay muna natin.",
+      "nameTaken": "Nasa tindahan na iyan. Ibang pangalan muna tayo.",
+      "price": "Lagyan natin ng presyo para tama ang kita mo.",
+      "stock": "Kailangan ng hindi bababa sa {{min}} ang stock para may maibenta tayo."
     },
     "finish": {
       "celebrate": "Ang galing mo! Tapos na ang pagsasanay!",

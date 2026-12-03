@@ -12,8 +12,11 @@ import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import type { TargetRect } from '@/components/guides';
 import { stepIndex, type StepId } from '@/lib/onboardingFlow';
+import { LanguageToggle } from './LanguageToggle';
 import { NameField } from './NameField';
 import { ONBOARDING_COLORS } from './palette';
+import { ProductStep } from './ProductStep';
+import { SaleStep } from './SaleStep';
 import { SariStage, STAGE_LAYOUT } from './SariStage';
 import { Spotlight, useOnboardingTarget } from './Spotlight';
 import { isHeroSubStep, lineFor, sariStateFor, TARGET, targetFor } from './stageScript';
@@ -31,7 +34,7 @@ type OnboardingShellProps = ReturnType<typeof useOnboarding>;
  * area that scrolls on its own, and an action bar that rides above the keyboard.
  */
 export function OnboardingShell(props: OnboardingShellProps) {
-  const { state, saving, canGoOn, primary, primaryLabel, skip } = props;
+  const { state, saving, canGoOn, primary, primaryLabel, skip, moment, cheer, wave } = props;
   const { t } = useTranslation('onboarding');
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((s) => s.isVisible);
@@ -63,12 +66,14 @@ export function OnboardingShell(props: OnboardingShellProps) {
       <StatusBar style="dark" />
       <TopBar step={state.step} onSkip={showSkip ? skip : undefined} />
       <SariStage
-        state={sariStateFor(state)}
-        line={lineFor(t, state)}
+        state={sariStateFor(state, moment)}
+        line={lineFor(t, state, moment)}
         stepKey={index}
         mode={hero ? 'hero' : 'compact'}
         onLanded={() => setLandedStep(state.step)}
         pointAt={spotTarget ? pointAt : null}
+        cheer={cheer}
+        onPress={state.step === 'welcome' ? wave : undefined}
       />
       <Animated.View layout={STAGE_LAYOUT} className="flex-1">
         <KeyboardAwareScrollView
@@ -114,27 +119,49 @@ export function OnboardingShell(props: OnboardingShellProps) {
 }
 
 /** The task area. Practice screens arrive in later increments. */
-function WorkArea({ state, ownerError, primary, setStoreName, setOwnerName }: OnboardingShellProps) {
+function WorkArea(props: OnboardingShellProps) {
+  const { state, ownerError, primary, setStoreName, setOwnerName, fixedT, setLanguage } = props;
   const { t } = useTranslation('onboarding');
   const storeTarget = useOnboardingTarget(TARGET.storeName);
   if (!state) return null;
 
   if (state.step === 'welcome') {
     // Only on askName: the confirmName line quotes the name, so editing there would restart the bubble per keystroke.
-    if (state.subStep !== 'askName') return null;
+    const showToggle = ['askName', 'confirmName', 'ready'].includes(state.subStep);
+    if (!showToggle) return null;
     return (
-      <View {...storeTarget}>
-        <NameField
-          label={t('storeNameLabel')}
-          hint={t('storeNameHint')}
-          placeholder={t('storeNamePlaceholder')}
-          value={state.storeName}
-          onChangeText={setStoreName}
-          onSubmit={primary}
-        />
+      <View>
+        {state.subStep === 'askName' ? (
+          <View {...storeTarget}>
+            <NameField
+              label={t('storeNameLabel')}
+              hint={t('storeNameHint')}
+              placeholder={fixedT('storeNamePlaceholder')}
+              value={state.storeName}
+              onChangeText={setStoreName}
+              onSubmit={primary}
+            />
+          </View>
+        ) : null}
+        <LanguageToggle value={state.language} onChange={setLanguage} />
       </View>
     );
   }
+
+  if (state.step === 'product') {
+    return (
+      <ProductStep
+        state={state}
+        draft={props.draft}
+        issue={props.issue}
+        setDraftField={props.setDraftField}
+        pickSample={props.pickSample}
+        onSubmit={primary}
+      />
+    );
+  }
+
+  if (state.step === 'sale') return <SaleStep state={state} tapTile={props.tapTile} />;
 
   if (state.step === 'finish') {
     if (state.subStep !== 'ownerName') return null;

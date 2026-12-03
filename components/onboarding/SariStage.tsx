@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Pressable, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -53,6 +53,10 @@ interface SariStageProps {
   onLanded?: () => void;
   /** Window rect of the lit spotlight target; the bubble tail points down at it. */
   pointAt?: TargetRect | null | undefined;
+  /** Each change makes Sari hop once, as a reaction to a correct action. */
+  cheer?: number;
+  /** Tapping Sari; she stays decorative to screen readers, so this is never the only way to anything. */
+  onPress?: (() => void) | undefined;
 }
 
 /**
@@ -60,7 +64,7 @@ interface SariStageProps {
  * of travel, then hops in from the other side and lands before she speaks.
  * Only this one Sari is ever mounted; she is decorative, the bubble talks.
  */
-export function SariStage({ state, line, stepKey, mode, onLanded, pointAt }: SariStageProps) {
+export function SariStage({ state, line, stepKey, mode, onLanded, pointAt, cheer = 0, onPress }: SariStageProps) {
   // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
   const startupReduced = useStartupReducedMotion();
   const reducedMotion = useReducedMotion() || startupReduced;
@@ -160,6 +164,16 @@ export function SariStage({ state, line, stepKey, mode, onLanded, pointAt }: Sar
     scale.value = withTiming(size / HERO, RESIZE);
   }, [size, scale]);
 
+  // One hop per new cheer; a mount with a cheer already counted stays still.
+  const lastCheer = useRef(cheer);
+  useEffect(() => {
+    if (cheer === lastCheer.current) return;
+    lastCheer.current = cheer;
+    if (reducedMotion) return;
+    hop.value = 0;
+    hop.value = withTiming(HOP_END, { duration: HOP_MS, easing: Easing.linear });
+  }, [cheer, reducedMotion, hop]);
+
   const travelStyle = useAnimatedStyle(() => ({
     opacity: fade.value,
     transform: [{ translateX: travel.value }],
@@ -193,7 +207,14 @@ export function SariStage({ state, line, stepKey, mode, onLanded, pointAt }: Sar
           <Animated.View style={scaleStyle}>
             <SariGroundLift.Provider value={lift}>
               <Animated.View style={hopStyle}>
-                <SariMascot state={shown.state} size={HERO} />
+                <Pressable
+                  onPress={onPress}
+                  disabled={!onPress}
+                  accessible={false}
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  <SariMascot state={shown.state} size={HERO} />
+                </Pressable>
               </Animated.View>
             </SariGroundLift.Provider>
           </Animated.View>
