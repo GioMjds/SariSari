@@ -32,7 +32,11 @@
     "name": "Enter the product name.",
     "nameTaken": "The store already has this. Pick another name.",
     "price": "Enter a price above ₱0.",
-    "stock": "Stock must be at least {{min}}."
+    "stock": "Stock must be at least {{min}}.",
+    "customer": "Enter the customer name.",
+    "amount": "Enter an amount above ₱0.",
+    "amountMatch": "Enter {{expected}} for this practice.",
+    "overpay": "Only {{owed}} is left to pay."
   },
   "samples": {
     "kape": "Coffee",
@@ -86,22 +90,22 @@
     },
     "utang": {
       "intro": "Utang is normal in a store. Let's list it so nothing is forgotten.",
-      "customerName": "First, let's add Aling Rosa. Only her name is needed.",
+      "customerName": "First, let's add {{customer}}. Only her name is needed.",
       "customerPhone": "A phone number is optional. You can leave it blank.",
       "cart": "Add what she bought: {{bigas}} and {{softdrinks}}.",
       "credit": "She has no cash today, so choose 'Utang'.",
       "confirm": "Confirm to list {{total}} under her name.",
-      "balance": "This is what your suki Aling Rosa owes: {{total}}.",
+      "balance": "This is what your suki {{customer}} owes: {{total}}.",
       "entry": "The list is never erased. To fix a mistake, add a new entry.",
       "notifPrime": "Should I remind you when an utang has been unpaid for a while?"
     },
     "payment": {
-      "scenario": "Aling Rosa is back with {{first}} to pay!",
+      "scenario": "{{customer}} is back with {{first}} to pay!",
       "payButton": "Tap 'Receive payment'.",
       "amount": "Enter {{first}}, then confirm.",
       "partialDone": "Her utang is down to {{rest}}. Nice!",
       "nextDay": "The next day, she brings the remaining {{rest}}.",
-      "cleared": "Yay! Aling Rosa is fully paid!",
+      "cleared": "Yay! {{customer}} is fully paid!",
       "ledger": "The list is still complete: one utang, two payments."
     },
     "restock": {
@@ -117,7 +121,12 @@
       "name": "What's the product called? Let's add a name first.",
       "nameTaken": "The store already has that. Let's pick another name.",
       "price": "Let's add a price so your profit comes out right.",
-      "stock": "Stock must be at least {{min}} so we have something to sell."
+      "stock": "Stock must be at least {{min}} so we have something to sell.",
+      "customer": "Let's add the customer's name first so the utang can be listed.",
+      "notCredit": "She has no cash today. Choose 'Utang'.",
+      "amount": "Let's enter an amount above ₱0.",
+      "amountMatch": "For practice, let's enter {{expected}}.",
+      "overpay": "Only {{owed}} is left to pay."
     },
     "finish": {
       "celebrate": "Great job! Practice is done!",
@@ -129,7 +138,6 @@
       "bye": "I'm right here whenever you need me. Let's go!"
     }
   },
-
   "gettingStartedTitle": "Get started",
   "gettingStartedProgress": "{{done}} of {{total}} done",
   "gettingStartedDismissA11y": "Hide the Get started card",
@@ -138,5 +146,26 @@
   "readyStepSaleTitle": "Ring your first sale",
   "readyStepSaleReason": "See how fast checkout feels.",
   "readyStepSukiTitle": "Add your first suki",
-  "readyStepSukiReason": "Start tracking who owes you."
+  "readyStepSukiReason": "Start tracking who owes you.",
+  "customerDefault": "Aling Rosa",
+  "listUtang": "List the utang",
+  "receivePayment": "Receive",
+  "customerLabel": "Customer name",
+  "customerPlaceholder": "E.g. Aling Rosa",
+  "phoneLabel": "Phone (optional)",
+  "methodLabel": "Payment method",
+  "methodCash": "Cash",
+  "methodCredit": "Utang",
+  "sukiLabel": "Suki",
+  "utangSummaryTitle": "{{customer}}'s utang",
+  "balanceLabel": "Balance now",
+  "paidBadge": "Paid ✓",
+  "ledgerTitle": "Utang list",
+  "ledgerCredit": "Utang",
+  "ledgerPayment": "Payment",
+  "payButton": "Receive payment",
+  "amountLabel": "Payment amount",
+  "reminderTitle": "Utang reminders",
+  "remindYes": "Yes, remind me",
+  "remindLater": "Maybe later"
 }

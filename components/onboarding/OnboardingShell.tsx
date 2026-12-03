@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View, type ScrollView } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  View,
+  type ScrollView,
+} from 'react-native';
 import Animated from 'react-native-reanimated';
 import {
   KeyboardAwareScrollView,
@@ -15,11 +20,19 @@ import { stepIndex, type StepId } from '@/lib/onboardingFlow';
 import { LanguageToggle } from './LanguageToggle';
 import { NameField } from './NameField';
 import { ONBOARDING_COLORS } from './palette';
+import { PaymentStep } from './PaymentStep';
 import { ProductStep } from './ProductStep';
 import { SaleStep } from './SaleStep';
+import { UtangStep } from './UtangStep';
 import { SariStage, STAGE_LAYOUT } from './SariStage';
 import { Spotlight, useOnboardingTarget } from './Spotlight';
-import { isHeroSubStep, lineFor, sariStateFor, TARGET, targetFor } from './stageScript';
+import {
+  isHeroSubStep,
+  lineFor,
+  sariStateFor,
+  TARGET,
+  targetFor,
+} from './stageScript';
 import { StepTransition } from './StepTransition';
 import { TopBar } from './TopBar';
 import type { useOnboarding } from './useOnboarding';
@@ -34,7 +47,17 @@ type OnboardingShellProps = ReturnType<typeof useOnboarding>;
  * area that scrolls on its own, and an action bar that rides above the keyboard.
  */
 export function OnboardingShell(props: OnboardingShellProps) {
-  const { state, saving, canGoOn, primary, primaryLabel, skip, moment, cheer, wave } = props;
+  const {
+    state,
+    saving,
+    canGoOn,
+    primary,
+    primaryLabel,
+    skip,
+    moment,
+    cheer,
+    wave,
+  } = props;
   const { t } = useTranslation('onboarding');
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((s) => s.isVisible);
@@ -43,19 +66,13 @@ export function OnboardingShell(props: OnboardingShellProps) {
   const direction: 1 | -1 = index >= previous.current ? 1 : -1;
   previous.current = index;
   const scrollRef = useRef<ScrollView>(null);
-  // The step Sari last landed on: the spotlight waits for her, so it never lights mid-walk.
   const [landedStep, setLandedStep] = useState<StepId | null>(null);
   const [pointAt, setPointAt] = useState<TargetRect | null>(null);
   const step = state?.step;
+
   useEffect(() => setLandedStep(null), [step]);
 
-  if (!state) {
-    return (
-      <View className="flex-1 items-center justify-center bg-paper-200">
-        <ActivityIndicator color={ONBOARDING_COLORS.action} />
-      </View>
-    );
-  }
+  if (!state) return null;
 
   const showSkip = state.step !== 'welcome' && state.step !== 'finish';
   const hero = isHeroSubStep(state) && !keyboardOpen;
@@ -81,9 +98,17 @@ export function OnboardingShell(props: OnboardingShellProps) {
           className="flex-1"
           bottomOffset={ACTION_BAR_HEIGHT + 16}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingVertical: 8 }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+          }}
         >
-          <Spotlight targetId={spotTarget} scrollRef={scrollRef} onTarget={setPointAt}>
+          <Spotlight
+            targetId={spotTarget}
+            scrollRef={scrollRef}
+            onTarget={setPointAt}
+          >
             <StepTransition stepKey={index} direction={direction}>
               <WorkArea {...props} />
             </StepTransition>
@@ -91,14 +116,19 @@ export function OnboardingShell(props: OnboardingShellProps) {
         </KeyboardAwareScrollView>
       </Animated.View>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
-        <View className="bg-paper-200 px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+        <View
+          className="bg-paper-200 px-4 pt-3"
+          style={{ paddingBottom: insets.bottom + 12 }}
+        >
           <Pressable
             onPress={primary}
             disabled={!canGoOn}
             accessibilityRole="button"
             accessibilityState={{ disabled: !canGoOn, busy: saving }}
             className={`h-[54px] items-center justify-center rounded-lg ${
-              canGoOn ? 'bg-persimmon-600 active:bg-persimmon-700' : 'bg-paper-400'
+              canGoOn
+                ? 'bg-persimmon-600 active:bg-persimmon-700'
+                : 'bg-paper-400'
             }`}
           >
             {saving ? (
@@ -118,16 +148,24 @@ export function OnboardingShell(props: OnboardingShellProps) {
   );
 }
 
-/** The task area. Practice screens arrive in later increments. */
 function WorkArea(props: OnboardingShellProps) {
-  const { state, ownerError, primary, setStoreName, setOwnerName, fixedT, setLanguage } = props;
+  const {
+    state,
+    ownerError,
+    primary,
+    setStoreName,
+    setOwnerName,
+    fixedT,
+    setLanguage,
+  } = props;
   const { t } = useTranslation('onboarding');
   const storeTarget = useOnboardingTarget(TARGET.storeName);
   if (!state) return null;
 
   if (state.step === 'welcome') {
-    // Only on askName: the confirmName line quotes the name, so editing there would restart the bubble per keystroke.
-    const showToggle = ['askName', 'confirmName', 'ready'].includes(state.subStep);
+    const showToggle = ['askName', 'confirmName', 'ready'].includes(
+      state.subStep,
+    );
     if (!showToggle) return null;
     return (
       <View>
@@ -161,7 +199,37 @@ function WorkArea(props: OnboardingShellProps) {
     );
   }
 
-  if (state.step === 'sale') return <SaleStep state={state} tapTile={props.tapTile} />;
+  if (state.step === 'sale')
+    return <SaleStep state={state} tapTile={props.tapTile} />;
+
+  if (state.step === 'utang') {
+    return (
+      <UtangStep
+        state={state}
+        draft={props.draft}
+        issue={props.issue}
+        setDraftField={props.setDraftField}
+        tapTile={props.tapTile}
+        chooseMethod={props.chooseMethod}
+        enableReminders={props.enableReminders}
+        advanceHere={props.advanceHere}
+        onSubmit={primary}
+      />
+    );
+  }
+
+  if (state.step === 'payment') {
+    return (
+      <PaymentStep
+        state={state}
+        draft={props.draft}
+        issue={props.issue}
+        setDraftField={props.setDraftField}
+        advanceHere={props.advanceHere}
+        onSubmit={primary}
+      />
+    );
+  }
 
   if (state.step === 'finish') {
     if (state.subStep !== 'ownerName') return null;
@@ -180,7 +248,10 @@ function WorkArea(props: OnboardingShellProps) {
 
   return (
     <View className="flex-1 items-center justify-center rounded-card border border-dashed border-paper-400 p-6">
-      <StyledText variant="medium" className="text-center text-base text-ink-500">
+      <StyledText
+        variant="medium"
+        className="text-center text-base text-ink-500"
+      >
         {t('practiceSoon')}
       </StyledText>
     </View>

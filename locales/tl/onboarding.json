@@ -32,7 +32,11 @@
     "name": "Ilagay ang pangalan ng paninda.",
     "nameTaken": "Nasa tindahan na ito. Pumili ng ibang pangalan.",
     "price": "Lagyan ng presyong higit sa ₱0.",
-    "stock": "Hindi bababa sa {{min}} ang stock."
+    "stock": "Hindi bababa sa {{min}} ang stock.",
+    "customer": "Ilagay ang pangalan ng suki.",
+    "amount": "Ilagay ang halagang higit sa ₱0.",
+    "amountMatch": "Ilagay ang {{expected}} para sa pagsasanay.",
+    "overpay": "{{owed}} na lang ang utang niya."
   },
   "samples": {
     "kape": "Kape",
@@ -86,22 +90,22 @@
     },
     "utang": {
       "intro": "Normal ang utang sa tindahan. Ilista natin para walang makalimutan.",
-      "customerName": "Idagdag muna natin si Aling Rosa. Pangalan lang ang kailangan.",
+      "customerName": "Idagdag muna natin si {{customer}}. Pangalan lang ang kailangan.",
       "customerPhone": "Hindi kailangan ang numero ng telepono. Pwedeng wala muna.",
       "cart": "Ilagay ang pinamili niya: {{bigas}} at {{softdrinks}}.",
       "credit": "Wala siyang dala ngayon, kaya piliin ang 'Utang'.",
       "confirm": "Kumpirmahin para mailista ang {{total}} sa pangalan niya.",
-      "balance": "Ito ang utang ng suki mong si Aling Rosa: {{total}}.",
+      "balance": "Ito ang utang ng suki mong si {{customer}}: {{total}}.",
       "entry": "Hindi binubura ang listahan. Kapag may mali, magdagdag ng bagong tala.",
       "notifPrime": "Paalalahanan kita kapag matagal nang hindi nababayaran ang utang?"
     },
     "payment": {
-      "scenario": "Bumalik si Aling Rosa, may dalang {{first}} pambayad!",
+      "scenario": "Bumalik si {{customer}}, may dalang {{first}} pambayad!",
       "payButton": "Pindutin ang 'Tumanggap ng bayad'.",
       "amount": "Ilagay ang {{first}}, tapos kumpirmahin.",
       "partialDone": "Bumaba na sa {{rest}} ang utang niya. Ayos!",
       "nextDay": "Kinabukasan, dala na niya ang natitirang {{rest}}.",
-      "cleared": "Yehey! Bayad na si Aling Rosa!",
+      "cleared": "Yehey! Bayad na si {{customer}}!",
       "ledger": "Kumpleto pa rin ang listahan: isang utang, dalawang bayad."
     },
     "restock": {
@@ -117,7 +121,12 @@
       "name": "Ano'ng pangalan ng paninda? Ilagay muna natin.",
       "nameTaken": "Nasa tindahan na iyan. Ibang pangalan muna tayo.",
       "price": "Lagyan natin ng presyo para tama ang kita mo.",
-      "stock": "Kailangan ng hindi bababa sa {{min}} ang stock para may maibenta tayo."
+      "stock": "Kailangan ng hindi bababa sa {{min}} ang stock para may maibenta tayo.",
+      "customer": "Ilagay muna ang pangalan ng suki para mailista ang utang.",
+      "notCredit": "Wala siyang dalang pera ngayon. Piliin ang 'Utang'.",
+      "amount": "Ilagay ang halagang higit sa ₱0.",
+      "amountMatch": "Para sa pagsasanay, ilagay natin ang {{expected}}.",
+      "overpay": "{{owed}} na lang ang utang niya."
     },
     "finish": {
       "celebrate": "Ang galing mo! Tapos na ang pagsasanay!",
@@ -129,7 +138,6 @@
       "bye": "Nandito lang ako kapag kailangan mo. Tara!"
     }
   },
-
   "gettingStartedTitle": "Magsimula",
   "gettingStartedProgress": "{{done}} sa {{total}} tapos na",
   "gettingStartedDismissA11y": "Itago ang Magsimula card",
@@ -138,5 +146,26 @@
   "readyStepSaleTitle": "Subukan ang unang benta",
   "readyStepSaleReason": "Tingnan kung gaano kabilis mag-checkout.",
   "readyStepSukiTitle": "Idagdag ang unang suki",
-  "readyStepSukiReason": "Simulan ang pagbantay sa mga may utang."
+  "readyStepSukiReason": "Simulan ang pagbantay sa mga may utang.",
+  "customerDefault": "Aling Rosa",
+  "listUtang": "Ilista ang utang",
+  "receivePayment": "Tanggapin",
+  "customerLabel": "Pangalan ng suki",
+  "customerPlaceholder": "Hal. Aling Rosa",
+  "phoneLabel": "Telepono (opsyonal)",
+  "methodLabel": "Paraan ng bayad",
+  "methodCash": "Cash",
+  "methodCredit": "Utang",
+  "sukiLabel": "Suki",
+  "utangSummaryTitle": "Utang ni {{customer}}",
+  "balanceLabel": "Utang ngayon",
+  "paidBadge": "Bayad na ✓",
+  "ledgerTitle": "Listahan ng utang",
+  "ledgerCredit": "Utang",
+  "ledgerPayment": "Bayad",
+  "payButton": "Tumanggap ng bayad",
+  "amountLabel": "Halaga ng bayad",
+  "reminderTitle": "Paalala sa utang",
+  "remindYes": "Sige",
+  "remindLater": "Mamaya na"
 }

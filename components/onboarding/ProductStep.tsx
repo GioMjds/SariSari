@@ -9,11 +9,17 @@ import {
   PLACEHOLDER_COLOR,
   inputClass,
 } from '@/components/inventory/products/form';
-import { MIN_PRACTICE_STOCK, PRACTICE_SAMPLE_PRODUCTS } from '@/constants';
+import { PRACTICE_SAMPLE_PRODUCTS } from '@/constants';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { formatPesos } from '@/lib/money';
 import type { OnboardingFlowState } from '@/lib/onboardingFlow';
-import { issueField, ownerProduct, type Draft, type Issue } from './practiceStep';
+import {
+  issueField,
+  issueParams,
+  ownerProduct,
+  type Draft,
+  type Issue,
+} from './practiceStep';
 import { useOnboardingTarget } from './Spotlight';
 import { TARGET } from './stageScript';
 
@@ -59,14 +65,19 @@ export function ProductStep({
           {product.name}
         </StyledText>
         <StyledText variant="medium" className="mt-1 text-sm text-ink-700">
-          {t('savedCard', { price: formatPesos(product.price), stock: product.stock })}
+          {t('savedCard', {
+            price: formatPesos(product.price),
+            stock: product.stock,
+          })}
         </StyledText>
       </Animated.View>
     );
   }
 
   const errorOf = (field: keyof Draft) =>
-    issue && issueField(issue) === field ? t(`fieldErrors.${issue}`, { min: MIN_PRACTICE_STOCK }) : undefined;
+    issue && issueField(issue) === field
+      ? t(`fieldErrors.${issue}`, issueParams(state))
+      : undefined;
   const stock = Number(draft.stock) || 0;
 
   return (
@@ -75,7 +86,11 @@ export function ProductStep({
         <StyledText variant="semibold" className="mb-1.5 text-sm text-ink-700">
           {t('samplesTitle')}
         </StyledText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           <View className="flex-row gap-x-2">
             {PRACTICE_SAMPLE_PRODUCTS.map((sample) => {
               const name = t(`samples.${sample.key}`);
@@ -91,10 +106,16 @@ export function ProductStep({
                   })}
                   className="min-h-[44px] justify-center rounded-lg border border-dashed border-paper-400 bg-paper-50 px-3 py-2 active:bg-paper-100"
                 >
-                  <StyledText variant="extrabold" className="text-sm text-ink-900">
+                  <StyledText
+                    variant="extrabold"
+                    className="text-sm text-ink-900"
+                  >
                     {name}
                   </StyledText>
-                  <StyledText variant="regular" className="text-xs text-ink-500">
+                  <StyledText
+                    variant="regular"
+                    className="text-xs text-ink-500"
+                  >
                     {`${formatPesos(sample.price)} · ${sample.stock}`}
                   </StyledText>
                 </Pressable>
@@ -126,12 +147,17 @@ export function ProductStep({
       <View {...priceField}>
         <Field label={t('productPriceLabel')} required error={errorOf('price')}>
           <View className={inputClass(!!errorOf('price'))}>
-            <StyledText variant="extrabold" className="mr-2 text-base text-ink-700">
+            <StyledText
+              variant="extrabold"
+              className="mr-2 text-base text-ink-700"
+            >
               ₱
             </StyledText>
             <TextInput
               value={draft.price}
-              onChangeText={(text) => setDraftField('price', text.replace(/\D/g, ''))}
+              onChangeText={(text) =>
+                setDraftField('price', text.replace(/\D/g, ''))
+              }
               onSubmitEditing={onSubmit}
               placeholder="0"
               placeholderTextColor={PLACEHOLDER_COLOR}

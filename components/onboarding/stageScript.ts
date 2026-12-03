@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { SariState } from '@/components/mascot';
 import {
-  MIN_PRACTICE_STOCK,
   PRACTICE_FIRST_PAYMENT,
   PRACTICE_RESTOCK_QTY,
   PRACTICE_SEED_PRODUCTS,
@@ -10,7 +9,7 @@ import {
 import { formatPesos } from '@/lib/money';
 import type { OnboardingFlowState } from '@/lib/onboardingFlow';
 import { practiceProducts, seedProductId } from '@/lib/onboardingSandbox';
-import type { Issue } from './practiceStep';
+import { issueParams, practiceCustomer, type Issue } from './practiceStep';
 
 /** Sub-steps that show Sari large: story, intro and celebration moments. */
 const HERO_SUB_STEPS = new Set([
@@ -22,6 +21,7 @@ const HERO_SUB_STEPS = new Set([
   'sale.scenario',
   'utang.intro',
   'payment.scenario',
+  'payment.cleared',
   'restock.story',
   'finish.celebrate',
   'finish.summary',
@@ -43,10 +43,20 @@ export const TARGET = {
   tileSoftdrinks: 'tileSoftdrinks',
   total: 'total',
   receipt: 'receipt',
+  customerField: 'customerField',
+  phoneField: 'phoneField',
+  cartRows: 'cartRows',
+  creditChoice: 'creditChoice',
+  utangSummary: 'utangSummary',
+  balance: 'balance',
+  ledger: 'ledger',
+  notifPrime: 'notifPrime',
+  payButton: 'payButton',
+  amountField: 'amountField',
 } as const;
 
-// Save and Bayad na live in the action bar, which is never dimmed, so they need no target.
-const SUB_STEP_TARGETS = {
+// Save, Bayad na and the confirm buttons live in the action bar, which is never dimmed, so they need no target.
+const SUB_STEP_TARGETS: Readonly<Record<string, string>> = {
   'welcome.askName': TARGET.storeName,
   'product.samples': TARGET.samples,
   'product.name': TARGET.nameField,
@@ -57,19 +67,61 @@ const SUB_STEP_TARGETS = {
   'sale.total': TARGET.total,
   'sale.confirm': TARGET.total,
   'sale.receipt': TARGET.receipt,
-} as const satisfies Record<string, string>;
+  'utang.customerName': TARGET.customerField,
+  'utang.customerPhone': TARGET.phoneField,
+  'utang.cart': TARGET.cartRows,
+  'utang.credit': TARGET.creditChoice,
+  'utang.confirm': TARGET.utangSummary,
+  'utang.balance': TARGET.balance,
+  'utang.entry': TARGET.ledger,
+  'utang.notifPrime': TARGET.notifPrime,
+  'payment.payButton': TARGET.payButton,
+  'payment.amount': TARGET.amountField,
+  'payment.partialDone': TARGET.balance,
+  'payment.nextDay': TARGET.amountField,
+  'payment.cleared': TARGET.balance,
+  'payment.ledger': TARGET.ledger,
+};
 
 /** The target the spotlight lights on this sub-step, or null for none. */
-export const targetFor = ({ step, subStep }: OnboardingFlowState): string | null =>
+export const targetFor = ({
+  step,
+  subStep,
+}: OnboardingFlowState): string | null =>
   SUB_STEP_TARGETS[`${step}.${subStep}`] ?? null;
+
+/** Sub-steps where Sari points at the next thing to do, in the guide pose. */
+const GUIDE_SUB_STEPS = new Set([
+  'product.samples',
+  'product.name',
+  'product.price',
+  'product.stock',
+  'product.save',
+  'sale.tapProduct',
+  'sale.tapSoftdrinks',
+  'sale.total',
+  'sale.confirm',
+  'utang.customerName',
+  'utang.customerPhone',
+  'utang.cart',
+  'utang.credit',
+  'utang.confirm',
+  'payment.payButton',
+  'payment.amount',
+  'payment.nextDay',
+]);
 
 /** A short reaction that overrides Sari's pose and line: a refused field, or a tap on Sari. */
 export type Moment = { kind: 'issue'; issue: Issue } | { kind: 'wave' };
 
 /** Sari's pose for the current sub-step; a moment replaces it for a beat. */
-export function sariStateFor(state: OnboardingFlowState, moment: Moment | null = null): SariState {
+export function sariStateFor(
+  state: OnboardingFlowState,
+  moment: Moment | null = null,
+): SariState {
   if (moment?.kind === 'issue') return 'error';
   if (moment?.kind === 'wave') return 'default';
+  if (GUIDE_SUB_STEPS.has(`${state.step}.${state.subStep}`)) return 'guide';
   switch (state.step) {
     case 'welcome':
       return state.storeName.trim() ? 'onboarding' : 'default';
@@ -79,9 +131,7 @@ export function sariStateFor(state: OnboardingFlowState, moment: Moment | null =
     case 'sale':
       return 'sales';
     case 'utang':
-      return state.subStep === 'balance' || state.subStep === 'entry'
-        ? 'outstanding-balance'
-        : 'utang';
+      return state.subStep === 'intro' ? 'utang' : 'outstanding-balance';
     case 'payment':
       return state.subStep === 'cleared' || state.subStep === 'ledger'
         ? 'balance-cleared'
@@ -106,7 +156,8 @@ export function lineFor(
   moment: Moment | null = null,
 ): string {
   if (moment?.kind === 'wave') return t('lines.welcome.wave');
-  if (moment?.kind === 'issue') return t(`lines.issues.${moment.issue}`, { min: MIN_PRACTICE_STOCK });
+  if (moment?.kind === 'issue')
+    return t(`lines.issues.${moment.issue}`, issueParams(state));
   const { step, subStep, sandbox, skipped } = state;
   const storeName = state.storeName.trim();
   const nameOf = (id: number) =>
@@ -116,7 +167,8 @@ export function lineFor(
 
   let key = `lines.${step}.${subStep}`;
   if (key === 'lines.welcome.confirmName' && !storeName) key += 'Blank';
-  if (key === 'lines.finish.celebrate' && skipped) key = 'lines.finish.celebrateSkipped';
+  if (key === 'lines.finish.celebrate' && skipped)
+    key = 'lines.finish.celebrateSkipped';
 
   return t(key, {
     storeName:
@@ -126,6 +178,7 @@ export function lineFor(
     softdrinks,
     bigas: nameOf(seedProductId('bigas')),
     product: product?.name ?? softdrinks,
+    customer: practiceCustomer(sandbox)?.name ?? t('customerDefault'),
     total: formatPesos(UTANG_TOTAL),
     first: formatPesos(PRACTICE_FIRST_PAYMENT),
     rest: formatPesos(UTANG_TOTAL - PRACTICE_FIRST_PAYMENT),

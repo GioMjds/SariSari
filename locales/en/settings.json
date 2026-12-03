@@ -149,6 +149,13 @@
   "legal": {
     "section": "Legal",
     "intro": "How the app handles your data, and the rules for using it.",
-    "hint": "Opens this document"
+    "hint": "Opens this document",
+    "sub": {
+      "privacy": "What we collect and how it is used",
+      "terms": "The rules for using SariSari",
+      "data": "Where your records are stored",
+      "permissions": "Why the app asks for access",
+      "credit": "Handling utang and customer details"
+    }
   }
 }

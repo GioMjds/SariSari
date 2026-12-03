@@ -17,6 +17,7 @@ import {
   type FlowAction,
   type OnboardingFlowState,
 } from '@/lib/onboardingFlow';
+import { requestNotificationPermissions } from '@/lib/notifications';
 import { startOnboarding } from '@/lib/onboardingStart';
 import {
   clearOnboardingProgress,
@@ -82,8 +83,11 @@ export function useOnboarding() {
   const [state, dispatch] = useReducer(reducer, null);
   const [saving, setSaving] = useState(false);
   const [ownerError, setOwnerError] = useState(false);
-  // Screen 2 form text. Not saved with progress: a run resumed mid-form re-asks the fields in order.
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  // Practice form text (Screens 2, 4 and 5). Not saved with progress: a run resumed mid-form re-asks the fields in order.
+  const [draft, setDraft] = useState<Draft>(() => ({
+    ...EMPTY_DRAFT,
+    customer: t('customerDefault'),
+  }));
   // The field the owner got wrong stays marked until they edit it or move on.
   const [issue, setIssue] = useState<Issue | null>(null);
   // A reaction (refused field, tap on Sari) that replaces Sari's pose and line for a beat.
@@ -153,6 +157,8 @@ export function useOnboarding() {
   useEffect(() => {
     setIssue(null);
     setMoment(null);
+    // A typed payment applies to one sub-step only; the next one shows its own story amount.
+    setDraft((d) => (d.amount ? { ...d, amount: '' } : d));
   }, [state?.step, state?.subStep]);
 
   useEffect(() => {
@@ -244,6 +250,9 @@ export function useOnboarding() {
     const key = `${state.step}.${state.subStep}`;
     if (key === 'product.save') return t('save');
     if (key === 'sale.confirm') return t('payNow');
+    if (key === 'utang.confirm') return t('listUtang');
+    if (key === 'payment.amount' || key === 'payment.nextDay')
+      return t('receivePayment');
     return t('next');
   })();
 
@@ -284,11 +293,12 @@ export function useOnboarding() {
       const sample = PRACTICE_SAMPLE_PRODUCTS.find((p) => p.key === key);
       if (!sample || !state) return;
       setIssue(null);
-      setDraft({
+      setDraft((d) => ({
+        ...d,
         name: t(`samples.${key}`),
         price: String(sample.price),
         stock: String(sample.stock),
-      });
+      }));
       if (state.step === 'product' && state.subStep === 'samples') {
         dispatch({ type: 'advance', from: state });
       }
@@ -298,6 +308,30 @@ export function useOnboarding() {
       if (!action) return;
       dispatch(action);
       if (delta > 0) setCheer((n) => n + 1);
+    },
+    /** Taps on the practice Cash/Utang chips; only Utang is the story's answer. */
+    chooseMethod: (method: 'cash' | 'credit') => {
+      if (!state || state.step !== 'utang' || state.subStep !== 'credit')
+        return;
+      if (method === 'cash') {
+        setIssue('notCredit');
+        setMoment({ kind: 'issue', issue: 'notCredit' });
+        return;
+      }
+      if (!state.sandbox.customers.length) return;
+      dispatch({ type: 'advance', from: state });
+      setCheer((n) => n + 1);
+    },
+    /** Moves on from the current sub-step; safe to double-tap because the reducer checks `from`. */
+    advanceHere: () => {
+      if (state) dispatch({ type: 'advance', from: state });
+    },
+    /** "Sige" on the reminder card asks the system once, then moves on whatever the answer. */
+    enableReminders: async () => {
+      const s = latest.current;
+      if (!s || s.step !== 'utang' || s.subStep !== 'notifPrime') return;
+      await requestNotificationPermissions();
+      if (alive.current) dispatch({ type: 'advance', from: s });
     },
     wave: () => {
       if (state?.step === 'welcome' && !issue) setMoment({ kind: 'wave' });
