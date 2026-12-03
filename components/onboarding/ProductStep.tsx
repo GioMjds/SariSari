@@ -116,7 +116,7 @@ export function ProductStep({
                     variant="regular"
                     className="text-xs text-ink-500"
                   >
-                    {`${formatPesos(sample.price)} · ${sample.stock}`}
+                    {t('sampleMeta', { price: formatPesos(sample.price), stock: sample.stock })}
                   </StyledText>
                 </Pressable>
               );

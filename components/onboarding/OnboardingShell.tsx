@@ -26,7 +26,7 @@ import { ProductStep } from './ProductStep';
 import { RestockStep } from './RestockStep';
 import { SaleStep } from './SaleStep';
 import { UtangStep } from './UtangStep';
-import { SariStage, STAGE_LAYOUT } from './SariStage';
+import { CONTENT_MAX, SariStage, STAGE_LAYOUT } from './SariStage';
 import { Spotlight, useOnboardingTarget } from './Spotlight';
 import {
   isHeroSubStep,
@@ -90,11 +90,13 @@ export function OnboardingShell(props: OnboardingShellProps) {
 
   return (
     <View
-      className="flex-1 bg-paper-200"
+      className="flex-1 items-center bg-paper-200"
       // The status bar is hidden; the inset still keeps content clear of a notch.
       style={{ paddingTop: Math.max(insets.top, 8) }}
     >
       <StatusBar style="dark" hidden />
+      {/* One centred column, so tablets and wide windows keep phone-sized lines. */}
+      <View className="w-full flex-1" style={{ maxWidth: CONTENT_MAX }}>
       <TopBar
         step={state.step}
         onSkip={showSkip ? skip : undefined}
@@ -169,6 +171,7 @@ export function OnboardingShell(props: OnboardingShellProps) {
           </Pressable>
         </View>
       </KeyboardStickyView>
+      </View>
     </View>
   );
 }

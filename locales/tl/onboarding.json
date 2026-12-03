@@ -19,6 +19,7 @@
   "save": "I-save",
   "payNow": "Bayad na",
   "samplesTitle": "Halimbawa ng paninda",
+  "sampleMeta": "{{price}} · {{stock}} ang stock",
   "sampleHint": "{{price}}, {{stock}} ang stock. Pindutin para ilagay sa form.",
   "productNameLabel": "Pangalan ng paninda",
   "productNamePlaceholder": "hal. Kape",

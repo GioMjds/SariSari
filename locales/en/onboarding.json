@@ -19,6 +19,7 @@
   "save": "Save",
   "payNow": "Paid",
   "samplesTitle": "Sample products",
+  "sampleMeta": "{{price}} · {{stock}} in stock",
   "sampleHint": "{{price}}, {{stock}} in stock. Tap to fill the form.",
   "productNameLabel": "Product name",
   "productNamePlaceholder": "e.g. Coffee",

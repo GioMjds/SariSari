@@ -40,6 +40,7 @@ export function BalanceCard({
         <StyledText
           variant="extrabold"
           className={`text-xl ${paid ? 'text-sage-500' : 'text-cinnamon-600'}`}
+          style={{ fontVariant: ['tabular-nums'] }}
         >
           {formatPesos(amount)}
         </StyledText>

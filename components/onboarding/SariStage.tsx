@@ -33,6 +33,10 @@ const HERO_MIN = 160;
 const HERO_MAX = 240;
 const COMPACT_MIN = 84;
 const COMPACT_MAX = 104;
+/** Widest the onboarding column grows, so tablets do not stretch the bubble and cards. */
+export const CONTENT_MAX = 560;
+// At this system font scale the bubble stacks under Sari, since beside her it would wrap too tall.
+const LARGE_FONT = 1.3;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n)));
 const HOP_MS = 260;
 const HOP_END = Math.max(...SARI_HOP_T);
@@ -71,11 +75,15 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
   // The app hook is false on the first frame; Reanimated's is synchronous but never updates.
   const startupReduced = useStartupReducedMotion();
   const reducedMotion = useReducedMotion() || startupReduced;
-  const { width, height } = useWindowDimensions();
+  const { width: windowWidth, height, fontScale } = useWindowDimensions();
+  const width = Math.min(windowWidth, CONTENT_MAX);
+  // The column is centred, so its left edge sits this far in from the window edge.
+  const edge = (windowWidth - width) / 2;
   const heroSize = clamp(Math.min(width * 0.5, height * 0.3), HERO_MIN, HERO_MAX);
   const compactSize = clamp(width * 0.24, COMPACT_MIN, COMPACT_MAX);
   const unit = heroSize / 200;
   const size = mode === 'hero' ? heroSize : compactSize;
+  const stacked = mode === 'hero' || fontScale >= LARGE_FONT;
 
   // What is on stage lags the props while Sari is still walking off.
   const [shown, setShown] = useState({ state, line, stepKey });
@@ -197,16 +205,15 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
     ],
   }));
 
-  const hero = mode === 'hero';
   // The stage spans the window, so the bubble's edges follow from the layout constants.
-  const bubbleLeft = hero ? STAGE_PAD : STAGE_PAD + compactSize + STAGE_GAP;
+  const bubbleLeft = edge + (stacked ? STAGE_PAD : STAGE_PAD + compactSize + STAGE_GAP);
   const tailX = pointAt
-    ? computeCaretLeft(pointAt, bubbleLeft, width - bubbleLeft - STAGE_PAD, TAIL)
+    ? computeCaretLeft(pointAt, bubbleLeft, width - (bubbleLeft - edge) - STAGE_PAD, TAIL)
     : undefined;
   return (
     <Animated.View
       layout={LAYOUT}
-      className={`px-4 py-2 gap-3 ${hero ? 'items-center' : 'flex-row items-center'}`}
+      className={`px-4 py-2 gap-3 ${stacked ? 'items-center' : 'flex-row items-center'}`}
     >
       <Animated.View layout={LAYOUT} onLayout={onSlotLayout} style={{ width: size, height: size }}>
         <Animated.View style={travelStyle}>
@@ -226,11 +233,11 @@ export const SariStage = memo(function SariStage({ state, line, stepKey, mode, o
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      <Animated.View layout={LAYOUT} className={hero ? 'self-stretch' : 'flex-1'}>
+      <Animated.View layout={LAYOUT} className={stacked ? 'self-stretch' : 'flex-1'}>
         <SpeechBubble
           key={shown.line}
           line={shown.line}
-          tail={hero ? 'up' : 'left'}
+          tail={stacked ? 'up' : 'left'}
           pointX={tailX}
           show={landed}
         />

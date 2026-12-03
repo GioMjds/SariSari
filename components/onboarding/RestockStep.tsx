@@ -44,7 +44,11 @@ function ProductCard({ product, stock, onOpen }: ProductCardProps) {
       <StyledText variant="extrabold" className="text-base text-ink-900">
         {product.name}
       </StyledText>
-      <StyledText variant="medium" className="mt-1 text-sm text-ink-700">
+      <StyledText
+        variant="medium"
+        className="mt-1 text-sm text-ink-700"
+        style={{ fontVariant: ['tabular-nums'] }}
+      >
         {t('savedCard', { price: formatPesos(product.price), stock })}
       </StyledText>
     </>
@@ -123,7 +127,7 @@ export function RestockStep({
             onPress={advanceHere}
             accessibilityRole="button"
             accessibilityLabel={tInventory('logTitle_restock')}
-            className="mt-2 min-h-[52px] flex-row items-center justify-center rounded-xl bg-persimmon-600 px-4 active:bg-persimmon-700"
+            className="mt-2 min-h-[48px] flex-row items-center justify-center rounded-lg bg-persimmon-600 px-4 active:bg-persimmon-700"
           >
             <Ionicons
               name="add-circle"
