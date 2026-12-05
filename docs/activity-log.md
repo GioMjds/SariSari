@@ -1927,7 +1927,7 @@ Assumptions and decisions:
 
 Not run:
 - No device or emulator check, screenshots or video yet. The Home card and the supplier form chips are untested visually.
-- Not checked: whether a completed sale invalidates the `stock-intelligence` query that feeds the Home card (product writes and deliveries do). Home only subscribes while focused. An app left open across midnight may show the previous day's visit timing until refocus.
+- Home only subscribes to the restock query while focused, so an app left open across midnight may show the previous day's visit timing until refocus. (Whether a sale refreshes it was checked later: it does, see the close-out entry.)
 - Existing tsc error in `utils/formatters.ts` (TS7030) and 3 failing `tests/database` suites (17 tests, confirmed identical on clean main) are unrelated. `tests/components/ui/Toast.test.tsx` timed out once in the full run and passed on rerun, so it looks flaky.
 
 ## Challenge 8: visit reminder push and insert fix
@@ -1950,5 +1950,21 @@ Decisions:
 
 Not run:
 - No device check. Scheduling, the Android channel, the permission path and the tap route are untested on a device or emulator.
-- Reminders are re-scheduled only on app start and supplier changes. A phone not opened for 14 days stops getting them.
-- Backup restore does not trigger a re-sync; it happens at the next app start.
+- Reminders are re-scheduled on app start, supplier changes and (added later, see the close-out entry) each return to the foreground. A phone not opened for 14 days still stops getting them.
+
+## Challenge 8: close-out of the missing-for-Done list
+
+Checked or done:
+- A completed sale does refresh the Home card data: `invalidateSaleDependencies` (`hooks/useSales.ts`) calls `invalidateProductDependencies`, which invalidates `['stock-intelligence']`. No change.
+- Reminders re-sync when the app returns to the foreground (`AppState` listener in `hooks/useSystemNotifications.ts`). This keeps the 14-day window rolling and picks up notification permission granted in system settings. Scheduling reuses fixed identifiers, so overlapping syncs replace rather than duplicate.
+- Backup restore needs no extra code: `performRestore` ends with `Updates.reloadAsync()`, so a restored database goes through `runMigrations` (v36) and the launch-time reminder sync.
+- Restore of an older snapshot without `visit_days`: `tests/database/supplier-visit-days.test.ts` now starts from a v35 `suppliers` table that already holds a row, and checks the row survives v36 with `visitDays` null and that a second run is a no-op.
+
+New tests:
+- `tests/hooks/useSuppliers.test.tsx`: add, edit and delete save visit days and re-sync reminders. Confirmed to fail against the original bug (Expected 36, Received null), then pass after restoring the fix.
+- `tests/lib/notifications-visit.test.ts`: `syncVisitReminders` with `expo-notifications` mocked: no permission does nothing, only `supplier_visit` reminders are replaced (permit ones kept), the tap path and 18:00 date are right, no visit days schedules nothing, errors are swallowed.
+- `tests/hooks/useSystemNotifications.test.ts`: sync at launch, again on foreground, not on background, listener removed on unmount.
+- `components/home/__tests__/DashboardAttention.test.tsx` and `tests/app/palengke-sheet.test.tsx`: card text and tap target, the sheet's `supplierId` filter, visit and days-left text, and no visit text without the param.
+
+Still open (needs a person):
+- Device check on Android and iOS, screenshots and video, owner validation of the assumptions, a native-speaker read of the Tagalog strings.

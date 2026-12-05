@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -55,6 +56,14 @@ export function useSystemNotifications(alerts: DynamicHomeAlert[]) {
     initNotifications().catch((err) => {
       console.error(`${TAG} Failed initializing notification system:`, err);
     });
+  }, []);
+
+  // Keeps the 14-day window rolling, and picks up permission granted in system settings.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncVisitReminders();
+    });
+    return () => subscription.remove();
   }, []);
 
   useEffect(() => {

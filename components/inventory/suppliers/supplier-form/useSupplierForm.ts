@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type NavigationAction, useNavigation, usePreventRemove } from '@react-navigation/native';
+import {
+  type NavigationAction,
+  useNavigation,
+  usePreventRemove,
+} from '@react-navigation/native';
 import { router } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useGetSupplier, useSupplierHasHistory, useSuppliers } from '@/hooks/useSuppliers';
+import {
+  useGetSupplier,
+  useSupplierHasHistory,
+  useSuppliers,
+} from '@/hooks/useSuppliers';
 import { useProducts } from '@/hooks/useProducts';
 import { useOwnerPinGuard } from '@/hooks/useOwnerPinGuard';
-import { MAX_TERMS_DAYS, isValidTerms, parseTermsDays } from '@/components/payables/paymentTerms';
+import {
+  MAX_TERMS_DAYS,
+  isValidTerms,
+  parseTermsDays,
+} from '@/components/payables/paymentTerms';
 import {
   SUPPLIER_FORM_DEFAULTS,
   type SupplierFormData,
@@ -58,18 +70,25 @@ export function useSupplierForm(id?: string) {
   useEffect(() => {
     if (seeded.current || !getAllProductsQuery.data) return;
     seeded.current = true;
-    const ids = getAllProductsQuery.data.filter((p) => p.supplier_id === id).map((p) => p.id);
+    const ids = getAllProductsQuery.data
+      .filter((p) => p.supplier_id === id)
+      .map((p) => p.id);
     setInitialIds(ids);
     setSelectedIds(ids);
   }, [getAllProductsQuery.data, id]);
 
   const toggleProduct = useCallback((productId: number) => {
     setSelectedIds((prev) =>
-      prev.includes(productId) ? prev.filter((p) => p !== productId) : [...prev, productId],
+      prev.includes(productId)
+        ? prev.filter((p) => p !== productId)
+        : [...prev, productId],
     );
   }, []);
 
-  const suppliers = useMemo(() => getAllSuppliersQuery.data ?? [], [getAllSuppliersQuery.data]);
+  const suppliers = useMemo(
+    () => getAllSuppliersQuery.data ?? [],
+    [getAllSuppliersQuery.data],
+  );
   const nameMessage = useCallback(
     (name: string) => {
       const issue = supplierNameIssue(name, suppliers, id);
@@ -81,7 +100,10 @@ export function useSupplierForm(id?: string) {
     },
     [suppliers, id, t],
   );
-  const validateName = useCallback((v: string) => nameMessage(v) ?? true, [nameMessage]);
+  const validateName = useCallback(
+    (v: string) => nameMessage(v) ?? true,
+    [nameMessage],
+  );
   const validatePhone = useCallback(
     (v: string) => isValidPhone(v) || t('supplierPhoneInvalid'),
     [t],
@@ -92,15 +114,25 @@ export function useSupplierForm(id?: string) {
   );
 
   const dirty = isDirty || idsChanged(selectedIds, initialIds);
-  // watch, not useWatch: useWatch stays on the empty defaults when the supplier loads later.
-  const [name, phone, email, terms] = watch(['name', 'contact', 'email', 'terms']);
+
+  const [name, phone, email, terms] = watch([
+    'name',
+    'contact',
+    'email',
+    'terms',
+  ]);
   const blocker =
     isEdit && !dirty
       ? t('supplierBlockerNoChanges')
       : (nameMessage(name) ??
         (isValidPhone(phone) ? null : t('supplierPhoneInvalid')) ??
         (isValidEmail(email) ? null : t('supplierEmailInvalid')) ??
-        (isValidTerms(terms) ? null : t('paymentTermsTooLong', { ns: 'receiving', max: MAX_TERMS_DAYS })));
+        (isValidTerms(terms)
+          ? null
+          : t('paymentTermsTooLong', {
+              ns: 'receiving',
+              max: MAX_TERMS_DAYS,
+            })));
   const duplicatePhoneOwner = findPhoneDuplicate(phone, suppliers, id);
   const phoneWarning = duplicatePhoneOwner
     ? t('supplierPhoneDuplicate', { name: duplicatePhoneOwner })
@@ -110,20 +142,21 @@ export function useSupplierForm(id?: string) {
   const { data: hasHistory } = useSupplierHasHistory(id ?? '');
 
   const navigation = useNavigation();
-  const leaving = useRef(false);
   const pendingLeave = useRef<NavigationAction | null>(null);
   const [showDiscardModal, setShowDiscardModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  // Set after a save or delete: it turns the guard off first, then the effect below goes back.
+  const [leaving, setLeaving] = useState(false);
 
   // Guards every exit path: header back, Android back, and the iOS edge swipe.
-  usePreventRemove(dirty, ({ data }) => {
-    if (leaving.current) {
-      navigation.dispatch(data.action);
-      return;
-    }
+  usePreventRemove(dirty && !leaving, ({ data }) => {
     pendingLeave.current = data.action;
     setShowDiscardModal(true);
   });
+
+  useEffect(() => {
+    if (leaving) router.back();
+  }, [leaving]);
 
   const submit = handleSubmit(async (data) => {
     const patch = {
@@ -134,25 +167,19 @@ export function useSupplierForm(id?: string) {
       paymentTermsDays: parseTermsDays(data.terms),
       visitDays: data.visitDays || null,
     };
-    try {
-      if (id) {
-        await updateSupplierMutation.mutateAsync({ id, patch, productIds: selectedIds });
-        leaving.current = true;
-        router.back();
-      } else {
-        const created = await insertSupplierMutation.mutateAsync({
-          ...patch,
-          productIds: selectedIds,
-        });
-        leaving.current = true;
-        router.replace({
-          pathname: '/(tabs)/inventory/products',
-          params: { supplier: created?.id },
-        });
-      }
-    } catch {
-      // The mutation's own error handler already shows the toast.
+    if (id) {
+      await updateSupplierMutation.mutateAsync({
+        id,
+        patch,
+        productIds: selectedIds,
+      });
+    } else {
+      await insertSupplierMutation.mutateAsync({
+        ...patch,
+        productIds: selectedIds,
+      });
     }
+    setLeaving(true);
   });
 
   const confirmDelete = async () => {
@@ -163,13 +190,8 @@ export function useSupplierForm(id?: string) {
       title: t('logPinTitle'),
       actionDescription: t('supplierDeletePinBody', { name: supplier.name }),
       onApproved: async () => {
-        try {
-          await deleteSupplierMutation.mutateAsync(supplier.id);
-          leaving.current = true;
-          router.back();
-        } catch {
-          // The mutation's own error handler already shows the toast.
-        }
+        await deleteSupplierMutation.mutateAsync(supplier.id);
+        setLeaving(true);
       },
     });
   };
@@ -185,7 +207,8 @@ export function useSupplierForm(id?: string) {
     phoneWarning,
     blocker,
     deleteBlocked: !!hasHistory,
-    isPending: insertSupplierMutation.isPending || updateSupplierMutation.isPending,
+    isPending:
+      insertSupplierMutation.isPending || updateSupplierMutation.isPending,
     submit,
     handleBack: router.back,
     selectedIds,
