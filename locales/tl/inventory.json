@@ -107,6 +107,8 @@
   "palengkeDaysLeftNone": "wala pang isang araw ang stock",
   "palengkeDaysLeft_one": "{{count}} araw na lang ang stock",
   "palengkeDaysLeft_other": "{{count}} araw na lang ang stock",
+  "visitReminderTitle": "Darating bukas ang supplier",
+  "visitReminderBody": "Darating bukas si {{supplier}}. Buksan ang listahan ng oorderin.",
   "supplierSectionNotes": "Mga Tala",
   "supplierSectionNotesHint": "Araw ng delivery, iskedyul, at bilin",
   "supplierNotesPlaceholder": "hal. Nagdedeliver tuwing Martes ng umaga",

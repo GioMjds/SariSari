@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { listPermits } from '@/database/storePermits';
+import { listSuppliers } from '@/database/suppliers';
 import { formatLong } from '@/lib/calendar';
 import i18n from '@/lib/i18n';
 import {
@@ -8,6 +9,11 @@ import {
   PERMIT_CHANNEL,
   PERMIT_REMINDER_TYPE,
 } from '@/lib/permitReminders';
+import {
+  buildVisitReminders,
+  VISIT_CHANNEL,
+  VISIT_REMINDER_TYPE,
+} from '@/lib/visitReminders';
 
 const TAG = '[Notifications]';
 
@@ -53,7 +59,10 @@ export async function getNotificationPermission(): Promise<{
 }> {
   try {
     const { status, canAskAgain } = await Notifications.getPermissionsAsync();
-    return { granted: status === 'granted', canAskAgain: canAskAgain !== false };
+    return {
+      granted: status === 'granted',
+      canAskAgain: canAskAgain !== false,
+    };
   } catch (error) {
     console.error(`${TAG} Error reading notification permission:`, error);
     return { granted: false, canAskAgain: false };
@@ -64,7 +73,10 @@ export async function getNotificationPermission(): Promise<{
 export async function enableNotifications(): Promise<boolean> {
   await setupNotificationChannels();
   const granted = await requestNotificationPermissions();
-  if (granted) await syncPermitReminders();
+  if (granted) {
+    await syncPermitReminders();
+    await syncVisitReminders();
+  }
   return granted;
 }
 
@@ -87,6 +99,56 @@ export async function setupNotificationChannels(): Promise<void> {
       name: 'Permit Expiry Reminders',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+
+    await Notifications.setNotificationChannelAsync(VISIT_CHANNEL, {
+      name: 'Supplier Visit Reminders',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+}
+
+async function cancelScheduledOfType(type: string): Promise<void> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((n) => n.content.data?.['type'] === type)
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
+}
+
+/**
+ * Cancels every scheduled supplier visit reminder and schedules them again from the saved visit days.
+ * The text has no item count because stock changes after scheduling; the tap opens the live list.
+ */
+export async function syncVisitReminders(): Promise<void> {
+  try {
+    if (!(await getNotificationPermissionStatus())) return;
+
+    await cancelScheduledOfType(VISIT_REMINDER_TYPE);
+
+    for (const r of buildVisitReminders(await listSuppliers())) {
+      await Notifications.scheduleNotificationAsync({
+        identifier: r.identifier,
+        content: {
+          title: i18n.t('inventory:visitReminderTitle'),
+          body: i18n.t('inventory:visitReminderBody', {
+            supplier: r.supplierName,
+          }),
+          sound: 'default',
+          data: {
+            targetPath: `/settings/palengke-sheet?supplierId=${encodeURIComponent(r.supplierId)}`,
+            type: VISIT_REMINDER_TYPE,
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: r.date,
+          ...(Platform.OS === 'android' ? { channelId: VISIT_CHANNEL } : {}),
+        },
+      });
+    }
+  } catch (error) {
+    console.error(`${TAG} Error syncing visit reminders:`, error);
   }
 }
 
@@ -98,12 +160,7 @@ export async function syncPermitReminders(): Promise<void> {
   try {
     if (!(await getNotificationPermissionStatus())) return;
 
-    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-    await Promise.all(
-      scheduled
-        .filter((n) => n.content.data?.['type'] === PERMIT_REMINDER_TYPE)
-        .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
-    );
+    await cancelScheduledOfType(PERMIT_REMINDER_TYPE);
 
     for (const r of buildPermitReminders(await listPermits())) {
       await Notifications.scheduleNotificationAsync({
@@ -184,11 +241,16 @@ export async function triggerAlertSummaryNotification(
       },
       trigger:
         Platform.OS === 'android'
-          ? { channelId: isStock ? 'low-stock-channel' : 'overdue-debt-channel' }
+          ? {
+              channelId: isStock ? 'low-stock-channel' : 'overdue-debt-channel',
+            }
           : null,
     });
   } catch (error) {
-    console.error(`${TAG} Error triggering ${type} summary notification:`, error);
+    console.error(
+      `${TAG} Error triggering ${type} summary notification:`,
+      error,
+    );
     return null;
   }
 }

@@ -1929,3 +1929,26 @@ Not run:
 - No device or emulator check, screenshots or video yet. The Home card and the supplier form chips are untested visually.
 - Not checked: whether a completed sale invalidates the `stock-intelligence` query that feeds the Home card (product writes and deliveries do). Home only subscribes while focused. An app left open across midnight may show the previous day's visit timing until refocus.
 - Existing tsc error in `utils/formatters.ts` (TS7030) and 3 failing `tests/database` suites (17 tests, confirmed identical on clean main) are unrelated. `tests/components/ui/Toast.test.tsx` timed out once in the full run and passed on rerun, so it looks flaky.
+
+## Challenge 8: visit reminder push and insert fix
+
+Done:
+- `lib/visitReminders.ts`: pure `buildVisitReminders` gives one reminder per supplier visit in the next 14 days, at 18:00 the day before. Past times are skipped and the nearest 40 are kept (iOS allows 64 pending local notifications, permits use a few).
+- `lib/notifications.ts`: `syncVisitReminders()` cancels all `supplier_visit` notifications and schedules them again from `listSuppliers()`. It needs notification permission and does nothing without it. New Android channel `supplier-visit-channel`. The cancel loop is now shared with the permit sync (`cancelScheduledOfType`).
+- Sync runs on app start (`useSystemNotifications`), after enabling notifications, and after a supplier is added, edited or deleted (`hooks/useSuppliers.ts`).
+- Tapping the notification opens `/settings/palengke-sheet?supplierId=...` through the existing `targetPath` handler.
+- Strings: `inventory:visitReminderTitle` and `visitReminderBody`, en and tl.
+- Test: `tests/lib/visitReminders.test.ts`.
+
+Fixed:
+- Adding a supplier dropped its visit days: `InsertSupplierParams` and the insert mutation in `hooks/useSuppliers.ts` did not pass `visitDays` (editing was fine). Typecheck did not catch it because the form spreads the patch. No test covers the hook.
+
+Decisions:
+- The text has no item count. A local notification is scheduled ahead of time, and stock changes before it fires, so a count would often be wrong. The tap opens the live list.
+- It fires even when nothing is low at that moment. Gating on current stock would miss items that run low later in the day.
+- Evening before at 18:00 was my choice, not confirmed with the owner. A visit on the same morning gets no reminder that day.
+
+Not run:
+- No device check. Scheduling, the Android channel, the permission path and the tap route are untested on a device or emulator.
+- Reminders are re-scheduled only on app start and supplier changes. A phone not opened for 14 days stops getting them.
+- Backup restore does not trigger a re-sync; it happens at the next app start.

@@ -107,6 +107,8 @@
   "palengkeDaysLeftNone": "less than a day left",
   "palengkeDaysLeft_one": "{{count}} day left",
   "palengkeDaysLeft_other": "{{count}} days left",
+  "visitReminderTitle": "Supplier visit tomorrow",
+  "visitReminderBody": "{{supplier}} comes tomorrow. Open the list of what to order.",
   "supplierSectionNotes": "Notes",
   "supplierSectionNotesHint": "Delivery days, schedule, and instructions",
   "supplierNotesPlaceholder": "e.g. Delivers every Tuesday morning",

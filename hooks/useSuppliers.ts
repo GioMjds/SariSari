@@ -7,6 +7,7 @@ import {
   updateSupplier,
   updateSupplierWithProducts,
 } from '@/database/suppliers';
+import { syncVisitReminders } from '@/lib/notifications';
 import { useToastStore } from '@/stores/ToastStore';
 import { NewSupplier } from '@/types/suppliers.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +18,7 @@ export interface InsertSupplierParams {
   email?: string | null;
   notes?: string | null;
   paymentTermsDays?: number | null;
+  visitDays?: number | null;
   productIds?: number[];
 }
 
@@ -56,7 +58,7 @@ export function useSuppliers() {
 
   // Mutation: Insert a new supplier
   const insertSupplierMutation = useMutation({
-    mutationFn: ({ name, contact, email, notes, paymentTermsDays, productIds }: InsertSupplierParams) =>
+    mutationFn: ({ name, contact, email, notes, paymentTermsDays, visitDays, productIds }: InsertSupplierParams) =>
       createSupplierWithProducts(
         {
           name,
@@ -64,12 +66,14 @@ export function useSuppliers() {
           email: email ?? null,
           notes: notes ?? null,
           paymentTermsDays: paymentTermsDays ?? null,
+          visitDays: visitDays ?? null,
         },
         productIds ?? []
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: supplierKeys.all });
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      void syncVisitReminders();
       addToast({
         message: 'Supplier added successfully',
         variant: 'success',
@@ -103,6 +107,7 @@ export function useSuppliers() {
       queryClient.invalidateQueries({ queryKey: supplierKeys.all });
       queryClient.invalidateQueries({ queryKey: supplierKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      void syncVisitReminders();
       addToast({
         message: 'Supplier updated successfully',
         variant: 'success',
@@ -124,6 +129,7 @@ export function useSuppliers() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: supplierKeys.all });
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      void syncVisitReminders();
       addToast({
         message: 'Supplier deleted successfully',
         variant: 'success',

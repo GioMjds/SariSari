@@ -22,18 +22,21 @@ import { DateRangeType } from '@/types/reports.types';
 import { formatPesos } from '@/lib/money';
 import { Alert, getDateRangeFromType } from '@/utils';
 
-const CATEGORY_LABELS: Record<string, string> = {
+const CATEGORY_LABELS = {
   transport: 'Transport',
   utilities: 'Utilities',
   supplies_packaging: 'Supplies & packaging',
   rent: 'Rent',
   repairs: 'Repairs',
   other: 'Other expense',
-};
+} satisfies Record<string, string>;
 
 const formatCategoryLabel = (category?: string | null): string => {
   if (!category) return 'Expense';
-  return CATEGORY_LABELS[category] ?? category.replace(/_/g, ' ');
+  return (
+    CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] ??
+    category.replace(/_/g, ' ')
+  );
 };
 
 const formatEntryDate = (businessDate: string): string => {
