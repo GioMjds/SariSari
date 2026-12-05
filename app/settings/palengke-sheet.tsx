@@ -1,7 +1,9 @@
 import { withProf } from '@/utils/perf';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
+import { useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyledText } from '@/components/elements';
 import { useTabBarBottomOffset } from '@/components/layout';
 import { goBackToMore, MoreDetailHeader } from '@/components/more';
@@ -13,11 +15,21 @@ import {
 } from '@/hooks/useStockIntelligence';
 import { useProfile } from '@/hooks/useProfile';
 import { formatPesos } from '@/lib/money';
+import { Alert } from '@/utils';
 
 function PalengkeSheet() {
+  const { t } = useTranslation('inventory');
   const bottomOffset = useTabBarBottomOffset();
   const { profile } = useProfile();
-  const { data: plan, isLoading, isError, refetch } = usePalengkeRestockPlan();
+
+  const { supplierId } = useLocalSearchParams<{ supplierId?: string }>();
+  const {
+    data: plan,
+    isLoading,
+    isError,
+    refetch,
+  } = usePalengkeRestockPlan(supplierId ? { supplierId } : {});
+
   const exportMutation = useExportPalengkeSheet();
   const [checked, setChecked] = useState<Set<number>>(new Set());
 
@@ -92,7 +104,10 @@ function PalengkeSheet() {
                 >
                   {formatPesos(plan.totalEstimatedCapital)}
                 </StyledText>
-                <StyledText variant="regular" className="text-sm text-ink-600 mt-1">
+                <StyledText
+                  variant="regular"
+                  className="text-sm text-ink-600 mt-1"
+                >
                   Out of stock: {formatPesos(plan.outOfStockCapital)} (
                   {plan.outOfStockCount}) · Low stock:{' '}
                   {formatPesos(plan.lowStockCapital)}
@@ -112,7 +127,19 @@ function PalengkeSheet() {
             {plan.groups.map((group) => (
               <SettingsSection
                 key={group.key}
-                title={`${group.label} · ${formatPesos(group.subtotal)}`}
+                title={`${group.label}${
+                  group.nextVisitInDays === null
+                    ? ''
+                    : ` · ${
+                        group.nextVisitInDays === 0
+                          ? t('palengkeVisitToday')
+                          : group.nextVisitInDays === 1
+                            ? t('palengkeVisitTomorrow')
+                            : t('palengkeVisitInDays', {
+                                days: group.nextVisitInDays,
+                              })
+                      }`
+                } · ${formatPesos(group.subtotal)}`}
               >
                 {group.items.map((item) => {
                   const isChecked = checked.has(item.productId);
@@ -144,6 +171,17 @@ function PalengkeSheet() {
                         >
                           {item.sku} · stock {item.currentStock}
                           {item.isOutOfStock ? ' · out of stock' : ''}
+                          {group.nextVisitInDays !== null &&
+                          !item.isOutOfStock &&
+                          item.daysLeft !== null
+                            ? ` · ${
+                                item.daysLeft === 0
+                                  ? t('palengkeDaysLeftNone')
+                                  : t('palengkeDaysLeft', {
+                                      count: item.daysLeft,
+                                    })
+                              }`
+                            : ''}
                         </StyledText>
                       </View>
                       <View className="items-end">

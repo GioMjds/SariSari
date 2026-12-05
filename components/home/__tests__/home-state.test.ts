@@ -3,7 +3,9 @@ import {
   buildWeekSeries,
   percentChange,
   resolveStocktakeReminder,
+  visitBuysFromPlan,
 } from '../home-state';
+import type { PalengkeRestockPlan } from '@/types/stock-intelligence.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -135,6 +137,49 @@ describe('buildAttentionItems', () => {
         ...clear,
         supplierDue: { overdueCount: 0, overdueAmount: 0, dueSoonCount: 0, dueSoonAmount: 0 },
       }),
+    ).toEqual([]);
+  });
+
+  it('puts a supplier visit card after empty shelves and before low stock', () => {
+    const items = buildAttentionItems({
+      ...clear,
+      outOfStockCount: 1,
+      lowStockCount: 2,
+      visitBuys: [{ supplierId: 's1', supplierName: 'Coke', count: 4, visitInDays: 0 }],
+    });
+    expect(items.map((i) => i.kind)).toEqual(['outOfStock', 'buyForVisit', 'lowStock']);
+    expect(items[1]).toMatchObject({
+      tone: 'danger',
+      count: 4,
+      supplierId: 's1',
+      destination: 'palengkeSheet',
+    });
+  });
+});
+
+describe('visitBuysFromPlan', () => {
+  const group = (id: string, nextVisitInDays: number | null, items = 1) => ({
+    key: `supplier:${id}`,
+    label: id,
+    subtotal: 0,
+    nextVisitInDays,
+    items: Array.from({ length: items }, () => ({ supplierId: id })),
+  });
+  const plan = (groups: ReturnType<typeof group>[]) =>
+    ({ groups }) as unknown as PalengkeRestockPlan;
+
+  it('keeps visits within two days, nearest first, at most two cards', () => {
+    const buys = visitBuysFromPlan(
+      plan([group('a', 0), group('b', 1, 3), group('c', 2), group('d', 3), group('e', null)]),
+    );
+    expect(buys.map((b) => b.supplierId)).toEqual(['a', 'b']);
+    expect(buys[1]).toMatchObject({ count: 3, visitInDays: 1 });
+  });
+
+  it('skips groups without a visit day or a supplier', () => {
+    expect(visitBuysFromPlan(plan([group('a', null)]))).toEqual([]);
+    expect(
+      visitBuysFromPlan(plan([{ ...group('a', 0), items: [] }])),
     ).toEqual([]);
   });
 });

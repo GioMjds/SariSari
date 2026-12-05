@@ -1414,4 +1414,21 @@ export async function runMigrations() {
     });
     console.log('Database migrated to v35.');
   }
+
+  if (currentVersion < 36) {
+    console.log('Running migration to v36 (Supplier visit days)...');
+    await db.withTransactionAsync(async () => {
+      const cols = await db.getAllAsync<{ name: string }>(
+        'PRAGMA table_info(suppliers)',
+      );
+      if (!cols.some((c) => c.name === 'visit_days')) {
+        await db.execAsync(
+          'ALTER TABLE suppliers ADD COLUMN visit_days INTEGER;',
+        );
+      }
+
+      await db.execAsync('PRAGMA user_version = 36;');
+    });
+    console.log('Database migrated to v36.');
+  }
 }

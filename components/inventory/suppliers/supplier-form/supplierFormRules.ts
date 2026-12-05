@@ -6,6 +6,8 @@ export interface SupplierFormData {
   email: string;
   notes: string;
   terms: string;
+  /** Weekday bitmask, bit 0 = Sunday; 0 = no fixed visit. */
+  visitDays: number;
 }
 
 /** Input length caps; longer text breaks list rows and receipts. */
@@ -18,6 +20,7 @@ export const SUPPLIER_FORM_DEFAULTS: SupplierFormData = {
   email: '',
   notes: '',
   terms: '',
+  visitDays: 0,
 };
 
 export const toSupplierFormValues = (s: Supplier): SupplierFormData => ({
@@ -26,6 +29,7 @@ export const toSupplierFormValues = (s: Supplier): SupplierFormData => ({
   email: s.email ?? '',
   notes: s.notes ?? '',
   terms: s.paymentTermsDays != null ? String(s.paymentTermsDays) : '',
+  visitDays: s.visitDays ?? 0,
 });
 
 export type SupplierNameIssue = 'blank' | 'duplicate' | null;

@@ -7,10 +7,7 @@ import { activityKeys, useRecentActivity } from './useActivity';
 import { useCreditKPIs } from './useCredits';
 import { usePayablesDueSummary } from './useSupplierPayables';
 import { useProductStockSummary } from './useProducts';
-import {
-  useTodayStats,
-  useYesterdaySoFarStats,
-} from './useSales';
+import { useTodayStats, useYesterdaySoFarStats } from './useSales';
 import {
   useReportKPIs,
   useSalesOverTime,
@@ -21,7 +18,9 @@ import {
   useRecentStocktakeSessions,
   stocktakeKeys,
 } from './useStocktake';
+import { useStockRecommendations } from './useStockIntelligence';
 import { getDateRangeFromType } from '@/utils';
+import { buildPalengkeRestockPlan } from '@/lib/palengkePlan';
 import type { ActivityItem } from '@/types/activity.types';
 import {
   buildAttentionItems,
@@ -29,6 +28,7 @@ import {
   HOME_ACTIVITY_LIMIT,
   percentChange,
   resolveStocktakeReminder,
+  visitBuysFromPlan,
 } from '@/components/home/home-state';
 
 export interface DashboardStatsSummary {
@@ -86,11 +86,8 @@ export function useHomeDashboardData(subscribed = true) {
 
   const stockSummaryQuery = useProductStockSummary();
   const todayStatsQuery = useTodayStats();
-  const { data: recentActivityData, isError: activityFailed } = useRecentActivity(
-    HOME_ACTIVITY_LIMIT,
-    'all',
-    subscribed,
-  );
+  const { data: recentActivityData, isError: activityFailed } =
+    useRecentActivity(HOME_ACTIVITY_LIMIT, 'all', subscribed);
   const {
     data: creditKpis,
     error: creditKpisError,
@@ -129,6 +126,9 @@ export function useHomeDashboardData(subscribed = true) {
   const { data: yesterdaySoFar } = useYesterdaySoFarStats(subscribed);
   // Supplier debt is a soft reminder like stocktake, so it never blocks the first render.
   const { data: supplierDue } = usePayablesDueSummary(today);
+
+  // Restock timing is a soft reminder too, so it never holds back the first render.
+  const { data: recommendations } = useStockRecommendations(subscribed);
 
   // Stocktake is a soft reminder, so it never holds back the first render.
   const { data: activeStocktake } = useActiveStocktakeSession();
@@ -187,6 +187,7 @@ export function useHomeDashboardData(subscribed = true) {
     : weekLoading
       ? 'loading'
       : 'ready';
+
   const week = useMemo(
     () =>
       buildWeekSeries(weekPoints ?? [], stats.todaySalesTotal, parseISO(today)),
@@ -204,6 +205,11 @@ export function useHomeDashboardData(subscribed = true) {
     return resolveStocktakeReminder(!!activeStocktake, last?.createdAt ?? null);
   }, [activeStocktake, stocktakeSessions]);
 
+  const visitBuys = useMemo(
+    () => visitBuysFromPlan(buildPalengkeRestockPlan(recommendations ?? [])),
+    [recommendations, today],
+  );
+
   const attention = useMemo(
     () =>
       buildAttentionItems({
@@ -214,8 +220,9 @@ export function useHomeDashboardData(subscribed = true) {
         supplierDue: supplierDue ?? null,
         // A brand new store has nothing to count yet.
         stocktake: productCount > 0 ? stocktakeReminder : null,
+        visitBuys,
       }),
-    [stats, supplierDue, stocktakeReminder, productCount],
+    [stats, supplierDue, stocktakeReminder, productCount, visitBuys],
   );
 
   const topSellers = useMemo<TopSeller[]>(

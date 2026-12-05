@@ -10,7 +10,7 @@ import type { AttentionItem, HomeDestination } from './home-state';
 
 export interface DashboardAttentionProps {
   items: AttentionItem[];
-  onPress: (destination: HomeDestination) => void;
+  onPress: (destination: HomeDestination, supplierId?: string) => void;
 }
 
 type Glyph = keyof typeof FontAwesome.glyphMap;
@@ -23,6 +23,7 @@ const TONES = {
 
 const ICONS = {
   outOfStock: 'ban',
+  buyForVisit: 'shopping-basket',
   lowStock: 'exclamation-triangle',
   overdueUtang: 'clock-o',
   supplierDue: 'truck',
@@ -36,6 +37,18 @@ function describe(item: AttentionItem, t: TFunction) {
         title: t('dashboard.attention.outOfStock', { count: item.count }),
         sub: t('dashboard.attention.outOfStockSub'),
       };
+    case 'buyForVisit': {
+      const days = item.visitInDays ?? 0;
+      const when = days === 0 ? 'buyToday' : days === 1 ? 'buyTomorrow' : 'buyInDays';
+      return {
+        title: t(`dashboard.attention.${when}`, {
+          count: item.count,
+          supplier: item.supplierName,
+          days,
+        }),
+        sub: t('dashboard.attention.buySub'),
+      };
+    }
     case 'lowStock':
       return {
         title: t('dashboard.attention.lowStock', { count: item.count }),
@@ -111,8 +124,8 @@ export const DashboardAttention = memo(function DashboardAttention({
           const tone = TONES[item.tone];
           return (
             <Pressable
-              key={item.kind}
-              onPress={() => onPress(item.destination)}
+              key={`${item.kind}:${item.supplierId ?? ''}`}
+              onPress={() => onPress(item.destination, item.supplierId)}
               accessibilityRole="button"
               accessibilityLabel={`${title}. ${sub}`}
               className={`flex-row items-center px-4 py-3 min-h-[60px] active:bg-paper-100 ${

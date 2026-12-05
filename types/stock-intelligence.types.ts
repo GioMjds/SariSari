@@ -10,6 +10,7 @@ export interface ReorderRecommendation {
   estimatedSpend: number | null;
   preferredSupplierId: string | null;
   preferredSupplierName: string | null;
+  supplierVisitDays: number | null;
   category: string | null;
   retailUnitName: string;
   costPrice: number | null;
@@ -45,6 +46,8 @@ export interface PalengkeRestockItem {
   costPrice: number | null;
   subtotal: number;
   isOutOfStock: boolean;
+  /** Whole days of stock left at the 28-day pace; null when nothing sold. */
+  daysLeft: number | null;
   supplierId: string | null;
   supplierName: string | null;
   categoryName: string | null;
@@ -55,6 +58,8 @@ export interface PalengkeRestockGroup {
   label: string;
   items: PalengkeRestockItem[];
   subtotal: number;
+  /** Days until the supplier's next visit (0 = today); null without a visit day. */
+  nextVisitInDays: number | null;
 }
 
 export interface PalengkeRestockPlan {

@@ -35,6 +35,7 @@ const routes = {
   activity: '/activity' as Href,
   receipts: '/(tabs)/sales/receipts' as Href,
   supplierPayables: '/(edit-forms)/supplier-payables' as Href,
+  palengkeSheet: '/settings/palengke-sheet' as Href,
 } satisfies Record<HomeDestination, Href>;
 
 // Tablet and landscape widths get two columns instead of one stretched phone column.
@@ -80,7 +81,12 @@ function HomeScreen() {
 
   // Stable handlers so memo'd sections never re-render from navigation props.
   const go = useCallback(
-    (destination: HomeDestination) => router.push(routes[destination]),
+    (destination: HomeDestination, supplierId?: string) =>
+      router.push(
+        supplierId
+          ? (`${routes[destination]}?supplierId=${encodeURIComponent(supplierId)}` as Href)
+          : routes[destination],
+      ),
     [router],
   );
   const goNewSale = useCallback(() => go('newSale'), [go]);

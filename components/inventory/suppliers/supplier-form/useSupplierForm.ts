@@ -132,6 +132,7 @@ export function useSupplierForm(id?: string) {
       email: data.email.trim().toLowerCase() || null,
       notes: data.notes.trim() || null,
       paymentTermsDays: parseTermsDays(data.terms),
+      visitDays: data.visitDays || null,
     };
     try {
       if (id) {

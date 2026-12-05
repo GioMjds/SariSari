@@ -60,13 +60,14 @@ export const listReorderRecommendations = async (): Promise<
     cost_price: number | null;
     supplier_id: string | null;
     supplier_name: string | null;
+    supplier_visit_days: number | null;
     category: string | null;
     created_at: string;
     retail_unit_name: string;
   }>(
     `SELECT
        p.id, p.name, p.sku, p.barcode, p.quantity, p.cost_price, p.supplier_id, p.category, p.created_at, p.retail_unit_name,
-       s.name as supplier_name
+       s.name as supplier_name, s.visit_days as supplier_visit_days
      FROM products p
      LEFT JOIN suppliers s ON p.supplier_id = s.id`,
   );
@@ -108,10 +109,14 @@ export const listReorderRecommendations = async (): Promise<
     const isLowStock = currentStock > 0 && currentStock < LOW_STOCK_THRESHOLD;
     const isSlowMover = currentStock > 0 && sales28Days === 0 && !isWatchItem;
 
-    // Recommendations only include products that need attention:
-    // low stock, out of stock, slow mover, or watch list item
+    // Recommendations include products that need attention: low stock, out of stock,
+    // slow mover, watch item, or a seller of a supplier with a visit day (may run out before the visit).
     const needsAttention =
-      isOutOfStock || isLowStock || isSlowMover || isWatchItem;
+      isOutOfStock ||
+      isLowStock ||
+      isSlowMover ||
+      isWatchItem ||
+      (sales28Days > 0 && !!product.supplier_visit_days);
     if (!needsAttention) continue;
 
     // suggestedQuantity = max(0, ceil(7 * 28-day sales / 28) - currentStock)
@@ -165,6 +170,7 @@ export const listReorderRecommendations = async (): Promise<
       estimatedSpend,
       preferredSupplierId: product.supplier_id,
       preferredSupplierName: product.supplier_name,
+      supplierVisitDays: product.supplier_visit_days,
       category: product.category,
       retailUnitName: product.retail_unit_name || 'Pc',
       costPrice,

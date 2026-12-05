@@ -1909,3 +1909,23 @@ Known gaps:
 - Assumption: implied agreement is enough for now; the docs are drafts and need legal review against the Data Privacy Act.
 - Not run: device checks (375px, tablet, largest font, TalkBack), screenshots, and a test that `finish()` saves consent.
 - Existing tsc error in `utils/formatters.ts` (TS7030) and 3 failing `tests/database` suites are unrelated.
+
+## Challenge 8: buy-before-the-visit list (supplier visit days)
+
+Done:
+- Suppliers have a weekday bitmask `visit_days` (bit 0 = Sunday, null or 0 = none). Migration v36 and `initSuppliersTable` add it; the supplier form has Sun to Sat chips (`SupplierVisitSection`).
+- `lib/palengkePlan.ts`: `nextVisit(mask, now)` returns days to the next visit and the gap to the one after. For a supplier with a visit day, an item qualifies when `daysLeft < inDays + gap`, and its quantity is `ceil(dailyRate * (inDays + gap)) - stock` unless the owner saved an adjusted quantity. Visit groups sort by nearest visit; their items by soonest to run out. Suppliers without a visit day behave as before.
+- `listReorderRecommendations` also returns sellers of a supplier with a visit day when stock is not low yet. The restock tabs filter by flag, so they are unchanged.
+- Home: `buyForVisit` attention card (`visitBuysFromPlan`, at most 2 suppliers, visit today or within 2 days). Tapping it opens `/settings/palengke-sheet?supplierId=...`, which now reads the param and shows the visit day and days left.
+- Tests: `tests/lib/palengkePlan.test.ts`, `tests/database/supplier-visit-days.test.ts`, additions to `components/home/__tests__/home-state.test.ts` and the supplier form rules test.
+
+Assumptions and decisions:
+- The agent takes the order and delivers on the visit day, so stock must last until the visit after that (horizon = days to next visit plus the gap to the following one). One weekly day gives a gap of 7.
+- Visit days are a bitmask so the database layer needs no parsing. Plural-suffix i18n keys are avoided for today, tomorrow and in N days, because Tagalog plural rules treat 2 and 3 as "one".
+- Items of a visit supplier can also appear on the generic low-stock card.
+- Not built: push reminders, per-product reorder level, mark as ordered, lead time, a schedule for ad hoc palengke runs.
+
+Not run:
+- No device or emulator check, screenshots or video yet. The Home card and the supplier form chips are untested visually.
+- Not checked: whether a completed sale invalidates the `stock-intelligence` query that feeds the Home card (product writes and deliveries do). Home only subscribes while focused. An app left open across midnight may show the previous day's visit timing until refocus.
+- Existing tsc error in `utils/formatters.ts` (TS7030) and 3 failing `tests/database` suites (17 tests, confirmed identical on clean main) are unrelated. `tests/components/ui/Toast.test.tsx` timed out once in the full run and passed on rerun, so it looks flaky.

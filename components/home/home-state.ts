@@ -1,6 +1,7 @@
 import { format, subDays } from 'date-fns';
 import type { SalesDataPoint } from '@/types/reports.types';
 import type { PayablesDueSummary } from '@/types/supplierPayables.types';
+import type { PalengkeRestockPlan } from '@/types/stock-intelligence.types';
 
 /** Rows the Home feed shows before See all. */
 export const HOME_ACTIVITY_LIMIT = 5;
@@ -16,7 +17,8 @@ export type HomeDestination =
   | 'cashEntries'
   | 'activity'
   | 'receipts'
-  | 'supplierPayables';
+  | 'supplierPayables'
+  | 'palengkeSheet';
 
 export interface DayTotal {
   /** Local calendar day as yyyy-MM-dd. */
@@ -74,7 +76,12 @@ export function resolveStocktakeReminder(
 }
 
 export type AttentionKind =
-  'outOfStock' | 'lowStock' | 'overdueUtang' | 'supplierDue' | 'stocktake';
+  | 'outOfStock'
+  | 'buyForVisit'
+  | 'lowStock'
+  | 'overdueUtang'
+  | 'supplierDue'
+  | 'stocktake';
 
 export interface AttentionItem {
   kind: AttentionKind;
@@ -85,6 +92,39 @@ export interface AttentionItem {
   stocktake?: StocktakeReminder;
   /** supplierDue only: true when the count is overdue, false when only due soon. */
   overdue?: boolean;
+  /** buyForVisit only: the supplier to order from and days until their visit (0 = today). */
+  supplierId?: string;
+  supplierName?: string;
+  visitInDays?: number;
+}
+
+/** Items to order from one supplier before their next visit. */
+export interface VisitBuy {
+  supplierId: string;
+  supplierName: string;
+  count: number;
+  visitInDays: number;
+}
+
+/** Show the card for a visit today or within this many days. */
+export const VISIT_WINDOW_DAYS = 2;
+const VISIT_CARDS_MAX = 2;
+
+/** Nearest suppliers with a visit coming up and something to buy, from the palengke plan. */
+export function visitBuysFromPlan(plan: PalengkeRestockPlan): VisitBuy[] {
+  const buys: VisitBuy[] = [];
+  for (const g of plan.groups) {
+    const supplierId = g.items[0]?.supplierId;
+    if (!supplierId || g.nextVisitInDays === null) continue;
+    if (g.nextVisitInDays > VISIT_WINDOW_DAYS) continue;
+    buys.push({
+      supplierId,
+      supplierName: g.label,
+      count: g.items.length,
+      visitInDays: g.nextVisitInDays,
+    });
+  }
+  return buys.slice(0, VISIT_CARDS_MAX);
 }
 
 export interface AttentionInput {
@@ -94,6 +134,7 @@ export interface AttentionInput {
   overdueAmount: number;
   supplierDue?: PayablesDueSummary | null;
   stocktake: StocktakeReminder | null;
+  visitBuys?: VisitBuy[];
 }
 
 /** Ordered to-do list for the owner: empty shelves, utang, supplier debt, then counting. */
@@ -105,6 +146,17 @@ export function buildAttentionItems(input: AttentionInput): AttentionItem[] {
       tone: 'danger',
       destination: 'restock',
       count: input.outOfStockCount,
+    });
+  }
+  for (const buy of input.visitBuys ?? []) {
+    items.push({
+      kind: 'buyForVisit',
+      tone: buy.visitInDays === 0 ? 'danger' : 'warning',
+      destination: 'palengkeSheet',
+      count: buy.count,
+      supplierId: buy.supplierId,
+      supplierName: buy.supplierName,
+      visitInDays: buy.visitInDays,
     });
   }
   if (input.lowStockCount > 0) {

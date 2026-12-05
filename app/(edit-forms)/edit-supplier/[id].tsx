@@ -17,6 +17,7 @@ import {
   SupplierLinksSection,
   SupplierNotesSection,
   SupplierProductsSection,
+  SupplierVisitSection,
   useSupplierForm,
 } from '@/components/inventory/suppliers';
 
@@ -68,6 +69,7 @@ function EditSupplier() {
           phoneWarning={form.phoneWarning}
         />
         <PaymentTermsCard control={form.control} />
+        <SupplierVisitSection control={form.control} />
         <SupplierNotesSection control={form.control} />
         <SupplierProductsSection
           supplierId={supplier.id}

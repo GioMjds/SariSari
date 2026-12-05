@@ -13,6 +13,7 @@ import {
   SupplierInfoSection,
   SupplierNotesSection,
   SupplierProductsSection,
+  SupplierVisitSection,
   useSupplierForm,
 } from '@/components/inventory/suppliers';
 
@@ -43,6 +44,7 @@ function AddSupplier() {
           phoneWarning={form.phoneWarning}
         />
         <PaymentTermsCard control={form.control} />
+        <SupplierVisitSection control={form.control} />
         <SupplierNotesSection control={form.control} />
         <SupplierProductsSection selectedIds={form.selectedIds} onToggle={form.toggleProduct} />
       </KeyboardAwareScrollView>

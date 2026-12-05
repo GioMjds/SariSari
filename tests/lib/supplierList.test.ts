@@ -10,6 +10,7 @@ const sup = (id: string, name: string, contact: string | null = null): Supplier 
   notes: null,
   createdAt: 0,
   paymentTermsDays: null,
+  visitDays: null,
 });
 
 const bal = (supplierId: string, owed: number): SupplierBalance => ({

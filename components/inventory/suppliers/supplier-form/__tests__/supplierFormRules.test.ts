@@ -55,8 +55,9 @@ describe('toSupplierFormValues', () => {
         notes: null,
         createdAt: 0,
         paymentTermsDays: 15,
+        visitDays: 4,
       }),
-    ).toEqual({ name: 'Rep', contact: '', email: '', notes: '', terms: '15' });
+    ).toEqual({ name: 'Rep', contact: '', email: '', notes: '', terms: '15', visitDays: 4 });
   });
 });
 
